@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Illuminate\Validation\Rule;
 use App\Models\BookingSlot;
 use App\Http\Controllers\Controller;
 use App\Models\Pooja;
@@ -82,7 +83,14 @@ class AdminPoojaAvailabilityController extends Controller
     public function store(Request $request)
     {
         $rules = [
-            'pooja_id' => ['required', 'exists:poojas,id'],
+			'pooja_id' => [
+			'required',
+			'integer',
+			Rule::exists('poojas', 'id')
+			->where('is_active', true)
+			->where('status', 'active')
+			->whereNull('deleted_at'),
+			],
             'schedule_type' => [
                 'required',
                 'in:recurring,specific_date,date_range,multiple_dates'
@@ -123,6 +131,18 @@ class AdminPoojaAvailabilityController extends Controller
         }
 
         $validated = $request->validate($rules);
+		
+		$startTime = Carbon::createFromFormat('H:i', $validated['start_time']);
+		$endTime = Carbon::createFromFormat('H:i', $validated['end_time']);
+
+		$totalMinutes = $startTime->diffInMinutes($endTime);
+
+		if ((int) $validated['slot_duration_minutes'] > $totalMinutes) {
+		throw ValidationException::withMessages([
+		'slot_duration_minutes' =>
+			'Slot duration cannot be greater than the selected time range.',
+		]);
+		}
 
         $dates = $this->resolveDates($validated);
 
@@ -216,8 +236,23 @@ class AdminPoojaAvailabilityController extends Controller
         }
 
         $validated = $request->validate($rules);
+		
+		
+		$startTime = Carbon::createFromFormat('H:i', $validated['start_time']);
+		$endTime = Carbon::createFromFormat('H:i', $validated['end_time']);
 
-        DB::transaction(function () use ($validated, $schedule) {
+		$totalMinutes = $startTime->diffInMinutes($endTime);
+
+		if ((int) $validated['slot_duration_minutes'] > $totalMinutes) {
+			throw ValidationException::withMessages([
+				'slot_duration_minutes' =>
+					'Slot duration cannot be greater than the selected time range.',
+			]);
+		}
+		
+		$createdSlots = 0;
+
+        DB::transaction(function () use ($validated, $schedule, &$createdSlots) {
             $this->assertScheduleCanBeRebuilt($schedule);
 
             if ($validated['schedule_type'] === 'recurring') {
@@ -263,23 +298,50 @@ class AdminPoojaAvailabilityController extends Controller
                 ? $this->nextRecurringDates($dayOfWeek)
                 : [$scheduleDate];
 
-            $this->generateSlots($schedule, $dates);
+            $createdSlots = $this->generateSlots($schedule, $dates);
         });
 
-        return redirect()
-            ->route('admin.pooja-availability.index')
-            ->with('success', 'Availability schedule updated successfully.');
+        return redirect()->route('admin.pooja-availability.index')->with('success',"Availability schedule updated successfully. {$createdSlots} slots generated.");
     }
 
-    public function toggleStatus(TemplePoojaSchedule $schedule)
-    {
-        if ($schedule->status === 'active') {
-            $schedule->update(['status' => 'inactive']);
+    
+	public function toggleStatus(TemplePoojaSchedule $schedule)
+	{
+	$wasActive = $schedule->status === 'active';
+    DB::transaction(function () use ($schedule) {
 
-            return back()->with('success', 'Schedule deactivated successfully.');
+        $schedule = TemplePoojaSchedule::query()
+            ->where('id', $schedule->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        // Deactivate schedule
+        if ($schedule->status === 'active') {
+
+            $schedule->update([
+                'status' => 'inactive',
+            ]);
+
+            return;
         }
 
+        // Do not activate a schedule if its Pooja is inactive.
+        $poojaIsActive = Pooja::query()
+            ->where('id', $schedule->pooja_id)
+            ->where('is_active', true)
+            ->where('status', 'active')
+            ->exists();
+
+        if (!$poojaIsActive) {
+            throw ValidationException::withMessages([
+                'schedule' =>
+                    'This schedule cannot be activated because the associated Pooja is inactive.',
+            ]);
+        }
+
+        // Check recurring schedule overlap
         if ($schedule->schedule_type === 'recurring') {
+
             $this->assertNoRecurringOverlap(
                 (int) $schedule->pooja_id,
                 (int) $schedule->day_of_week,
@@ -287,7 +349,10 @@ class AdminPoojaAvailabilityController extends Controller
                 $schedule->end_time,
                 $schedule->id
             );
+
         } else {
+
+            // Check specific-date schedule overlap
             $this->assertNoDateOverlap(
                 (int) $schedule->pooja_id,
                 $schedule->schedule_date->toDateString(),
@@ -297,21 +362,63 @@ class AdminPoojaAvailabilityController extends Controller
             );
         }
 
-        $schedule->update(['status' => 'active']);
+        $schedule->update([
+            'status' => 'active',
+        ]);
+    });
+	
+	return back()->with(
+    'success',
+    $wasActive
+        ? 'Schedule deactivated successfully.'
+        : 'Schedule activated successfully.'
+	);
+	
+	}
 
-        return back()->with('success', 'Schedule activated successfully.');
-    }
+    
+	public function destroy(TemplePoojaSchedule $schedule)
+	{
+    DB::transaction(function () use ($schedule) {
 
-    public function destroy(TemplePoojaSchedule $schedule)
-    {
-        // Soft delete only. Generated slots, bookings, locks and
-        // reschedule references are deliberately retained.
+        $schedule = TemplePoojaSchedule::query()
+            ->where('id', $schedule->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $slotIds = DB::table('booking_slots')
+            ->select('id')
+            ->where('temple_pooja_schedule_id', $schedule->id);
+
+        // Do not delete while a customer has an active slot lock.
+        $hasActiveLocks = DB::table('booking_slot_locks')
+            ->whereIn('booking_slot_id', $slotIds)
+            ->whereNull('released_at')
+            ->where(function ($query) {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
+            ->exists();
+
+        if ($hasActiveLocks) {
+            throw ValidationException::withMessages([
+                'schedule' =>
+                    'This schedule cannot be deleted because one or more slots have active booking locks. Please try again after those locks expire or are released.',
+            ]);
+        }
+
+        // Soft delete the schedule. Preserve all generated slots,
+        // completed bookings and historical references.
         $schedule->delete();
+    });
 
-        return redirect()
-            ->route('admin.pooja-availability.index')
-            ->with('success', 'Schedule removed from availability.');
-    }
+    return redirect()
+        ->route('admin.pooja-availability.index')
+        ->with(
+            'success',
+            'Availability schedule deleted successfully. Existing booking history has been retained.'
+        );
+	}
 
     private function resolveDates(array $validated): array
     {
@@ -581,6 +688,12 @@ class AdminPoojaAvailabilityController extends Controller
         if ($slot->status === 'blocked') {
             return;
         }
+		
+		if ($slot->status !== 'available') {
+		throw ValidationException::withMessages([
+		'slot' => 'Only available slots can be blocked.'
+		]);
+		}
 
         $hasBookings = DB::table('bookings')
             ->where('booking_slot_id', $slot->id)

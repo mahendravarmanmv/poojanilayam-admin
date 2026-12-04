@@ -153,13 +153,25 @@
                                 @endif
                             </td>
 							<td class="text-center">
-							@if($slot->status === 'blocked')
+
+							@if($schedule->status !== 'active')
+
+							<button type="button"
+							class="btn btn-sm btn-outline-secondary"
+							disabled
+							title="Activate the schedule before managing slots">
+							<i class="bi bi-lock-fill me-1"></i>Schedule Inactive
+							</button>
+
+							@elseif($slot->status === 'blocked')
+
 							<form method="POST"
 							action="{{ route('admin.pooja-availability.slots.unblock', [
 							'schedule' => $schedule->id,
 							'slot' => $slot->id
 							]) }}"
 							onsubmit="return confirm('Unblock this slot?')">
+
 							@csrf
 							@method('PATCH')
 
@@ -167,13 +179,16 @@
 							<i class="bi bi-unlock me-1"></i>Unblock
 							</button>
 							</form>
-							@elseif($slot->booked_count == 0 && $slot->bookings_count == 0 && $slot->active_locks_count == 0)
+
+							@elseif($slot->status === 'available' && $slot->booked_count == 0 && $slot->bookings_count == 0 && $slot->active_locks_count == 0)
+
 							<form method="POST"
 							action="{{ route('admin.pooja-availability.slots.block', [
 							'schedule' => $schedule->id,
 							'slot' => $slot->id
 							]) }}"
 							onsubmit="return confirm('Block this slot? Customers will not be able to book it.')">
+
 							@csrf
 							@method('PATCH')
 
@@ -181,14 +196,18 @@
 							<i class="bi bi-lock me-1"></i>Block
 							</button>
 							</form>
+
 							@else
+
 							<button type="button"
 							class="btn btn-sm btn-outline-secondary"
 							disabled
 							title="This slot has bookings or active locks">
 							<i class="bi bi-lock-fill me-1"></i>Cannot Block
 							</button>
+
 							@endif
+
 							</td>
                         </tr>
                     @empty
