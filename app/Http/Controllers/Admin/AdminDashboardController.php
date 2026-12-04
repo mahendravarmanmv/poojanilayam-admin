@@ -27,7 +27,10 @@ class AdminDashboardController extends Controller
             'open_tickets'        => SupportTicket::whereIn('status', ['open', 'in_progress'])->count(),
         ];
 
-        $recentBookings = Booking::with(['user', 'pooja'])->latest()->limit(5)->get();
+        $recentBookings = Booking::with([
+            'customerProfile',
+            'templePooja',
+        ])->latest()->limit(5)->get();
         $recentOrders = Order::with('customerProfile')->latest()->limit(5)->get();
         $pendingTickets = SupportTicket::with('user')->where('status', 'open')->latest()->limit(5)->get();
 
