@@ -259,12 +259,26 @@ class AdminPoojaCatalogController extends Controller
 
         DB::transaction(function () use ($request, $pooja) {
             $isActive = $request->input('status') === 'active';
+			
+			$slug = Str::slug($request->input('name'));
+			$originalSlug = $slug;
+			$count = 1;
+
+			while (
+			Pooja::withTrashed()
+			->where('slug', $slug)
+			->where('id', '!=', $pooja->id)
+			->exists()
+			) {
+			$slug = $originalSlug . '-' . $count;
+			$count++;
+			}
 
             // 1. Update Core Pooja
-            $pooja->update([
-                'pooja_category_id' => $request->input('pooja_category_id'),
-                'name'              => $request->input('name'),
-                'slug'              => Str::slug($request->input('name')),
+			$pooja->update([
+				'pooja_category_id' => $request->input('pooja_category_id'),
+				'name'              => $request->input('name'),
+				'slug'              => $slug,
                 'short_description' => $request->input('short_description'),
                 'description'       => $request->input('description') ?? $request->input('short_description'),
                 'duration_minutes'  => $request->input('duration_minutes', 60),
