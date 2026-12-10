@@ -25,7 +25,8 @@ use App\Http\Controllers\Admin\{
 	AdminDonationController,
 	AdminTaxController,
 	AdminReviewController,
-	AdminDonationTypeController
+	AdminDonationTypeController,
+	AdminStoreSettingsController
 };
 
 
@@ -127,10 +128,18 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     Route::resource('orders', AdminOrderController::class)->only(['index', 'show']);
     Route::post('orders/{order}/dispatch', [AdminOrderController::class, 'dispatch'])->name('orders.dispatch');
     Route::post('orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.status');
+    Route::post('orders/{order}/mark-paid', [AdminOrderController::class, 'markCodPaid'])->name('orders.mark-paid');
 
     // Products & Inventory
     Route::resource('products', AdminProductController::class);
     Route::resource('product-categories', AdminProductCategoryController::class)->except(['show']);
+
+    // Store settings & delivery pincodes
+    Route::get('store-settings', [AdminStoreSettingsController::class, 'edit'])->name('store-settings.edit');
+    Route::put('store-settings', [AdminStoreSettingsController::class, 'update'])->name('store-settings.update');
+    Route::post('store-settings/pincodes', [AdminStoreSettingsController::class, 'storePincodes'])->name('store-settings.pincodes.store');
+    Route::patch('store-settings/pincodes/{pincode}', [AdminStoreSettingsController::class, 'updatePincode'])->name('store-settings.pincodes.update');
+    Route::delete('store-settings/pincodes/{pincode}', [AdminStoreSettingsController::class, 'destroyPincode'])->name('store-settings.pincodes.destroy');
 
     // Pujari Management (Full CRUD + Status Verification)
     Route::resource('verifications/pujaris', AdminPujariVerificationController::class)

@@ -27,6 +27,8 @@ class Order extends Model
         'total_amount',
         'payment_status',
         'payment_reference',
+        'payment_method',
+        'payment_due_at',
         'placed_at',
         'confirmed_at',
         'processing_at',
@@ -45,6 +47,7 @@ class Order extends Model
         'tax_amount' => 'decimal:2',
         'shipping_amount' => 'decimal:2',
         'total_amount' => 'decimal:2',
+        'payment_due_at' => 'datetime',
         'placed_at' => 'datetime',
         'confirmed_at' => 'datetime',
         'processing_at' => 'datetime',
@@ -92,6 +95,11 @@ class Order extends Model
     public function vendorAssignments(): HasMany
     {
         return $this->hasMany(OrderVendorAssignment::class);
+    }
+
+    public function payments(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(Payment::class, 'payable');
     }
 
     public function shipments(): HasMany
