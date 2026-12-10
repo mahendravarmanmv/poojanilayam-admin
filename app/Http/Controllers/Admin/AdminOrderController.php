@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\DeliveryPartnerProfile;
 use App\Models\Inventory;
+use App\Models\InventoryReservation;
 use App\Models\InventoryTransaction;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
+use App\Models\Payment;
 use App\Models\Shipment;
 use App\Models\ShipmentTrackingEvent;
 use Illuminate\Http\Request;
@@ -21,12 +23,16 @@ class AdminOrderController extends Controller
     {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:pending,processing,dispatched,delivered,cancelled'],
+            'status' => ['nullable', 'in:awaiting_payment,pending,processing,dispatched,delivered,cancelled'],
+            'payment_status' => ['nullable', 'in:pending,paid,failed,refunded'],
+            'payment_method' => ['nullable', 'in:cod,cashfree'],
         ]);
 
         $query = Order::query()
             ->with(['customerProfile.user', 'items'])
-            ->withCount('items');
+            ->withCount('items')
+            ->when($validated['payment_status'] ?? null, fn ($q, $value) => $q->where('payment_status', $value))
+            ->when($validated['payment_method'] ?? null, fn ($q, $value) => $q->where('payment_method', $value));
 
         if (! empty($validated['status'])) {
             $query->where(function ($statusQuery) use ($validated) {
@@ -53,7 +59,14 @@ class AdminOrderController extends Controller
 
         $orders = $query->latest('placed_at')->latest('id')->paginate(15)->withQueryString();
 
-        return view('admin.orders.index', compact('orders'));
+        $counts = Order::query()
+            ->selectRaw("SUM(CASE WHEN COALESCE(fulfillment_status, status) = 'pending' THEN 1 ELSE 0 END) AS to_process")
+            ->selectRaw("SUM(CASE WHEN COALESCE(fulfillment_status, status) = 'processing' THEN 1 ELSE 0 END) AS processing")
+            ->selectRaw("SUM(CASE WHEN COALESCE(fulfillment_status, status) = 'awaiting_payment' THEN 1 ELSE 0 END) AS awaiting_payment")
+            ->selectRaw("SUM(CASE WHEN payment_method = 'cod' AND payment_status <> 'paid' AND COALESCE(fulfillment_status, status) <> 'cancelled' THEN 1 ELSE 0 END) AS cod_to_collect")
+            ->first();
+
+        return view('admin.orders.index', compact('orders', 'counts'));
     }
 
     public function show(Order $order)
@@ -64,6 +77,7 @@ class AdminOrderController extends Controller
             'addresses',
             'statusHistories.changedBy',
             'shipments.deliveryPartnerAssignments.deliveryPartnerProfile',
+            'payments' => fn ($q) => $q->latest('id'),
         ]);
 
         $deliveryPartners = DeliveryPartnerProfile::query()
@@ -98,6 +112,8 @@ class AdminOrderController extends Controller
                     'order' => 'A delivered or cancelled order cannot be dispatched.',
                 ]);
             }
+
+            $this->ensurePaidBeforeFulfilment($lockedOrder);
 
             $partner = DeliveryPartnerProfile::query()
                 ->whereKey($validated['delivery_partner_id'])
@@ -226,6 +242,10 @@ class AdminOrderController extends Controller
                 return;
             }
 
+            if ($newStatus !== 'cancelled') {
+                $this->ensurePaidBeforeFulfilment($lockedOrder);
+            }
+
             if ($newStatus === 'dispatched' && ! $lockedOrder->shipments()->where('status', 'shipped')->exists()) {
                 throw ValidationException::withMessages([
                     'status' => 'Use the Dispatch form to record a carrier, tracking number and delivery partner before marking the order dispatched.',
@@ -243,6 +263,10 @@ class AdminOrderController extends Controller
             } elseif ($newStatus === 'delivered') {
                 $timestamps['delivered_at'] = now();
                 $timestamps['completed_at'] = now();
+                if ($lockedOrder->payment_method === 'cod' && $lockedOrder->payment_status !== 'paid') {
+                    $this->recordCodPayment($lockedOrder);
+                    $timestamps['payment_status'] = 'paid';
+                }
 
                 $shipment = $lockedOrder->shipments()->latest('id')->first();
                 if ($shipment) {
@@ -265,6 +289,13 @@ class AdminOrderController extends Controller
             } elseif ($newStatus === 'cancelled') {
                 $timestamps['cancelled_at'] = now();
                 $this->restoreInventoryForCancelledOrder($lockedOrder, $request->user()?->id);
+                $this->releaseReservations($lockedOrder);
+                if ($lockedOrder->payment_status !== 'paid') {
+                    $timestamps['payment_status'] = 'failed';
+                    Payment::query()->where('payable_type', Order::class)->where('payable_id', $lockedOrder->id)
+                        ->whereNotIn('status', ['paid', 'refunded'])
+                        ->update(['status' => 'cancelled', 'cancelled_at' => now(), 'failure_reason' => 'Order cancelled by admin.']);
+                }
                 foreach ($lockedOrder->shipments()->whereNotIn('status', ['delivered', 'returned'])->get() as $shipment) {
                     $shipment->update(['status' => 'cancelled', 'cancelled_at' => now()]);
                     $shipment->deliveryPartnerAssignments()
@@ -289,8 +320,90 @@ class AdminOrderController extends Controller
             ]);
         });
 
-        return redirect()->route('admin.orders.show', $order)
-            ->with('success', 'Order status updated successfully.');
+        $order->refresh();
+        $message = 'Order status updated successfully.';
+        if ($order->status === 'cancelled' && $order->payment_status === 'paid' && $order->payment_method !== 'cod') {
+            $message .= ' This order was paid online: issue the refund of ₹' . number_format((float) $order->total_amount, 2) . ' from the Cashfree dashboard.';
+        }
+
+        return redirect()->route('admin.orders.show', $order)->with('success', $message);
+    }
+
+    /** Record cash collected for a Cash on Delivery order. */
+    public function markCodPaid(Request $request, Order $order)
+    {
+        $request->validate(['notes' => ['nullable', 'string', 'max:500']]);
+
+        DB::transaction(function () use ($order, $request) {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($locked->payment_method !== 'cod') {
+                throw ValidationException::withMessages(['payment' => 'Only Cash on Delivery orders can be marked as paid here.']);
+            }
+            if ($locked->payment_status === 'paid') {
+                return;
+            }
+            if (($locked->fulfillment_status ?: $locked->status) === 'cancelled') {
+                throw ValidationException::withMessages(['payment' => 'A cancelled order cannot be marked as paid.']);
+            }
+
+            $this->recordCodPayment($locked);
+            $locked->update(['payment_status' => 'paid']);
+
+            OrderStatusHistory::create([
+                'order_id' => $locked->id,
+                'changed_by_user_id' => $request->user()?->id,
+                'from_status' => $locked->fulfillment_status ?: $locked->status,
+                'to_status' => $locked->fulfillment_status ?: $locked->status,
+                'source' => 'admin',
+                'remarks' => 'Cash on Delivery payment collected.' . ($request->filled('notes') ? ' ' . $request->input('notes') : ''),
+                'changed_at' => now(),
+            ]);
+        });
+
+        return redirect()->route('admin.orders.show', $order)->with('success', 'Payment recorded as collected.');
+    }
+
+    /** Online orders must be paid before they are packed or shipped. */
+    private function ensurePaidBeforeFulfilment(Order $order): void
+    {
+        if ($order->payment_method === 'cashfree' && $order->payment_status !== 'paid') {
+            throw ValidationException::withMessages([
+                'status' => 'This online order is not paid yet. It can only be cancelled until payment is received.',
+            ]);
+        }
+    }
+
+    private function recordCodPayment(Order $order): void
+    {
+        $payment = Payment::query()->where('payable_type', Order::class)->where('payable_id', $order->id)
+            ->where('gateway_name', 'cod')->latest('id')->first();
+
+        if ($payment) {
+            $payment->update(['status' => 'paid', 'paid_at' => now(), 'failure_reason' => null]);
+        }
+    }
+
+    /** Give back stock held for an unpaid online order. */
+    private function releaseReservations(Order $order): void
+    {
+        $reservations = InventoryReservation::query()
+            ->where('reference_type', Order::class)
+            ->where('reference_id', $order->id)
+            ->where('status', 'reserved')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($reservations as $reservation) {
+            $inventory = Inventory::query()->lockForUpdate()->find($reservation->inventory_id);
+            if ($inventory) {
+                $quantity = (int) $reservation->quantity;
+                $inventory->quantity_reserved = max(0, (int) $inventory->quantity_reserved - $quantity);
+                $inventory->quantity_available = (int) $inventory->quantity_available + $quantity;
+                $inventory->save();
+            }
+            $reservation->update(['status' => 'released', 'released_at' => now()]);
+        }
     }
 
     /**
