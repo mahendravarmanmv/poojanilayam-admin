@@ -29,7 +29,8 @@ use App\Http\Controllers\Admin\{
 	AdminStoreSettingsController,
 	AdminHoroscopeController,
 	AdminZodiacSignController,
-	AdminAstrologyPageController
+	AdminAstrologyPageController,
+	AdminPriestsPageController
 };
 
 
@@ -200,6 +201,10 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     Route::resource('zodiac-signs', AdminZodiacSignController::class)->only(['index', 'edit', 'update']);
     Route::get('astrology-page', [AdminAstrologyPageController::class, 'edit'])->name('astrology-page.edit');
     Route::put('astrology-page', [AdminAstrologyPageController::class, 'update'])->name('astrology-page.update');
+
+    // Priests page texts and banner (website /priests)
+    Route::get('priests-page', [AdminPriestsPageController::class, 'edit'])->name('priests-page.edit');
+    Route::put('priests-page', [AdminPriestsPageController::class, 'update'])->name('priests-page.update');
 
     // Astrology Consultations
     Route::resource('astrology', AdminAstrologyController::class)->only(['index', 'show']);
