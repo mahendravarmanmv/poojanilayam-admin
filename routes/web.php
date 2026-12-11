@@ -26,7 +26,10 @@ use App\Http\Controllers\Admin\{
 	AdminTaxController,
 	AdminReviewController,
 	AdminDonationTypeController,
-	AdminStoreSettingsController
+	AdminStoreSettingsController,
+	AdminHoroscopeController,
+	AdminZodiacSignController,
+	AdminAstrologyPageController
 };
 
 
@@ -185,6 +188,18 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     // Temples & Verification
     /*Route::resource('temples', AdminTempleController::class)->only(['index', 'show']);
     Route::post('temples/{temple}/verify', [AdminTempleController::class, 'verify'])->name('temples.verify');*/
+
+    // Astrology page content (website /astrology)
+    Route::get('horoscopes', [AdminHoroscopeController::class, 'index'])->name('horoscopes.index');
+    Route::get('horoscopes/{date}/edit', [AdminHoroscopeController::class, 'edit'])
+        ->where('date', '\d{4}-\d{2}-\d{2}')->name('horoscopes.edit');
+    Route::put('horoscopes/{date}', [AdminHoroscopeController::class, 'update'])
+        ->where('date', '\d{4}-\d{2}-\d{2}')->name('horoscopes.update');
+    Route::delete('horoscopes/{date}', [AdminHoroscopeController::class, 'destroy'])
+        ->where('date', '\d{4}-\d{2}-\d{2}')->name('horoscopes.destroy');
+    Route::resource('zodiac-signs', AdminZodiacSignController::class)->only(['index', 'edit', 'update']);
+    Route::get('astrology-page', [AdminAstrologyPageController::class, 'edit'])->name('astrology-page.edit');
+    Route::put('astrology-page', [AdminAstrologyPageController::class, 'update'])->name('astrology-page.update');
 
     // Astrology Consultations
     Route::resource('astrology', AdminAstrologyController::class)->only(['index', 'show']);
