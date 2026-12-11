@@ -80,7 +80,7 @@
             <label class="form-label d-block">Current Image</label>
 
             <img
-                src="{{ 'https://poojago.com/' . ltrim($donationType->image_path, '/') }}"
+                src="{{ rtrim((string) config('store.frontend_url'), '/') . '/' . ltrim($donationType->image_path, '/') }}"
                 alt="{{ $donationType->name }}"
                 class="img-thumbnail"
                 style="max-width: 180px; max-height: 140px; object-fit: contain;"

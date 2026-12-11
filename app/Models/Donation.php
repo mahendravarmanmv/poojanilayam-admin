@@ -27,6 +27,8 @@ class Donation extends Model
         'donor_name',
         'donor_email',
         'donor_mobile',
+        'pan',
+        'address',
         'is_anonymous',
         'purpose',
         'donor_message',
@@ -73,6 +75,11 @@ class Donation extends Model
     public function statusHistories(): HasMany
     {
         return $this->hasMany(DonationStatusHistory::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(DonationPayment::class)->latest('id');
     }
 
     public function receipt(): HasOne

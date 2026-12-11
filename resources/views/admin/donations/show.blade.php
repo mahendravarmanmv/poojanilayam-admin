@@ -38,6 +38,27 @@
                 </dl></div>
             </div>
 
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white fw-semibold">Payment Attempts</div>
+                <div class="table-responsive"><table class="table align-middle mb-0">
+                    <thead class="table-light"><tr><th>Gateway</th><th>Order ID</th><th>Payment ID</th><th>Method</th><th class="text-end">Amount</th><th>Status</th><th>Paid At</th></tr></thead>
+                    <tbody>
+                    @forelse ($donation->payments as $payment)
+                        @php $paymentClass = match ($payment->payment_status) { 'success' => 'success', 'failed' => 'danger', default => 'warning' }; @endphp
+                        <tr>
+                            <td>{{ ucfirst($payment->gateway) }}</td>
+                            <td><code class="small">{{ $payment->gateway_order_id }}</code></td>
+                            <td>{{ $payment->gateway_payment_id ?: '—' }}</td>
+                            <td>{{ $payment->paymentMethod() ? strtoupper(str_replace('_', ' ', $payment->paymentMethod())) : '—' }}</td>
+                            <td class="text-end text-nowrap">{{ $payment->currency }} {{ number_format((float) $payment->amount, 2) }}</td>
+                            <td><span class="badge text-bg-{{ $paymentClass }}">{{ ucfirst($payment->payment_status) }}</span></td>
+                            <td class="text-nowrap">{{ $payment->paid_at?->format('d M Y, h:i A') ?? '—' }}</td>
+                        </tr>
+                    @empty <tr><td colspan="7" class="text-center text-muted py-4">No payment attempts recorded.</td></tr> @endforelse
+                    </tbody>
+                </table></div>
+            </div>
+
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-white fw-semibold">Status History</div>
                 <div class="table-responsive"><table class="table align-middle mb-0">
@@ -61,13 +82,16 @@
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white fw-semibold">Donor Details</div>
                 <div class="card-body">
+                    <h2 class="h5 mb-2">{{ $donation->donor_name }}</h2>
                     @if ($donation->is_anonymous)
-                        <p class="mb-0">This donor chose to remain anonymous.</p>
-                    @else
-                        <h2 class="h5">{{ $donation->donor_name }}</h2>
-                        <p class="mb-2">{{ $donation->donor_email ?: 'No email provided' }}</p>
-                        <p class="mb-0">{{ $donation->donor_mobile ?: 'No phone provided' }}</p>
+                        <p class="small mb-2"><span class="badge text-bg-light border">Private</span> Donor asked to keep their name out of public acknowledgements.</p>
                     @endif
+                    <dl class="row mb-0 small">
+                        <dt class="col-4 text-muted">Email</dt><dd class="col-8">{{ $donation->donor_email ?: '—' }}</dd>
+                        <dt class="col-4 text-muted">Mobile</dt><dd class="col-8">{{ $donation->donor_mobile ?: '—' }}</dd>
+                        <dt class="col-4 text-muted">PAN</dt><dd class="col-8">{{ $donation->pan ?: '—' }}</dd>
+                        <dt class="col-4 text-muted">Address</dt><dd class="col-8 mb-0">{{ $donation->address ?: '—' }}</dd>
+                    </dl>
                 </div>
             </div>
             <div class="card shadow-sm border-0">

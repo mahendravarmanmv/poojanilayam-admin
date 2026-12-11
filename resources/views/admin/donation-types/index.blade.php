@@ -5,11 +5,16 @@
     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
         <div>
             <h1 class="h3 mb-1">Donation Types</h1>
-            <p class="text-muted mb-0">Manage the donation purposes shown on the public website.</p>
+            <p class="text-muted mb-0">Active types appear as occasions on the website's Donations page, in this order.</p>
         </div>
-        <a href="{{ route('admin.donation-types.create') }}" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i> Add Donation Type
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ rtrim((string) config('store.frontend_url'), '/') }}/donations" target="_blank" rel="noopener" class="btn btn-outline-primary">
+                <i class="bi bi-box-arrow-up-right me-1"></i> View on Website
+            </a>
+            <a href="{{ route('admin.donation-types.create') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> Add Donation Type
+            </a>
+        </div>
     </div>
     @if (session('error'))
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -49,8 +54,13 @@
                 @forelse ($donationTypes as $type)
                     <tr>
                         <td>
-                            <div class="fw-semibold">{{ $type->name }}</div>
-                            @if ($type->description)<small class="text-muted">{{ \Illuminate\Support\Str::limit($type->description, 90) }}</small>@endif
+                            <div class="d-flex align-items-center gap-2">
+                                @if ($type->image_path)<img src="{{ rtrim((string) config('store.frontend_url'), '/') . '/' . ltrim($type->image_path, '/') }}" alt="" width="48" height="48" class="rounded border object-fit-cover flex-shrink-0" loading="lazy" onerror="this.style.display='none'">@else<div class="rounded border bg-light d-flex align-items-center justify-content-center flex-shrink-0" style="width:48px;height:48px"><i class="bi bi-image text-muted"></i></div>@endif
+                                <div>
+                                    <div class="fw-semibold">{{ $type->name }}</div>
+                                    @if ($type->description)<small class="text-muted">{{ \Illuminate\Support\Str::limit($type->description, 90) }}</small>@endif
+                                </div>
+                            </div>
                         </td>
                         <td><code>{{ $type->type_code }}</code></td>
                         <td>{{ $type->slug }}</td>
