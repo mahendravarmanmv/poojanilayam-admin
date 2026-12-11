@@ -55,20 +55,34 @@
             <tbody>
                 @forelse($bookings as $booking)
                 <tr>
-                    <td class="fw-bold">{{ $booking->booking_number ?? '#BK-'.$booking->id }}</td>
+                    <td class="fw-bold">{{ $booking->booking_id ?? '#BK-'.$booking->id }}</td>
                     <td>
-                        <div class="fw-semibold">{{ $booking->user->name ?? 'Guest User' }}</div>
-                        <div class="text-muted small">{{ $booking->user->phone ?? 'N/A' }}</div>
+					<div class="fw-semibold">
+					{{ $booking->customerProfile?->user?->name ?? 'Guest User' }}
+					</div>
+					<div class="text-muted small">
+					{{ $booking->customerProfile?->user?->phone ?? 'N/A' }}
+					</div>
                     </td>
-                    <td>{{ $booking->pooja->name ?? 'Standard Pooja' }}</td>
-                    <td><span class="badge bg-secondary">{{ ucfirst($booking->booking_type ?? 'home') }}</span></td>
-                    <td>
-                        @if($booking->pujari)
-                            <span class="text-success fw-medium"><i class="bi bi-person-check me-1"></i>{{ $booking->pujari->user->name ?? 'Assigned' }}</span>
-                        @else
-                            <span class="text-danger small"><i class="bi bi-exclamation-triangle me-1"></i>Unassigned</span>
-                        @endif
-                    </td>
+                    <td>{{ $booking->templePooja?->name ?? 'Standard Pooja' }}</td>
+                    <td><span class="badge bg-secondary">{{ ucfirst($booking->service_mode ?? 'N/A') }}</span></td>
+					<td>
+					@php
+					$assignment = $booking->assignments->first();
+					@endphp
+
+					@if($assignment?->pujariProfile)
+					<span class="text-success fw-medium">
+					<i class="bi bi-person-check me-1"></i>
+					{{ $assignment->pujariProfile->user?->name ?? 'Assigned' }}
+					</span>
+					@else
+					<span class="text-danger small">
+					<i class="bi bi-exclamation-triangle me-1"></i>
+					Unassigned
+					</span>
+					@endif
+					</td>
                     <td><span class="badge bg-light text-dark border">{{ ucfirst($booking->status) }}</span></td>
                     <td>{{ $booking->booking_date ? \Carbon\Carbon::parse($booking->booking_date)->format('d M Y') : 'TBD' }}</td>
                     <td class="text-end">

@@ -12,30 +12,46 @@ use Illuminate\Support\Facades\DB;
 
 class AdminBookingController extends Controller
 {
-    public function index(Request $request)
-    {
-        $query = Booking::with(['user', 'pooja', 'pujari']);
+    
+	public function index(Request $request)
+	{
+    $query = Booking::with([
+        'customerProfile.user',
+        'templePooja',
+        'assignments',
+    ]);
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('type')) {
-            $query->where('booking_type', $request->type);
-        }
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('booking_number', 'like', "%{$search}%")
-                  ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"));
-            });
-        }
-
-        $bookings = $query->latest()->paginate(15)->withQueryString();
-
-        return view('admin.bookings.index', compact('bookings'));
+    // Filter by booking status
+    if ($request->filled('status')) {
+        $query->where('status', $request->status);
     }
+
+    // Filter by service mode
+    if ($request->filled('type')) {
+        $query->where('service_mode', $request->type);
+    }
+
+    // Search booking ID, reference ID, customer name or phone
+    if ($request->filled('search')) {
+        $search = trim($request->search);
+
+        $query->where(function ($q) use ($search) {
+            $q->where('booking_id', 'like', "%{$search}%")
+              ->orWhere('reference_id', 'like', "%{$search}%")
+              ->orWhereHas('customerProfile.user', function ($u) use ($search) {
+                  $u->where('name', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+              });
+        });
+    }
+
+    $bookings = $query
+        ->latest()
+        ->paginate(15)
+        ->withQueryString();
+
+    return view('admin.bookings.index', compact('bookings'));
+	}
 
     public function show(Booking $booking)
     {
