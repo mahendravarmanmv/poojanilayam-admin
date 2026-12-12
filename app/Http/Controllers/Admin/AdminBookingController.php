@@ -12,63 +12,73 @@ use Illuminate\Support\Facades\DB;
 
 class AdminBookingController extends Controller
 {
-    
-	public function index(Request $request)
-	{
-    $query = Booking::with([
-        'customerProfile.user',
-        'templePooja',
-        'assignments',
-    ]);
+    /** Booking statuses an admin can move a pooja booking to. */
+    public const STATUSES = ['pending_payment', 'confirmed', 'assigned', 'in_progress', 'completed', 'cancelled'];
 
-    // Filter by booking status
-    if ($request->filled('status')) {
-        $query->where('status', $request->status);
+    public function index(Request $request)
+    {
+        $query = Booking::with([
+            'customerProfile.user',
+            'pooja',
+            'templePooja',
+            'assignments.pujariProfile.user',
+        ]);
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status'));
+        }
+
+        if ($request->filled('type')) {
+            $query->where('service_mode', $request->string('type'));
+        }
+
+        // Search booking ID, reference ID, devotee or customer name and mobile
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+
+            $query->where(function ($q) use ($search) {
+                $q->where('booking_id', 'like', "%{$search}%")
+                    ->orWhere('reference_id', 'like', "%{$search}%")
+                    ->orWhere('devotee_name', 'like', "%{$search}%")
+                    ->orWhere('devotee_phone', 'like', "%{$search}%")
+                    ->orWhereHas('customerProfile.user', function ($u) use ($search) {
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('mobile', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        $bookings = $query->latest()->paginate(15)->withQueryString();
+        $statuses = self::STATUSES;
+
+        return view('admin.bookings.index', compact('bookings', 'statuses'));
     }
-
-    // Filter by service mode
-    if ($request->filled('type')) {
-        $query->where('service_mode', $request->type);
-    }
-
-    // Search booking ID, reference ID, customer name or phone
-    if ($request->filled('search')) {
-        $search = trim($request->search);
-
-        $query->where(function ($q) use ($search) {
-            $q->where('booking_id', 'like', "%{$search}%")
-              ->orWhere('reference_id', 'like', "%{$search}%")
-              ->orWhereHas('customerProfile.user', function ($u) use ($search) {
-                  $u->where('name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
-              });
-        });
-    }
-
-    $bookings = $query
-        ->latest()
-        ->paginate(15)
-        ->withQueryString();
-
-    return view('admin.bookings.index', compact('bookings'));
-	}
 
     public function show(Booking $booking)
     {
         $booking->load([
-            'user', 
-            'pooja.details', 
-            'pujari.user', 
-            'address', 
-            'sankalpam.members', 
-            'extras', 
-            'deliverables', 
-            'statusHistories.changedBy'
+            'customerProfile.user',
+            'pooja.category',
+            'templePooja',
+            'bookingSlot',
+            'address',
+            'sankalpam.language',
+            'sankalpam.members',
+            'extras',
+            'payments',
+            'assignments.pujariProfile.user',
+            'statusHistories' => fn ($q) => $q->with('changedByUser')->latest('id'),
         ]);
 
-        $availablePujaris = PujariProfile::with('user')->where('verification_status', 'verified')->get();
+        $availablePujaris = PujariProfile::with('user')
+            ->where('verification_status', 'verified')
+            ->orderBy('display_name')
+            ->get();
 
-        return view('admin.bookings.show', compact('booking', 'availablePujaris'));
+        $currentAssignment = $booking->assignments->sortByDesc('id')->first();
+        $statuses = self::STATUSES;
+
+        return view('admin.bookings.show', compact('booking', 'availablePujaris', 'currentAssignment', 'statuses'));
     }
 
     public function assignPujari(Request $request, Booking $booking)
@@ -80,28 +90,30 @@ class AdminBookingController extends Controller
 
         DB::transaction(function () use ($booking, $validated) {
             BookingAssignment::updateOrCreate(
-                ['booking_id' => $booking->id],
+                ['booking_id' => $booking->id, 'is_primary' => true],
                 [
-                    'pujari_id'   => $validated['pujari_id'],
-                    'assigned_by' => auth()->id(),
-                    'assigned_at' => now(),
-                    'status'      => 'assigned',
-                    'notes'       => $validated['notes'] ?? null,
+                    'pujari_profile_id'   => $validated['pujari_id'],
+                    'assigned_by_user_id' => auth()->id(),
+                    'assigned_at'         => now(),
+                    'status'              => 'assigned',
+                    'response_remarks'    => $validated['notes'] ?? null,
                 ]
             );
 
             $oldStatus = $booking->status;
-            $booking->update([
-                'status'    => 'assigned',
-                'pujari_id' => $validated['pujari_id'],
-            ]);
+
+            // Only a paid booking moves to "assigned"; anything later in the lifecycle keeps its status.
+            if (in_array($oldStatus, ['confirmed', 'assigned'], true)) {
+                $booking->update(['status' => 'assigned']);
+            }
 
             BookingStatusHistory::create([
-                'booking_id'    => $booking->id,
-                'from_status'   => $oldStatus,
-                'to_status'     => 'assigned',
-                'changed_by'    => auth()->id(),
-                'change_reason' => 'Pujari assigned via Admin Portal: ' . ($validated['notes'] ?? 'None'),
+                'booking_id'         => $booking->id,
+                'from_status'        => $oldStatus,
+                'to_status'          => $booking->status,
+                'changed_by_user_id' => auth()->id(),
+                'remarks'            => 'Pujari assigned via admin panel' . (! empty($validated['notes']) ? ': ' . $validated['notes'] : '.'),
+                'changed_at'         => now(),
             ]);
         });
 
@@ -111,20 +123,40 @@ class AdminBookingController extends Controller
     public function updateStatus(Request $request, Booking $booking)
     {
         $validated = $request->validate([
-            'status' => 'required|in:pending,confirmed,assigned,in_progress,completed,cancelled',
+            'status' => 'required|in:' . implode(',', self::STATUSES),
             'reason' => 'required|string|max:500',
         ]);
 
         DB::transaction(function () use ($booking, $validated) {
             $oldStatus = $booking->status;
-            $booking->update(['status' => $validated['status']]);
+            $now = now();
+
+            $timestamps = match ($validated['status']) {
+                'confirmed' => ['confirmed_at' => $booking->confirmed_at ?? $now],
+                'completed' => ['completed_at' => $now],
+                'cancelled' => ['cancelled_at' => $now],
+                default => [],
+            };
+
+            $booking->forceFill(['status' => $validated['status']] + $timestamps)->save();
+
+            // A cancelled paid booking gives its muhurtham slot back so devotees can book it again.
+            if ($validated['status'] === 'cancelled'
+                && in_array($oldStatus, ['confirmed', 'assigned', 'in_progress'], true)
+                && $booking->booking_slot_id) {
+                DB::table('booking_slots')
+                    ->where('id', $booking->booking_slot_id)
+                    ->where('booked_count', '>', 0)
+                    ->decrement('booked_count');
+            }
 
             BookingStatusHistory::create([
-                'booking_id'    => $booking->id,
-                'from_status'   => $oldStatus,
-                'to_status'     => $validated['status'],
-                'changed_by'    => auth()->id(),
-                'change_reason' => $validated['reason'],
+                'booking_id'         => $booking->id,
+                'from_status'        => $oldStatus,
+                'to_status'          => $validated['status'],
+                'changed_by_user_id' => auth()->id(),
+                'remarks'            => $validated['reason'],
+                'changed_at'         => $now,
             ]);
         });
 

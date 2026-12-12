@@ -78,10 +78,12 @@ class AdminPoojaCatalogController extends Controller
         ]);
 
         DB::transaction(function () use ($request) {
-            $slug = Str::slug($request->input('name'));
-            $count = Pooja::withTrashed()->where('slug', 'like', "{$slug}%")->count();
-            if ($count > 0) {
-                $slug = "{$slug}-" . ($count + 1);
+            // Suffix only when this exact slug is taken, so "ganapati-pooja" is not blocked by "ganapati-pooja-special".
+            $baseSlug = Str::slug($request->input('name')) ?: 'pooja';
+            $slug = $baseSlug;
+            $suffix = 1;
+            while (Pooja::withTrashed()->where('slug', $slug)->exists()) {
+                $slug = $baseSlug . '-' . $suffix++;
             }
 
             // Generate unique pooja_code
@@ -291,10 +293,12 @@ class AdminPoojaCatalogController extends Controller
                         ?? 1;
                 }
 
-                // Delete obsolete tiers and replace with current submitted list
-                $pooja->pricings()->delete();
+                // Update tiers in place (matched by package name) so their IDs stay stable for
+                // devotees who are part-way through booking; add new ones and remove the rest.
+                $existing = $pooja->pricings()->orderBy('id')->get()->groupBy('pricing_type');
+                $keptIds = [];
 
-                foreach ($request->input('pricings') as $index => $pricingData) {
+                foreach (array_values($request->input('pricings')) as $index => $pricingData) {
                     $rawPrice = $pricingData['price'] ?? 0;
                     $specialPrice = $pricingData['special_price'] ?? null;
                     $discountAmount = 0.00;
@@ -303,22 +307,34 @@ class AdminPoojaCatalogController extends Controller
                         $discountAmount = $rawPrice - $specialPrice;
                     }
 
-                    $pricingType = !empty($pricingData['title']) 
-                        ? Str::slug($pricingData['title']) 
-                        : ($index === 0 ? 'base' : 'tier_' . ($index + 1));
+                    $pricingType = substr(!empty($pricingData['title'])
+                        ? Str::slug($pricingData['title'])
+                        : ($index === 0 ? 'base' : 'tier_' . ($index + 1)), 0, 40);
 
-                    PoojaPricing::create([
-                        'pooja_id'        => $pooja->id,
-                        'currency_id'     => $currencyId,
-                        'pricing_type'    => substr($pricingType, 0, 40),
-                        'amount'          => $rawPrice,
-                        'discount_amount' => $discountAmount,
-						'description'      => $pricingData['description'] ?? null,
-						'includes_samagri' => !empty($pricingData['includes_samagri']),
-                        'is_default'      => $index === 0,
-                        'is_active'       => 1,
-                    ]);
+                    $attributes = [
+                        'pooja_id'         => $pooja->id,
+                        'currency_id'      => $currencyId,
+                        'pricing_type'     => $pricingType,
+                        'amount'           => $rawPrice,
+                        'discount_amount'  => $discountAmount,
+                        'description'      => $pricingData['description'] ?? null,
+                        'includes_samagri' => !empty($pricingData['includes_samagri']),
+                        'is_default'       => $index === 0,
+                        'is_active'        => 1,
+                    ];
+
+                    $tier = optional($existing->get($pricingType))->first(fn ($t) => !in_array($t->id, $keptIds, true));
+
+                    if ($tier) {
+                        $tier->update($attributes);
+                    } else {
+                        $tier = PoojaPricing::create($attributes);
+                    }
+
+                    $keptIds[] = $tier->id;
                 }
+
+                $pooja->pricings()->whereNotIn('id', $keptIds)->delete();
             }
 
             // 5. Handle Media Deletions

@@ -59,6 +59,26 @@ class Booking extends Model
         return $this->belongsTo(CustomerProfile::class);
     }
 
+    public function pooja(): BelongsTo
+    {
+        return $this->belongsTo(Pooja::class);
+    }
+
+    public function poojaPricing(): BelongsTo
+    {
+        return $this->belongsTo(PoojaPricing::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(BookingPayment::class)->latest("id");
+    }
+
+    public function deliverables(): HasMany
+    {
+        return $this->hasMany(BookingDeliverable::class);
+    }
+
     public function templePooja(): BelongsTo
     {
         return $this->belongsTo(TemplePooja::class);

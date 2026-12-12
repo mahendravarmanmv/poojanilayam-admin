@@ -16,17 +16,16 @@
             <div class="col-6 col-md-3">
                 <select name="status" class="form-select">
                     <option value="">All Statuses</option>
-                    @foreach(['pending', 'confirmed', 'assigned', 'in_progress', 'completed', 'cancelled'] as $st)
-                        <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ ucfirst($st) }}</option>
+                    @foreach($statuses as $st)
+                        <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ \Illuminate\Support\Str::headline($st) }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="col-6 col-md-3">
                 <select name="type" class="form-select">
-                    <option value="">All Booking Types</option>
-                    <option value="home" {{ request('type') === 'home' ? 'selected' : '' }}>Home Pooja</option>
-                    <option value="temple" {{ request('type') === 'temple' ? 'selected' : '' }}>Temple Pooja</option>
-                    <option value="digital" {{ request('type') === 'digital' ? 'selected' : '' }}>Digital Pooja</option>
+                    <option value="">All Modes</option>
+                    <option value="offline" {{ request('type') === 'offline' ? 'selected' : '' }}>In person</option>
+                    <option value="online" {{ request('type') === 'online' ? 'selected' : '' }}>Online</option>
                 </select>
             </div>
             <div class="col-12 col-md-2">
@@ -58,14 +57,14 @@
                     <td class="fw-bold">{{ $booking->booking_id ?? '#BK-'.$booking->id }}</td>
                     <td>
 					<div class="fw-semibold">
-					{{ $booking->customerProfile?->user?->name ?? 'Guest User' }}
+					{{ $booking->devotee_name ?: ($booking->customerProfile?->user?->name ?? 'Guest User') }}
 					</div>
 					<div class="text-muted small">
-					{{ $booking->customerProfile?->user?->phone ?? 'N/A' }}
+					{{ $booking->devotee_phone ?: ($booking->customerProfile?->user?->mobile ?? 'N/A') }}
 					</div>
                     </td>
-                    <td>{{ $booking->templePooja?->name ?? 'Standard Pooja' }}</td>
-                    <td><span class="badge bg-secondary">{{ ucfirst($booking->service_mode ?? 'N/A') }}</span></td>
+                    <td>{{ $booking->pooja?->name ?? $booking->templePooja?->name ?? 'Pooja' }}@if($booking->package_name)<div class="text-muted small">{{ $booking->package_name }}</div>@endif</td>
+                    <td><span class="badge bg-secondary">{{ ($booking->service_mode ?? "offline") === "online" ? "Online" : "In person" }}</span></td>
 					<td>
 					@php
 					$assignment = $booking->assignments->first();
@@ -74,7 +73,7 @@
 					@if($assignment?->pujariProfile)
 					<span class="text-success fw-medium">
 					<i class="bi bi-person-check me-1"></i>
-					{{ $assignment->pujariProfile->user?->name ?? 'Assigned' }}
+					{{ $assignment->pujariProfile->display_name ?? $assignment->pujariProfile->user?->name ?? 'Assigned' }}
 					</span>
 					@else
 					<span class="text-danger small">
@@ -83,7 +82,7 @@
 					</span>
 					@endif
 					</td>
-                    <td><span class="badge bg-light text-dark border">{{ ucfirst($booking->status) }}</span></td>
+                    <td><span class="badge bg-light text-dark border">{{ \Illuminate\Support\Str::headline($booking->status) }}</span></td>
                     <td>{{ $booking->booking_date ? \Carbon\Carbon::parse($booking->booking_date)->format('d M Y') : 'TBD' }}</td>
                     <td class="text-end">
                         <a href="{{ route('admin.bookings.show', $booking) }}" class="btn btn-sm btn-outline-primary">
