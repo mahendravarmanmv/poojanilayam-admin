@@ -68,7 +68,8 @@
     >
 
     <small class="text-muted">
-        Allowed formats: JPG, JPEG, PNG, WEBP. Maximum size: 5MB.
+        Shown on the website's Donations page occasion card. Use a landscape photo (best 800 x 600 or larger, 4:3);
+        it is cropped to 4:3 and saved as a compressed WebP. Allowed formats: JPG, JPEG, PNG, WEBP. Maximum size: 5MB.
     </small>
 
     @error('image')

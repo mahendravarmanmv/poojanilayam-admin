@@ -165,11 +165,63 @@ class AdminDonationTypeController extends Controller
 		throw new \RuntimeException('Unable to create the donation type image directory.');
 	}
 
+	// Website cards are 4:3, so store an 800x600 WebP (small and sharp); keep the original if GD can't convert it.
+	$webp = $this->toCardWebp($image->getRealPath());
+
+	if ($webp !== null) {
+		$filename = Str::uuid()->toString() . '.webp';
+		File::put($directory . DIRECTORY_SEPARATOR . $filename, $webp);
+
+		return 'images/donation-types/' . $filename;
+	}
+
 	$filename = Str::uuid()->toString() . '.' . strtolower($image->extension());
 
 	$image->move($directory, $filename);
 
 	return 'images/donation-types/' . $filename;
+	}
+
+	/**
+	 * Centre-crop to 4:3, scale down to at most 800x600 and encode as WebP. Null when GD can't read it.
+	 */
+	private function toCardWebp(string $path): ?string
+	{
+	if (!function_exists('imagewebp') || !function_exists('imagecreatefromstring')) {
+		return null;
+	}
+
+	$source = @imagecreatefromstring((string) file_get_contents($path));
+
+	if ($source === false) {
+		return null;
+	}
+
+	$width = imagesx($source);
+	$height = imagesy($source);
+
+	$cropWidth = min($width, (int) round($height * 4 / 3));
+	$cropHeight = min($height, (int) round($cropWidth * 3 / 4));
+	$targetWidth = min(800, $cropWidth);
+	$targetHeight = (int) round($targetWidth * 3 / 4);
+
+	$canvas = imagecreatetruecolor($targetWidth, $targetHeight);
+	imagealphablending($canvas, false);
+	imagesavealpha($canvas, true);
+	imagecopyresampled(
+		$canvas, $source, 0, 0,
+		intdiv($width - $cropWidth, 2), intdiv($height - $cropHeight, 2),
+		$targetWidth, $targetHeight, $cropWidth, $cropHeight
+	);
+
+	ob_start();
+	$ok = imagewebp($canvas, null, 80);
+	$data = ob_get_clean();
+
+	imagedestroy($canvas);
+	imagedestroy($source);
+
+	return $ok && $data !== '' ? $data : null;
 	}
 	
 	private function removeSavedImage(?string $path): void

@@ -146,7 +146,7 @@ class DonationAdminTest extends TestCase
             ->post(route('admin.donation-types.store'), [
                 'type_code' => 'bday-test', 'name' => 'Birthday Test', 'slug' => '',
                 'description' => 'Shown on the website', 'status' => 'active', 'sort_order' => 3,
-                'image' => UploadedFile::fake()->image('birthday.jpg', 800, 600),
+                'image' => UploadedFile::fake()->image('birthday.jpg', 1600, 900),
             ])
             ->assertRedirect(route('admin.donation-types.index'));
 
@@ -154,6 +154,8 @@ class DonationAdminTest extends TestCase
         $this->assertSame('birthday-test', $type->slug);
         $this->assertStringStartsWith('images/donation-types/', $type->image_path);
         $this->assertFileExists($this->imageRoot . '/' . $type->image_path);
+        $this->assertStringEndsWith('.webp', $type->image_path);
+        $this->assertSame([800, 600], array_slice(getimagesize($this->imageRoot . '/' . $type->image_path), 0, 2));
 
         $this->actingAs($this->admin)
             ->get(route('admin.donation-types.index'))
