@@ -47,6 +47,12 @@ class Pooja extends Model
         return $this->hasOne(PoojaDetail::class, 'pooja_id');
     }
 
+    /** Samagri checklist rows (pooja_requirements). */
+    public function requirements(): HasMany
+    {
+        return $this->hasMany(PoojaRequirement::class, 'pooja_id')->orderBy('sort_order');
+    }
+
     public function pricings(): HasMany
     {
         return $this->hasMany(PoojaPricing::class, 'pooja_id');

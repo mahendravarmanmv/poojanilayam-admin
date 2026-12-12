@@ -9,6 +9,7 @@ use App\Models\God;
 use App\Models\PoojaDetail;
 use App\Models\PoojaPricing;
 use App\Models\PoojaMedia;
+use App\Models\PoojaRequirement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
@@ -112,21 +113,8 @@ class AdminPoojaCatalogController extends Controller
 			$pooja->gods()->sync($request->input('god_ids', []));
 
             // 2. Insert into pooja_details with schema column detection
-            $cleanedSamagri = array_values(array_filter($request->input('samagri_list', [])));
-            $detailPayload = [
-                'pooja_id'         => $pooja->id,
-                'description'      => $request->input('description') ?? $request->input('short_description'),
-                'duration_minutes' => $request->input('duration_minutes', 60),
-                'significance'     => $request->input('significance'),
-                'procedure'        => $request->input('procedure'),
-                'instructions'     => $request->input('instructions'),
-                'samagri_list'     => !empty($cleanedSamagri) ? $cleanedSamagri : null,
-            ];
-
-            $detailColumns = Schema::getColumnListing('pooja_details');
-            $detailData = array_intersect_key($detailPayload, array_flip($detailColumns));
-
-            PoojaDetail::create($detailData);
+            PoojaDetail::create(['pooja_id' => $pooja->id] + $this->detailData($request));
+            $this->syncSamagri($pooja, $request->input('samagri_list', []));
 
             // 3. Pricing Tiers
             if ($request->has('pricings')) {
@@ -221,7 +209,7 @@ class AdminPoojaCatalogController extends Controller
 
     public function edit(Pooja $pooja)
     {
-        $pooja->load(['details', 'pricings', 'media', 'gods']);
+        $pooja->load(['details', 'pricings', 'media', 'gods', 'requirements']);
         $categories = PoojaCategory::all();
         $gods = God::all();
 
@@ -288,20 +276,8 @@ class AdminPoojaCatalogController extends Controller
             ]);
 
             // 2. Update Details
-            $cleanedSamagri = array_values(array_filter($request->input('samagri_list', [])));
-            $detailPayload = [
-                'description'      => $request->input('description') ?? $request->input('short_description'),
-                'duration_minutes' => $request->input('duration_minutes', 60),
-                'significance'     => $request->input('significance'),
-                'procedure'        => $request->input('procedure'),
-                'instructions'     => $request->input('instructions'),
-                'samagri_list'     => !empty($cleanedSamagri) ? $cleanedSamagri : null,
-            ];
-            $detailColumns = Schema::getColumnListing('pooja_details');
-            $pooja->details()->updateOrCreate(
-                ['pooja_id' => $pooja->id],
-                array_intersect_key($detailPayload, array_flip($detailColumns))
-            );
+            $pooja->details()->updateOrCreate(['pooja_id' => $pooja->id], $this->detailData($request));
+            $this->syncSamagri($pooja, $request->input('samagri_list', []));
 
             // 3. Sync Associated Deities
             $pooja->gods()->sync($request->input('god_ids', []));
@@ -490,6 +466,54 @@ class AdminPoojaCatalogController extends Controller
             'is_active' => $pooja->is_active,
             'message'   => 'Status updated successfully.',
         ]);
+    }
+
+    /**
+     * Texts for the website's pooja page. pooja_details has the columns
+     * benefits, procedure and special_instructions while the form fields are
+     * named significance and instructions; both names are offered and only the
+     * columns that exist are written, so nothing typed here is lost.
+     */
+    protected function detailData(Request $request): array
+    {
+        $benefits = $request->input('significance');
+        $instructions = $request->input('instructions');
+
+        $payload = [
+            'benefits'             => $benefits,
+            'significance'         => $benefits,
+            'procedure'            => $request->input('procedure'),
+            'special_instructions' => $instructions,
+            'instructions'         => $instructions,
+        ];
+
+        return array_intersect_key($payload, array_flip(Schema::getColumnListing('pooja_details')));
+    }
+
+    /**
+     * Samagri checklist -> pooja_requirements rows (type "material"), in the
+     * order typed. The website lists them under "Samagri to keep ready".
+     */
+    protected function syncSamagri(Pooja $pooja, mixed $items): void
+    {
+        $names = collect(is_array($items) ? $items : [])
+            ->map(fn ($item) => trim((string) $item))
+            ->filter(fn ($item) => $item !== '')
+            ->unique()
+            ->values();
+
+        PoojaRequirement::where('pooja_id', $pooja->id)->where('requirement_type', 'material')->delete();
+
+        foreach ($names as $index => $name) {
+            PoojaRequirement::create([
+                'pooja_id'         => $pooja->id,
+                'name'             => mb_substr($name, 0, 200),
+                'requirement_type' => 'material',
+                'sort_order'       => $index + 1,
+                'is_optional'      => false,
+                'is_active'        => true,
+            ]);
+        }
     }
 
     protected function ensureUploadDirectoryExists(): void

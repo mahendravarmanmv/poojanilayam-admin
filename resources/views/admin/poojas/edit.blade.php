@@ -112,17 +112,19 @@
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Significance & Benefits</label>
-                            <textarea name="significance" rows="3" class="form-control" placeholder="Spiritual benefits...">{{ old('significance', optional($pooja->details)->significance ?? '') }}</textarea>
+                            <textarea name="significance" rows="4" class="form-control" placeholder="One benefit per line, e.g.&#10;Removes obstacles&#10;Brings prosperity">{{ old('significance', optional($pooja->details)->benefits ?? optional($pooja->details)->significance ?? '') }}</textarea>
+                            <div class="form-text">One benefit per line. Shown as a list under "Benefits" on the website.</div>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Ritual Procedure (Vidhanam)</label>
-                            <textarea name="procedure" rows="3" class="form-control" placeholder="Step-by-step ceremony stages...">{{ old('procedure', optional($pooja->details)->procedure ?? '') }}</textarea>
+                            <textarea name="procedure" rows="4" class="form-control" placeholder="One step per line, e.g.&#10;Sankalpam&#10;Ganapathi invocation">{{ old('procedure', optional($pooja->details)->procedure ?? '') }}</textarea>
+                            <div class="form-text">One step per line. Shown as numbered steps on the website.</div>
                         </div>
 
                         <div class="mb-0">
                             <label class="form-label fw-semibold">Devotee Instructions</label>
-                            <textarea name="instructions" rows="2" class="form-control" placeholder="Prerequisites, clothing guidelines, fasting...">{{ old('instructions', optional($pooja->details)->instructions ?? '') }}</textarea>
+                            <textarea name="instructions" rows="3" class="form-control" placeholder="Prerequisites, clothing guidelines, fasting...">{{ old('instructions', optional($pooja->details)->special_instructions ?? optional($pooja->details)->instructions ?? '') }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -139,7 +141,7 @@
                         @php
                             $samagriList = old('samagri_list');
                             if (!is_array($samagriList)) {
-                                $samagriList = optional($pooja->details)->samagri_list ?? [];
+                                $samagriList = $pooja->requirements->where('requirement_type', 'material')->pluck('name')->all() ?: (optional($pooja->details)->samagri_list ?? []);
                             }
                             if (!is_array($samagriList)) {$samagriList = [];
                             }

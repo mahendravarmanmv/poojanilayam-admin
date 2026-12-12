@@ -125,12 +125,14 @@
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Significance & Benefits</label>
-                            <textarea name="significance" rows="4" class="form-control" placeholder="Spiritual benefits, historical context...">{{ old('significance') }}</textarea>
+                            <textarea name="significance" rows="4" class="form-control" placeholder="One benefit per line, e.g.&#10;Removes obstacles&#10;Brings prosperity">{{ old('significance') }}</textarea>
+                            <div class="form-text">One benefit per line. Shown as a list under "Benefits" on the website.</div>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Ritual Procedure (Vidhanam)</label>
-                            <textarea name="procedure" rows="4" class="form-control" placeholder="Step-by-step ceremony stages...">{{ old('procedure') }}</textarea>
+                            <textarea name="procedure" rows="4" class="form-control" placeholder="One step per line, e.g.&#10;Sankalpam&#10;Ganapathi invocation">{{ old('procedure') }}</textarea>
+                            <div class="form-text">One step per line. Shown as numbered steps on the website.</div>
                         </div>
 
                         <div class="mb-0">
