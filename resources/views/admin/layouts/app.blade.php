@@ -113,7 +113,8 @@
             'admin.poojas.*',
             'admin.pooja-categories.*',
             'admin.gods.*',
-            'admin.pooja-availability.*'
+            'admin.pooja-availability.*',
+            'admin.pooja-addons.*'
             );
             @endphp
 
@@ -159,6 +160,13 @@
             <a href="{{ route('admin.pooja-availability.index') }}"
             class="nav-link text-white {{ request()->routeIs('admin.pooja-availability.*') ? 'active bg-primary' : '' }}">
             <i class="bi bi-calendar2-week me-2"></i> Pooja Availability
+            </a>
+            </li>
+
+            <li class="nav-item">
+            <a href="{{ route('admin.pooja-addons.index') }}"
+            class="nav-link text-white {{ request()->routeIs('admin.pooja-addons.*') ? 'active bg-primary' : '' }}">
+            <i class="bi bi-plus-circle me-2"></i> Pooja Add-ons
             </a>
             </li>
 

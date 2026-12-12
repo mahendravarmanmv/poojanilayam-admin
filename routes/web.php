@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\{
 	AdminPoojaCategoryController,
 	AdminGodController,
 	AdminPoojaAvailabilityController,
+	AdminPoojaAddonController,
     AdminOrderController,
     AdminProductController,
     AdminProductCategoryController,
@@ -106,6 +107,10 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
 	
 	Route::post('gods/quick-store', [AdminPoojaCatalogController::class, 'quickStoreGod'])->name('gods.quickStore');
 	
+	// Pooja Add-ons (extra sevas offered on the website booking page)
+	Route::resource('pooja-addons', AdminPoojaAddonController::class)->except(['show'])->parameters(['pooja-addons' => 'addon']);
+	Route::patch('pooja-addons/{addon}/toggle-status', [AdminPoojaAddonController::class, 'toggleStatus'])->name('pooja-addons.toggle-status');
+
 	// Pooja Availability Management
 	Route::get('pooja-availability', [AdminPoojaAvailabilityController::class, 'index'])->name('pooja-availability.index');
 
