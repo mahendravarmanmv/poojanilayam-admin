@@ -112,11 +112,11 @@ class AdminPoojaAvailabilityController extends Controller
             ];
         } elseif ($request->schedule_type === 'specific_date') {
             $rules['schedule_date'] = [
-                'required', 'date', 'after_or_equal:today'
+                'required', 'date', 'after_or_equal:' . Carbon::today($this->timezone)->toDateString()
             ];
         } elseif ($request->schedule_type === 'date_range') {
             $rules['range_start_date'] = [
-                'required', 'date', 'after_or_equal:today'
+                'required', 'date', 'after_or_equal:' . Carbon::today($this->timezone)->toDateString()
             ];
             $rules['range_end_date'] = [
                 'required', 'date', 'after_or_equal:range_start_date'
@@ -126,7 +126,7 @@ class AdminPoojaAvailabilityController extends Controller
                 'required', 'array', 'min:1'
             ];
             $rules['schedule_dates.*'] = [
-                'required', 'date', 'after_or_equal:today', 'distinct'
+                'required', 'date', 'after_or_equal:' . Carbon::today($this->timezone)->toDateString(), 'distinct'
             ];
         }
 
@@ -231,7 +231,7 @@ class AdminPoojaAvailabilityController extends Controller
             ];
         } else {
             $rules['schedule_date'] = [
-                'required', 'date', 'after_or_equal:today'
+                'required', 'date', 'after_or_equal:' . Carbon::today($this->timezone)->toDateString()
             ];
         }
 
