@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -18,10 +19,27 @@ trait HasPriestSlug
     /** Words already used by other /priests/... routes. */
     private static array $reservedPriestSlugs = ['wishlist', 'booking'];
 
+    /** Whether the slug column exists yet (code can reach a server before its migration). */
+    private static ?bool $priestSlugColumn = null;
+
+    public static function hasPriestSlugColumn(): bool
+    {
+        return static::$priestSlugColumn ??= Schema::hasColumn((new static)->getTable(), 'slug');
+    }
+
+    /**
+     * The address to link to: the slug, or the priest number while a priest has
+     * no slug yet. Old-style addresses still open the page, so links never break.
+     */
+    public function getPublicSlugAttribute(): string
+    {
+        return (string) ($this->slug ?: $this->pujari_number ?: $this->getKey());
+    }
+
     protected static function bootHasPriestSlug(): void
     {
         static::saving(function ($priest) {
-            if (blank($priest->slug)) {
+            if (blank($priest->slug) && static::hasPriestSlugColumn()) {
                 $priest->slug = static::uniquePriestSlug(
                     (string) $priest->display_name,
                     (string) $priest->pujari_number,
@@ -70,7 +88,9 @@ trait HasPriestSlug
             return null;
         }
 
-        return (clone $query)->where('slug', $value)->first()
+        $bySlug = static::hasPriestSlugColumn() ? (clone $query)->where('slug', $value)->first() : null;
+
+        return $bySlug
             ?? (clone $query)->where(function ($q) use ($value) {
                 $q->where('display_name', $value)
                     ->orWhere('pujari_number', $value)
