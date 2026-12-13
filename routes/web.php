@@ -95,6 +95,7 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
 	
 	// Priest Bookings Management
 	Route::resource('priest-bookings', AdminPriestBookingController::class)->only(['index', 'show']);
+	Route::patch('priest-bookings/{priestBooking}/status', [AdminPriestBookingController::class, 'updateStatus'])->name('priest-bookings.status');
    
 	// Pooja Catalog Management
     Route::resource('poojas', AdminPoojaCatalogController::class);

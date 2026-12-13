@@ -17,7 +17,7 @@
 
     <div class="d-flex flex-column gap-2 align-items-end">
         <span class="badge bg-primary fs-6 px-3 py-2">
-            {{ ucfirst(str_replace('_', ' ', $priestBooking->booking_status ?? 'pending')) }}
+            {{ $bookingStatuses[$priestBooking->booking_status] ?? ucfirst(str_replace('_', ' ', (string) $priestBooking->booking_status)) }}
         </span>
 
         <span class="badge bg-success fs-6 px-3 py-2">
@@ -43,6 +43,13 @@
 
             <div class="card-body">
                 <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="text-muted small">Priest</label>
+                        <div class="fw-bold">
+                            {{ $priestBooking->pujariProfile?->display_name ?? 'Priest removed' }}
+                        </div>
+                    </div>
 
                     <div class="col-md-6">
                         <label class="text-muted small">Service</label>
@@ -84,9 +91,9 @@
                     <div class="col-md-6">
                         <label class="text-muted small">Scheduled Time</label>
                         <div class="fw-bold">
-                            {{ $priestBooking->start_time ?? 'N/A' }}
+                            {{ $priestBooking->start_time ? \Carbon\Carbon::parse($priestBooking->start_time)->format('h:i A') : 'N/A' }}
                             @if($priestBooking->end_time)
-                                - {{ $priestBooking->end_time }}
+                                – {{ \Carbon\Carbon::parse($priestBooking->end_time)->format('h:i A') }} IST
                             @endif
                         </div>
                     </div>
@@ -292,6 +299,41 @@
     <!-- Right Column: Status & Summary -->
     <div class="col-12 col-lg-4">
 
+        @if($priestBooking->booking_status === 'payment_review')
+            <div class="alert alert-info small">
+                <i class="bi bi-exclamation-circle me-1"></i>
+                This booking was paid, but the slot clashed with another booking for the same priest.
+                Confirm it after arranging the time with the customer, or cancel it and refund the payment from Cashfree.
+            </div>
+        @endif
+
+        @if($nextStatuses)
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold mb-0">
+                        <i class="bi bi-arrow-repeat me-2 text-primary"></i>
+                        Update Status
+                    </h6>
+                </div>
+                <div class="card-body d-grid gap-2">
+                    @foreach($nextStatuses as $status)
+                        <form method="POST" action="{{ route('admin.priest-bookings.status', $priestBooking) }}"
+                              onsubmit="return confirm('Mark this booking as {{ strtolower($bookingStatuses[$status]) }}?');">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="booking_status" value="{{ $status }}">
+                            <button type="submit" class="btn w-100 {{ $status === 'cancelled' ? 'btn-outline-danger' : 'btn-primary' }}">
+                                Mark as {{ $bookingStatuses[$status] }}
+                            </button>
+                        </form>
+                    @endforeach
+                    @error('booking_status')
+                        <div class="text-danger small">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+        @endif
+
         <!-- Booking Summary -->
         <div class="card border-0 shadow-sm mb-4">
 
@@ -307,7 +349,7 @@
                 <div class="d-flex justify-content-between mb-3">
                     <span class="text-muted">Booking Status</span>
                     <span class="fw-semibold">
-                        {{ ucfirst(str_replace('_', ' ', $priestBooking->booking_status ?? 'pending')) }}
+                        {{ $bookingStatuses[$priestBooking->booking_status] ?? ucfirst(str_replace('_', ' ', (string) $priestBooking->booking_status)) }}
                     </span>
                 </div>
 

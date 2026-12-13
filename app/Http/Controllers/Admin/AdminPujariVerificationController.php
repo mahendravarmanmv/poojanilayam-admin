@@ -22,11 +22,29 @@ class AdminPujariVerificationController extends Controller
 {
     private function imageUploadPath(): string
     {
-        $path = base_path('../public/images/priests');
+        $path = $this->frontendPublicPath() . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'priests';
         if (!is_dir($path)) {
             mkdir($path, 0755, true);
         }
         return realpath($path) ?: $path;
+    }
+
+    /**
+     * The website's public folder, where priest photos are served from (config store.frontend_public_path).
+     */
+    private function frontendPublicPath(): string
+    {
+        $configured = (string) config('store.frontend_public_path');
+
+        if ($configured === '') {
+            return public_path();
+        }
+
+        $isAbsolute = str_starts_with($configured, '/')
+            || str_starts_with($configured, '\\')
+            || preg_match('/^[A-Za-z]:[\\\\\/]/', $configured) === 1;
+
+        return rtrim($isAbsolute ? $configured : base_path($configured), '/\\');
     }
 
     private function syncDefaultAvailability(int $pujariProfileId, bool $isActive): void
@@ -117,7 +135,7 @@ class AdminPujariVerificationController extends Controller
             $photoPath = null;
             if ($request->hasFile('profile_photo')) {
                 $file = $request->file('profile_photo');
-                $filename = 'priest_' . time() . '_' . Str::random(8) . '.' . $file->getClientOriginalExtension();
+                $filename = 'priest_' . time() . '_' . Str::random(8) . '.' . ($file->guessExtension() ?: 'jpg');
                 $file->move($this->imageUploadPath(), $filename);
                 $photoPath = 'images/priests/' . $filename;
             }
@@ -246,15 +264,15 @@ class AdminPujariVerificationController extends Controller
 
             // Photo Replacement
             if ($request->hasFile('profile_photo')) {
-                if ($profile && $profile->profile_photo) {
-                    $oldFile = base_path('../public/' . $profile->profile_photo);
+                if ($profile && str_starts_with((string) $profile->profile_photo, 'images/priests/')) {
+                    $oldFile = $this->frontendPublicPath() . DIRECTORY_SEPARATOR . ltrim($profile->profile_photo, '/\\');
                     if (file_exists($oldFile) && is_file($oldFile)) {
                         @unlink($oldFile);
                     }
                 }
 
                 $file = $request->file('profile_photo');
-                $filename = 'priest_' . time() . '_' . Str::random(8) . '.' . $file->getClientOriginalExtension();
+                $filename = 'priest_' . time() . '_' . Str::random(8) . '.' . ($file->guessExtension() ?: 'jpg');
                 $file->move($this->imageUploadPath(), $filename);
 
                 if ($profile) {
@@ -346,8 +364,8 @@ class AdminPujariVerificationController extends Controller
             $user = $pujari->user;
             $profile = $user?->profile;
 
-            if ($profile && $profile->profile_photo) {
-                $photoPath = base_path('../public/' . $profile->profile_photo);
+            if ($profile && str_starts_with((string) $profile->profile_photo, 'images/priests/')) {
+                $photoPath = $this->frontendPublicPath() . DIRECTORY_SEPARATOR . ltrim($profile->profile_photo, '/\\');
                 if (file_exists($photoPath) && is_file($photoPath)) {
                     @unlink($photoPath);
                 }

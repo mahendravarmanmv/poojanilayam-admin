@@ -44,7 +44,7 @@ class AdminPujariServiceController extends Controller
                     ->where('pujari_profile_id', $pujari->id),
             ],
             'description' => ['nullable', 'string'],
-            'price' => ['required', 'numeric', 'min:0'],
+            'price' => ['required', 'numeric', 'min:1', 'max:9999999'],
 			'duration_minutes' => ['required', 'integer', 'min:5', 'max:1440'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
@@ -93,7 +93,7 @@ class AdminPujariServiceController extends Controller
                     ->ignore($service->id),
             ],
             'description' => ['nullable', 'string'],
-            'price' => ['required', 'numeric', 'min:0'],
+            'price' => ['required', 'numeric', 'min:1', 'max:9999999'],
 			'duration_minutes' => ['required', 'integer', 'min:5', 'max:1440'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
@@ -118,6 +118,14 @@ class AdminPujariServiceController extends Controller
         PujariService $service
     ): RedirectResponse {
         $service = $pujari->services()->findOrFail($service->id);
+
+        if (\App\Models\PriestBooking::where('pujari_service_id', $service->id)->exists()) {
+            $service->update(['is_active' => false]);
+
+            return redirect()
+                ->route('admin.verifications.pujaris.services.index', $pujari->id)
+                ->with('error', 'This service has bookings, so it was deactivated instead of deleted. It no longer appears on the website.');
+        }
 
         $service->delete();
 

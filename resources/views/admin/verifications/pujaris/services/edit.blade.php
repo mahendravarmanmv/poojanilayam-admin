@@ -55,7 +55,7 @@
                            name="price"
                            class="form-control @error('price') is-invalid @enderror"
                            value="{{ old('price', $service->price) }}"
-                           min="0"
+                           min="1"
                            step="0.01"
                            required>
 

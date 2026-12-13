@@ -13,31 +13,42 @@
     <div class="card-body">
         <form method="GET" action="{{ route('admin.priest-bookings.index') }}" class="row g-2">
 
-            <div class="col-12 col-md-4">
+            <div class="col-12 col-lg-3">
                 <input type="text"
                        name="search"
                        value="{{ request('search') }}"
                        class="form-control"
-                       placeholder="Search booking #, customer, email, phone...">
+                       placeholder="Search booking #, customer, email, phone, service...">
             </div>
 
-            <div class="col-6 col-md-3">
-                <select name="booking_status" class="form-select">
-                    <option value="">All Booking Statuses</option>
-                    @foreach(['pending', 'confirmed', 'completed', 'cancelled'] as $st)
-                        <option value="{{ $st }}" {{ request('booking_status') === $st ? 'selected' : '' }}>
-                            {{ ucfirst($st) }}
+            <div class="col-12 col-md-4 col-lg-3">
+                <select name="priest" class="form-select" aria-label="Priest">
+                    <option value="">All Priests</option>
+                    @foreach($priests as $priest)
+                        <option value="{{ $priest->id }}" {{ (string) request('priest') === (string) $priest->id ? 'selected' : '' }}>
+                            {{ $priest->display_name }}
                         </option>
                     @endforeach
                 </select>
             </div>
 
-            <div class="col-6 col-md-3">
-                <select name="payment_status" class="form-select">
+            <div class="col-6 col-md-3 col-lg-2">
+                <select name="booking_status" class="form-select" aria-label="Booking status">
+                    <option value="">All Booking Statuses</option>
+                    @foreach($bookingStatuses as $value => $label)
+                        <option value="{{ $value }}" {{ request('booking_status') === $value ? 'selected' : '' }}>
+                            {{ $label }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="col-6 col-md-3 col-lg-2">
+                <select name="payment_status" class="form-select" aria-label="Payment status">
                     <option value="">All Payment Statuses</option>
-                    @foreach(['pending', 'paid', 'failed', 'refunded'] as $st)
-                        <option value="{{ $st }}" {{ request('payment_status') === $st ? 'selected' : '' }}>
-                            {{ ucfirst($st) }}
+                    @foreach($paymentStatuses as $value => $label)
+                        <option value="{{ $value }}" {{ request('payment_status') === $value ? 'selected' : '' }}>
+                            {{ $label }}
                         </option>
                     @endforeach
                 </select>
@@ -63,7 +74,7 @@
                 <tr>
                     <th>Booking #</th>
                     <th>Customer</th>
-                    <th>Service</th>
+                    <th>Priest &amp; Service</th>
                     <th>Scheduled For</th>
                     <th>Amount</th>
                     <th>Booking Status</th>
@@ -95,7 +106,8 @@
                         </td>
 
                         <td>
-                            {{ $booking->service_name ?? 'Priest Service' }}
+                            <div class="fw-semibold">{{ $booking->pujariProfile?->display_name ?? 'Priest removed' }}</div>
+                            <div class="text-muted small">{{ $booking->service_name ?? 'Priest Service' }}</div>
                         </td>
 
                         <td>
@@ -105,9 +117,9 @@
                                     : 'TBD' }}
                             </div>
                             <small class="text-muted">
-                                {{ $booking->start_time ?? '' }}
+                                {{ $booking->start_time ? \Carbon\Carbon::parse($booking->start_time)->format('h:i A') : '' }}
                                 @if($booking->end_time)
-                                    - {{ $booking->end_time }}
+                                    – {{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }} IST
                                 @endif
                             </small>
                         </td>
@@ -123,13 +135,14 @@
                                 $bookingStatusClass = match($booking->booking_status) {
                                     'confirmed' => 'bg-success',
                                     'completed' => 'bg-primary',
-                                    'cancelled' => 'bg-danger',
+                                    'cancelled', 'payment_failed' => 'bg-danger',
+                                    'payment_review' => 'bg-info text-dark',
                                     default => 'bg-warning text-dark',
                                 };
                             @endphp
 
                             <span class="badge {{ $bookingStatusClass }}">
-                                {{ ucfirst(str_replace('_', ' ', $booking->booking_status ?? 'pending')) }}
+                                {{ $bookingStatuses[$booking->booking_status] ?? ucfirst(str_replace('_', ' ', (string) $booking->booking_status)) }}
                             </span>
                         </td>
 

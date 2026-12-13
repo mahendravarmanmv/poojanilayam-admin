@@ -55,7 +55,7 @@
                            name="price"
                            class="form-control @error('price') is-invalid @enderror"
                            value="{{ old('price') }}"
-                           min="0"
+                           min="1"
                            step="0.01"
                            placeholder="e.g. 1500"
                            required>
