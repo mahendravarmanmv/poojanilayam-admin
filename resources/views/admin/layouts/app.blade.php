@@ -57,6 +57,12 @@
                 <a href="{{ route('admin.bookings.index') }}" class="nav-link text-white {{ request()->routeIs('admin.bookings.*') ? 'active bg-primary' : '' }}">
                     <i class="bi bi-calendar-check me-2"></i> Pooja Bookings
                 </a>
+            </li>            @php $pendingRefunds = \App\Models\CustomerBookingCancellation::pendingCount(); @endphp
+            <li>
+                <a href="{{ route('admin.cancellations.index') }}" class="nav-link text-white d-flex align-items-center {{ request()->routeIs('admin.cancellations.*') ? 'active bg-primary' : '' }}">
+                    <i class="bi bi-arrow-counterclockwise me-2"></i> Cancellations &amp; Refunds
+                    @if ($pendingRefunds > 0)<span class="badge rounded-pill bg-warning text-dark ms-auto" title="Refunds to pay">{{ $pendingRefunds }}</span>@endif
+                </a>
             </li>
             @php
             $priestsMenuActive = request()->routeIs(

@@ -30,6 +30,7 @@
 
     <!-- Left Column: Booking Details -->
     <div class="col-12 col-lg-8">
+        @include('admin.cancellations._panel', ['cancellationType' => 'priest', 'cancellationBookingId' => $priestBooking->id])
 
         <!-- Service & Customer Details -->
         <div class="card border-0 shadow-sm mb-4">

@@ -96,6 +96,10 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
 	// Priest Bookings Management
 	Route::resource('priest-bookings', AdminPriestBookingController::class)->only(['index', 'show']);
 	Route::patch('priest-bookings/{priestBooking}/status', [AdminPriestBookingController::class, 'updateStatus'])->name('priest-bookings.status');
+
+	// Bookings cancelled by customers from their website account, and their refunds
+	Route::get('cancellations', [\App\Http\Controllers\Admin\AdminCancellationController::class, 'index'])->name('cancellations.index');
+	Route::patch('cancellations/{cancellation}/refunded', [\App\Http\Controllers\Admin\AdminCancellationController::class, 'markRefunded'])->name('cancellations.refunded');
    
 	// Pooja Catalog Management
     Route::resource('poojas', AdminPoojaCatalogController::class);

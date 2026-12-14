@@ -12,6 +12,7 @@
 
 <div class="row g-4">
     <div class="col-12 col-lg-8">
+        @include('admin.cancellations._panel', ['cancellationType' => 'astrology', 'cancellationBookingId' => $booking->id])
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-header bg-white py-3">
                 <h6 class="fw-bold mb-0">Session Details</h6>
