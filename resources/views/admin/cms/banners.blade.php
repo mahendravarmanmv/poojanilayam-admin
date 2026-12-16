@@ -3,12 +3,12 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="fw-bold mb-0">Frontend Hero & Promotional Banners</h4>
+    <h1 class="h3 fw-bold mb-0">Frontend Hero & Promotional Banners</h1>
 </div>
 
 <div class="row g-4">
     <div class="col-12 col-lg-8">
-        <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm rounded-4">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
@@ -22,7 +22,7 @@
                         @forelse($banners as $b)
                         <tr>
                             <td class="fw-bold">{{ $b->title }}</td>
-                            <td><a href="{{ $b->image_url }}" target="_blank" class="small text-truncate d-inline-block" style="max-width: 180px;">{{ $b->image_url }}</a></td>
+                            <td><a href="{{ $b->image_url }}" target="_blank" class="small text-break">{{ $b->image_url }}</a></td>
                             <td><span class="badge {{ $b->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $b->is_active ? 'Active' : 'Disabled' }}</span></td>
                         </tr>
                         @empty
@@ -31,14 +31,14 @@
                     </tbody>
                 </table>
             </div>
-            <div class="card-footer bg-white py-3">
+            <div class="card-footer bg-body py-3">
                 {{ $banners->links() }}
             </div>
         </div>
     </div>
     <div class="col-12 col-lg-4">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0">Create Banner</h6>
             </div>
             <div class="card-body">

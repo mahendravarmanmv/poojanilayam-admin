@@ -10,7 +10,7 @@
     <p class="text-muted mb-0">Update tax details and module assignments.</p>
 </div>
 
-<div class="card border-0 shadow-sm">
+<div class="card border-0 shadow-sm rounded-4">
     <div class="card-body p-4">
 
         <form action="{{ route('admin.taxes.update', $tax->id) }}" method="POST">

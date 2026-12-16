@@ -3,14 +3,14 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="fw-bold mb-0">Priests & Pujaris Management</h4>
+    <h1 class="h3 fw-bold mb-0">Priests & Pujaris Management</h1>
     <a href="{{ route('admin.verifications.pujaris.create') }}" class="btn btn-primary">
         <i class="bi bi-person-plus-fill me-1"></i> Add New Priest
     </a>
 </div>
 
 <!-- Search & Status Filter -->
-<div class="card border-0 shadow-sm mb-4">
+<div class="card border-0 shadow-sm rounded-4 mb-4">
     <div class="card-body">
         <form method="GET" action="{{ route('admin.verifications.pujaris.index') }}" class="row g-2">
             <div class="col-md-6">
@@ -31,7 +31,7 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm">
+<div class="card border-0 shadow-sm rounded-4">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -89,7 +89,7 @@
             </tbody>
         </table>
     </div>
-    <div class="card-footer bg-white py-3">
+    <div class="card-footer bg-body py-3">
         {{ $pujaris->links() }}
     </div>
 </div>

@@ -22,7 +22,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
         <a href="{{ route('admin.bookings.index') }}" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left"></i> Back to Bookings</a>
-        <h4 class="fw-bold mb-0">Booking {{ $booking->booking_id ?? '#' . $booking->id }}</h4>
+        <h1 class="h3 fw-bold mb-0">Booking {{ $booking->booking_id ?? '#' . $booking->id }}</h1>
         <div class="text-muted small">Booked {{ $booking->created_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') }} IST</div>
     </div>
     <span class="badge {{ $statusClass }} fs-6 px-3 py-2">{{ $statusLabel($booking->status) }}</span>
@@ -31,8 +31,8 @@
 <div class="row g-4">
     <div class="col-12 col-lg-8">
         @include('admin.cancellations._panel', ['cancellationType' => 'pooja', 'cancellationBookingId' => $booking->id])
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0"><i class="bi bi-info-circle me-2 text-primary"></i>Pooja &amp; Devotee</h6>
             </div>
             <div class="card-body">
@@ -100,8 +100,8 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0"><i class="bi bi-people me-2 text-primary"></i>Sankalpam</h6>
             </div>
             <div class="card-body">
@@ -135,8 +135,8 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Status Timeline</h6>
             </div>
             <div class="card-body p-0">
@@ -163,8 +163,8 @@
     </div>
 
     <div class="col-12 col-lg-4">
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0"><i class="bi bi-receipt me-2 text-primary"></i>Payment</h6>
             </div>
             <div class="card-body small">
@@ -203,8 +203,8 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0"><i class="bi bi-person-plus me-2 text-primary"></i>Assign / Reassign Pujari</h6>
             </div>
             <div class="card-body">
@@ -237,8 +237,8 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0"><i class="bi bi-sliders me-2 text-primary"></i>Change Status</h6>
             </div>
             <div class="card-body">

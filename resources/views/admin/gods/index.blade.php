@@ -9,7 +9,7 @@
     <!-- Header -->
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
         <div>
-            <h1 class="h3 mb-0 text-gray-800">Manage Pooja Deities</h1>
+            <h1 class="h3 fw-bold mb-0">Manage Pooja Deities</h1>
             <p class="text-muted small mb-0">
                 Create, update and manage Pooja deities.
             </p>
@@ -23,7 +23,7 @@
     </div>
 
     <!-- Search -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body">
             <form action="{{ route('admin.gods.index') }}" method="GET" class="row g-3">
 
@@ -60,7 +60,7 @@
     </div>
 
     <!-- Deities Table -->
-    <div class="card border-0 shadow-sm">
+    <div class="card border-0 shadow-sm rounded-4">
 
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -166,7 +166,7 @@
         </div>
 
         @if($gods->hasPages())
-            <div class="card-footer bg-white border-0 py-3">
+            <div class="card-footer bg-body border-0 py-3">
                 {{ $gods->links() }}
             </div>
         @endif

@@ -18,7 +18,7 @@
         <a href="{{ route('admin.orders.index') }}" class="btn btn-sm btn-outline-secondary mb-2">
             <i class="bi bi-arrow-left"></i> Back to Orders
         </a>
-        <h4 class="fw-bold mb-1">Order {{ $order->order_id }}</h4>
+        <h1 class="h3 fw-bold mb-1">Order {{ $order->order_id }}</h1>
         <div class="small text-muted">Reference: {{ $order->reference_id }}</div>
         <div class="small text-muted">Placed {{ optional($order->placed_at ?? $order->created_at)->format('d M Y, h:i A') }}</div>
     </div>
@@ -55,8 +55,8 @@
 
 <div class="row g-4">
     <div class="col-12 col-xl-8">
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0"><i class="bi bi-box-seam me-2 text-primary"></i>Ordered Products</h6>
             </div>
             <div class="table-responsive">
@@ -95,8 +95,8 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0"><i class="bi bi-geo-alt me-2 text-primary"></i>Delivery Address Snapshot</h6></div>
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-body py-3"><h6 class="fw-bold mb-0"><i class="bi bi-geo-alt me-2 text-primary"></i>Delivery Address Snapshot</h6></div>
             <div class="card-body">
                 @if ($shippingAddress)
                     <div class="fw-semibold">{{ $shippingAddress->name }}</div>
@@ -117,8 +117,8 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Status History</h6></div>
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-body py-3"><h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Status History</h6></div>
             <div class="card-body">
                 @forelse ($order->statusHistories->sortByDesc('changed_at') as $history)
                     <div class="border-bottom pb-3 mb-3">
@@ -137,8 +137,8 @@
     </div>
 
     <div class="col-12 col-xl-4">
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0"><i class="bi bi-person me-2 text-primary"></i>Customer</h6></div>
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-body py-3"><h6 class="fw-bold mb-0"><i class="bi bi-person me-2 text-primary"></i>Customer</h6></div>
             <div class="card-body small">
                 @if ($customer)
                     <div class="fw-semibold">{{ $customer->name }}</div>
@@ -150,8 +150,8 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0"><i class="bi bi-credit-card me-2 text-primary"></i>Payment</h6></div>
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-body py-3"><h6 class="fw-bold mb-0"><i class="bi bi-credit-card me-2 text-primary"></i>Payment</h6></div>
             <div class="card-body small">
                 <div class="d-flex justify-content-between mb-1"><span>Method</span><strong>{{ $methodLabels[$order->payment_method] ?? 'Not recorded' }}</strong></div>
                 <div class="d-flex justify-content-between mb-2"><span>Status</span><strong>{{ $paymentLabels[$order->payment_status] ?? ucfirst($order->payment_status ?? 'pending') }}</strong></div>
@@ -172,8 +172,8 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0"><i class="bi bi-truck me-2 text-primary"></i>Dispatch / Tracking</h6></div>
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-body py-3"><h6 class="fw-bold mb-0"><i class="bi bi-truck me-2 text-primary"></i>Dispatch / Tracking</h6></div>
             <div class="card-body">
                 @forelse ($order->shipments as $shipment)
                     <div class="border rounded p-3 mb-3">
@@ -225,8 +225,8 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0"><i class="bi bi-arrow-repeat me-2 text-primary"></i>Update Fulfillment Status</h6></div>
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-body py-3"><h6 class="fw-bold mb-0"><i class="bi bi-arrow-repeat me-2 text-primary"></i>Update Fulfillment Status</h6></div>
             <div class="card-body">
                 @if (($order->fulfillment_status ?: $order->status) === 'cancelled')
                     <p class="text-muted small mb-0">Cancelled orders are terminal and cannot be reopened.</p>

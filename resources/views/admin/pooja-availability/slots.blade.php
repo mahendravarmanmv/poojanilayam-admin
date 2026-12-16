@@ -33,7 +33,7 @@
     </div>
 @endif
 
-<div class="card shadow-sm border-0 mb-4">
+<div class="card border-0 shadow-sm rounded-4 mb-4">
     <div class="card-body">
         <div class="row g-3">
             <div class="col-md-3">
@@ -65,8 +65,8 @@
     </div>
 </div>
 
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-white py-3">
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-body py-3">
         <h5 class="mb-0">Booking Slots</h5>
     </div>
 

@@ -7,7 +7,7 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
-        <h4 class="fw-bold mb-1">Add New Service</h4>
+        <h1 class="h3 fw-bold mb-1">Add New Service</h1>
         <p class="text-muted mb-0">
             Add a service for {{ $pujari->user->name ?? 'Priest #'.$pujari->id }}
         </p>
@@ -19,7 +19,7 @@
     </a>
 </div>
 
-<div class="card border-0 shadow-sm">
+<div class="card border-0 shadow-sm rounded-4">
     <div class="card-body p-4">
 
         <form method="POST"

@@ -3,7 +3,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
-        <h4 class="fw-bold mb-1">Store Settings</h4>
+        <h1 class="h3 fw-bold mb-1">Store Settings</h1>
         <p class="text-muted mb-0">Delivery charges, payment options, stock rules and delivery pincodes for the public Store.</p>
     </div>
     <div class="d-flex gap-2">
@@ -14,7 +14,7 @@
 
 <div class="row g-4">
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body p-4">
                 <h5 class="fw-semibold mb-3">General</h5>
                 <form method="POST" action="{{ route('admin.store-settings.update') }}">
@@ -53,7 +53,7 @@
     </div>
 
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
             <div class="card-body p-4">
                 <h5 class="fw-semibold mb-1">Delivery pincodes</h5>
                 <p class="text-muted small">Add pincodes you deliver to, with an optional delivery charge or delivery time for that area. Paste many at once, one per line or separated by commas.</p>
@@ -83,7 +83,7 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm rounded-4">
             <div class="card-body p-0">
                 <form method="GET" class="p-3 border-bottom d-flex gap-2">
                     <input type="search" name="pincode" class="form-control form-control-sm" placeholder="Find pincode" value="{{ request('pincode') }}" inputmode="numeric" aria-label="Find pincode">

@@ -7,7 +7,7 @@
 <div class="container-fluid py-3">
     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
         <div>
-            <h1 class="h3 mb-1">Priests Page</h1>
+            <h1 class="h3 fw-bold mb-1">Priests Page</h1>
             <p class="text-muted mb-0">
                 Texts of the website's Priests page. The priest cards come from
                 <a href="{{ route('admin.verifications.pujaris.index') }}">Manage Priests</a>: only active, approved priests are listed. Star ratings come from published reviews.
@@ -29,8 +29,8 @@
         <div class="row g-4">
             @foreach ($sections as $group => $names)
                 <div class="col-12 col-xl-6">
-                    <div class="card shadow-sm border-0 h-100">
-                        <div class="card-header bg-white fw-semibold">{{ $group }}</div>
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-header bg-body fw-semibold">{{ $group }}</div>
                         <div class="card-body">
                             @foreach ($names as $name)
                                 @php

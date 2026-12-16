@@ -6,7 +6,7 @@
 @php $frontend = rtrim((string) config('store.frontend_url'), '/'); @endphp
 <div class="container-fluid py-3">
     <div class="mb-3">
-        <h1 class="h3 mb-1">Astrology</h1>
+        <h1 class="h3 fw-bold mb-1">Astrology</h1>
         <p class="text-muted mb-0">Texts and banner image of the website's Astrology page.</p>
     </div>
 
@@ -27,8 +27,8 @@
                 'Bottom banner' => ['astrology.cta_eyebrow', 'astrology.cta_title', 'astrology.cta_text', 'astrology.cta_button_text'],
             ] as $group => $keys)
                 <div class="col-12 col-xl-6">
-                    <div class="card shadow-sm border-0 h-100">
-                        <div class="card-header bg-white fw-semibold">{{ $group }}</div>
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-header bg-body fw-semibold">{{ $group }}</div>
                         <div class="card-body">
                             @foreach ($keys as $key)
                                 @php
@@ -51,7 +51,7 @@
                                 <div class="mb-1">
                                     <label for="hero_image" class="form-label">Banner image <span class="text-muted small">(optional)</span></label>
                                     <div class="d-flex align-items-start gap-3">
-                                        <img src="{{ $frontend . '/' . ltrim($heroImage ?: 'images/astrology-hero.webp', '/') }}" alt="" width="160" height="90" class="rounded border object-fit-cover flex-shrink-0" onerror="this.style.display='none'">
+                                        <img src="{{ $frontend . '/' . ltrim($heroImage ?: 'images/astrology-hero.webp', '/') }}" alt="" width="160" height="90" class="rounded border object-fit-cover flex-shrink-0" onerror="this.classList.add('d-none')">
                                         <div class="flex-grow-1">
                                             <input type="file" id="hero_image" name="hero_image" accept="image/jpeg,image/png,image/webp" class="form-control @error('hero_image') is-invalid @enderror">
                                             @error('hero_image')<div class="invalid-feedback">{{ $message }}</div>@enderror

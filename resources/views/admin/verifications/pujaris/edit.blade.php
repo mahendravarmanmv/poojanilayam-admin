@@ -24,7 +24,7 @@
         </div>
     @endif
 
-    <div class="card border-0 shadow-sm">
+    <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4">
             <form action="{{ route('admin.verifications.pujaris.update', $pujari->id) }}" method="POST" enctype="multipart/form-data">
                 @csrf
@@ -89,7 +89,7 @@
                         <input type="file" name="profile_photo" class="form-control" accept="image/*">
                         @if ($pujari->user?->profile?->profile_photo)
                             <div class="mt-2 d-flex align-items-center gap-2">
-                                <img src="https://poojago.com/{{ $pujari->user->profile->profile_photo }}" alt="Preview" class="rounded-circle border" style="width: 44px; height: 44px; object-fit: cover;">
+                                <img src="https://poojago.com/{{ $pujari->user->profile->profile_photo }}" alt="Preview" class="rounded-circle border object-fit-cover" width="44" height="44">
                                 <span class="text-muted small">{{ $pujari->user->profile->profile_photo }}</span>
                             </div>
                         @endif

@@ -27,7 +27,7 @@
     </div>
 @endif
 
-<div class="card shadow-sm border-0">
+<div class="card border-0 shadow-sm rounded-4">
     <div class="card-body">
         <form method="POST" action="{{ route('admin.pooja-availability.update', $schedule) }}">
             @csrf

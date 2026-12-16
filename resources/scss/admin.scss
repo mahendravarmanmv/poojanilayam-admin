@@ -1,0 +1,17 @@
+// PoojaGo admin theme.
+// Bootstrap 5 compiled with the public website's colours (resources/css/site.css on
+// the website: --pg-maroon-700 / --pg-gold-600 / --pg-gold-400). Only Bootstrap
+// settings live here: no custom CSS rules. Pages use plain Bootstrap classes.
+
+@import "bootstrap/scss/functions";
+
+$primary: #6a160e; // website maroon
+$warning: #c8962e; // website gold
+$gold: #e9c46a;    // website light gold (accents on maroon)
+$body-tertiary-bg: #faf6ef; // warm off-white page background
+
+@import "bootstrap/scss/variables";
+
+$theme-colors: map-merge($theme-colors, ("gold": $gold));
+
+@import "bootstrap/scss/bootstrap";

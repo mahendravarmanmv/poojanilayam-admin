@@ -6,7 +6,7 @@
 <div class="container-fluid px-4 py-4">
     <div class="d-flex align-items-center justify-content-between mb-4">
         <div>
-            <h1 class="h3 mb-0 text-gray-800">Add New Pooja</h1>
+            <h1 class="h3 fw-bold mb-0">Add New Pooja</h1>
             <p class="text-muted small mb-0">Create ritual offerings, attach pricing tiers, requirements, and media assets.</p>
         </div>
         <a href="{{ route('admin.poojas.index') }}" class="btn btn-outline-secondary">
@@ -34,8 +34,8 @@
             <!-- Left Side: Core Details -->
             <div class="col-lg-8">
                 <!-- General Info Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3">
                         <h6 class="mb-0 fw-bold">General Information</h6>
                     </div>
                     <div class="card-body">
@@ -83,8 +83,7 @@
 							</div>
 
 							<div id="gods-checkbox-container"
-							class="row g-2 border rounded p-2 bg-light"
-							style="max-height: 140px; overflow-y: auto;">
+							class="row g-2 border rounded-3 p-2 bg-body-tertiary">
 
 								@forelse ($gods as $god)
 									<div class="col-md-4 col-sm-6">
@@ -143,8 +142,8 @@
                 </div>
 
                 <!-- Samagri Checklist Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3 d-flex justify-content-between align-items-center">
                         <h6 class="mb-0 fw-bold">Samagri Requirements List</h6>
                         <button type="button" class="btn btn-sm btn-outline-primary" id="btn-add-samagri">
                             <i class="bi bi-plus-lg me-1"></i>Add Item
@@ -172,8 +171,8 @@
                 </div>
 
                 <!-- Pricing Packages Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3 d-flex justify-content-between align-items-center">
                         <h6 class="mb-0 fw-bold">Pricing Packages & Tiers <span class="text-danger">*</span></h6>
                         <button type="button" class="btn btn-sm btn-outline-primary" id="btn-add-pricing">
                             <i class="bi bi-plus-lg me-1"></i>Add Package Tier
@@ -241,8 +240,8 @@
             <!-- Right Side: Status, Flags & Media -->
             <div class="col-lg-4">
                 <!-- Publishing Status Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3">
                         <h6 class="mb-0 fw-bold">Publication Status</h6>
                     </div>
                     <div class="card-body">
@@ -261,8 +260,8 @@
                 </div>
 
                 <!-- Primary Cover Image Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3">
                         <h6 class="mb-0 fw-bold">Cover Image</h6>
                     </div>
                     <div class="card-body">
@@ -271,14 +270,14 @@
                             <div class="form-text">Saved to: <code>public_html/public/images/poojas/</code></div>
                         </div>
                         <div id="primary-preview-container" class="d-none text-center">
-                            <img id="primary-preview" src="#" alt="Cover Preview" class="img-fluid rounded border shadow-sm" style="max-height: 180px;">
+                            <img id="primary-preview" src="#" alt="Cover Preview" class="img-fluid rounded-3 border shadow-sm object-fit-cover" width="320" height="180">
                         </div>
                     </div>
                 </div>
 
                 <!-- Gallery Images Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3">
                         <h6 class="mb-0 fw-bold">Gallery Images</h6>
                     </div>
                     <div class="card-body">
@@ -437,8 +436,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     const img = document.createElement('img');
                     img.src = e.target.result;
                     img.className = 'rounded border shadow-sm object-fit-cover';
-                    img.style.width = '70px';
-                    img.style.height = '70px';
+                    img.width = 70;
+                    img.height = 70;
                     galleryContainer.appendChild(img);
                 };
                 reader.readAsDataURL(file);

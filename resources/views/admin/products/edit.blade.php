@@ -2,13 +2,13 @@
 @section('title', 'Edit Store Product')
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h4 class="fw-bold mb-0">Edit Product: {{ $product->name }}</h4>
+    <h1 class="h3 fw-bold mb-0">Edit Product: {{ $product->name }}</h1>
     <div class="d-flex gap-2">
         @if($product->active)<a href="{{ rtrim((string) config('store.frontend_url'), '/') . '/store/products/' . $product->slug }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm"><i class="bi bi-box-arrow-up-right"></i> View on Store</a>@endif
         <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Back to Products</a>
     </div>
 </div>
-<div class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+<div class="card border-0 shadow-sm rounded-4 mb-4"><div class="card-body p-4">
     <form action="{{ route('admin.products.update', $product) }}" method="POST" enctype="multipart/form-data">
         @csrf
         @method('PUT')
@@ -17,7 +17,7 @@
     </form>
 </div></div>
 
-<div class="card border-0 shadow-sm"><div class="card-body p-0">
+<div class="card border-0 shadow-sm rounded-4"><div class="card-body p-0">
     <h6 class="fw-semibold p-3 mb-0 border-bottom">Stock history <small class="text-muted fw-normal">(latest 15)</small></h6>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">

@@ -6,7 +6,7 @@
 <div class="container-fluid py-3">
     <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-3">
         <div>
-            <h1 class="h3 mb-1">Astrology</h1>
+            <h1 class="h3 fw-bold mb-1">Astrology</h1>
             <p class="text-muted mb-0">Write the horoscope for each date. Published entries show on the website's Astrology page for that date.</p>
         </div>
         <form method="GET" action="" class="d-flex gap-2" onsubmit="if(this.date.value){window.location='{{ url('admin/horoscopes') }}/'+this.date.value+'/edit';} return false;">
@@ -33,8 +33,8 @@
         </div>
     @endif
 
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-white d-flex align-items-center justify-content-between py-3">
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-body d-flex align-items-center justify-content-between py-3">
             <a href="{{ route('admin.horoscopes.index', ['month' => $month->copy()->subMonth()->format('Y-m')]) }}" class="btn btn-sm btn-outline-secondary" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>
             <div class="text-center">
                 <div class="fw-semibold">{{ $month->format('F Y') }}</div>

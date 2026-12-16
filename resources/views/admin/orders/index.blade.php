@@ -10,7 +10,7 @@
 @endphp
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-        <h4 class="fw-bold mb-1">E-Commerce Orders Directory</h4>
+        <h1 class="h3 fw-bold mb-1">E-Commerce Orders Directory</h1>
         <p class="text-muted mb-0 small">Orders placed by customers through the public Store.</p>
     </div>
     <a href="{{ route('admin.store-settings.edit') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-gear me-1"></i> Store settings</a>
@@ -24,7 +24,7 @@
         ['COD cash to collect', (int) ($counts->cod_to_collect ?? 0), ['payment_method' => 'cod', 'payment_status' => 'pending'], 'bi-cash-coin', 'success'],
     ] as [$label, $count, $query, $icon, $tone])
         <div class="col-6 col-lg-3">
-            <a href="{{ route('admin.orders.index', $query) }}" class="card border-0 shadow-sm text-decoration-none h-100">
+            <a href="{{ route('admin.orders.index', $query) }}" class="card border-0 shadow-sm rounded-4 text-decoration-none h-100">
                 <div class="card-body d-flex align-items-center gap-3">
                     <span class="fs-4 text-{{ $tone }}"><i class="bi {{ $icon }}"></i></span>
                     <div><div class="fs-4 fw-bold text-dark lh-1">{{ number_format($count) }}</div><small class="text-muted">{{ $label }}</small></div>
@@ -47,7 +47,7 @@
     </div>
 @endif
 
-<div class="card border-0 shadow-sm mb-4">
+<div class="card border-0 shadow-sm rounded-4 mb-4">
     <div class="card-body">
         <form method="GET" action="{{ route('admin.orders.index') }}" class="row g-2">
             <div class="col-lg-4">
@@ -90,7 +90,7 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm">
+<div class="card border-0 shadow-sm rounded-4">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -153,7 +153,7 @@
             </tbody>
         </table>
     </div>
-    <div class="card-footer bg-white py-3">
+    <div class="card-footer bg-body py-3">
         {{ $orders->links() }}
     </div>
 </div>

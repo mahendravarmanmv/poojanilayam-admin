@@ -5,14 +5,14 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <a href="{{ route('admin.digital-poojas.index') }}" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left"></i> Back to Live Streams</a>
-        <h4 class="fw-bold mb-0">Stream Controls: {{ $livePooja->pooja->name ?? 'Live Stream' }}</h4>
+        <h1 class="h3 fw-bold mb-0">Stream Controls: {{ $livePooja->pooja->name ?? 'Live Stream' }}</h1>
     </div>
 </div>
 
 <div class="row g-4">
     <div class="col-12 col-lg-8">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0">Broadcasting Participants</h6>
             </div>
             <div class="card-body">
@@ -40,8 +40,8 @@
         </div>
     </div>
     <div class="col-12 col-lg-4">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0">Stream Session Status</h6>
             </div>
             <div class="card-body">

@@ -7,7 +7,7 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h4 class="fw-bold mb-1">Priest Availability Management</h4>
+        <h1 class="h3 fw-bold mb-1">Priest Availability Management</h1>
         <p class="text-muted mb-0">
             Manage availability for {{ $pujari->user->name ?? 'Priest' }}
         </p>
@@ -20,8 +20,8 @@
 </div>
 
 {{-- Add Availability --}}
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-white py-3">
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-body py-3">
         <h5 class="mb-0">Add Availability</h5>
     </div>
 
@@ -116,8 +116,8 @@
 </div>
 
 {{-- Existing Availability --}}
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-white py-3">
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-body py-3">
         <h5 class="mb-0">Existing Availability</h5>
     </div>
 

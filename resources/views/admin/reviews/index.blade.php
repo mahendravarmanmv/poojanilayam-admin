@@ -5,7 +5,7 @@
 
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-            <h1 class="h3 mb-1">Reviews & Ratings</h1>
+            <h1 class="h3 fw-bold mb-1">Reviews & Ratings</h1>
             <p class="text-muted mb-0">
                 Review customer feedback and manage review approvals for PoojaGo.
             </p>
@@ -14,7 +14,7 @@
 
     {{-- Search and status filters --}}
     <form method="GET" action="{{ route('admin.reviews.index') }}"
-          class="card card-body shadow-sm border-0 mb-4">
+          class="card card-body border-0 shadow-sm rounded-4 mb-4">
 
         <div class="row g-2 align-items-center">
             <div class="col-12 col-lg-7">
@@ -56,7 +56,7 @@
     </form>
 
     {{-- Reviews table --}}
-    <div class="card shadow-sm border-0">
+    <div class="card border-0 shadow-sm rounded-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
@@ -117,7 +117,7 @@
                                 </small>
                             </td>
 
-                            <td style="min-width: 180px; max-width: 280px;">
+                            <td class="text-wrap">
                                 <div class="fw-semibold">
                                     {{ $review->title ?: 'No title' }}
                                 </div>
@@ -165,7 +165,7 @@
         </div>
 
         @if ($reviews->hasPages())
-            <div class="card-footer bg-white">
+            <div class="card-footer bg-body">
                 {{ $reviews->links() }}
             </div>
         @endif

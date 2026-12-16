@@ -5,7 +5,7 @@
     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
         <div>
             <a href="{{ route('admin.donations.index') }}" class="text-decoration-none small">&larr; Back to donations</a>
-            <h1 class="h3 mt-2 mb-1">Donation Details</h1>
+            <h1 class="h3 fw-bold mt-2 mb-1">Donation Details</h1>
             <p class="text-muted mb-0">{{ $donation->donation_id }}</p>
         </div>
         @php
@@ -21,8 +21,8 @@
 
     <div class="row g-4">
         <div class="col-12 col-xl-8">
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white fw-semibold">Donation Information</div>
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-body fw-semibold">Donation Information</div>
                 <div class="card-body"><dl class="row mb-0">
                     <dt class="col-sm-4 text-muted">Donation ID</dt><dd class="col-sm-8">{{ $donation->donation_id }}</dd>
                     <dt class="col-sm-4 text-muted">Reference ID</dt><dd class="col-sm-8">{{ $donation->reference_id }}</dd>
@@ -38,8 +38,8 @@
                 </dl></div>
             </div>
 
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white fw-semibold">Payment Attempts</div>
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-body fw-semibold">Payment Attempts</div>
                 <div class="table-responsive"><table class="table align-middle mb-0">
                     <thead class="table-light"><tr><th>Gateway</th><th>Order ID</th><th>Payment ID</th><th>Method</th><th class="text-end">Amount</th><th>Status</th><th>Paid At</th></tr></thead>
                     <tbody>
@@ -59,8 +59,8 @@
                 </table></div>
             </div>
 
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-white fw-semibold">Status History</div>
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-body fw-semibold">Status History</div>
                 <div class="table-responsive"><table class="table align-middle mb-0">
                     <thead class="table-light"><tr><th>From</th><th>To</th><th>Source</th><th>Changed By</th><th>Changed At</th><th>Remarks</th></tr></thead>
                     <tbody>
@@ -79,8 +79,8 @@
         </div>
 
         <div class="col-12 col-xl-4">
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white fw-semibold">Donor Details</div>
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-body fw-semibold">Donor Details</div>
                 <div class="card-body">
                     <h2 class="h5 mb-2">{{ $donation->donor_name }}</h2>
                     @if ($donation->is_anonymous)
@@ -94,8 +94,8 @@
                     </dl>
                 </div>
             </div>
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-white fw-semibold">Receipt</div>
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-body fw-semibold">Receipt</div>
                 <div class="card-body">
                     @if ($donation->receipt)
                         <dl class="row mb-0">

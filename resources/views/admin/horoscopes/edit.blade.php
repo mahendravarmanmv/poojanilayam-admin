@@ -29,7 +29,7 @@
         <div class="d-flex align-items-center gap-2">
             <a href="{{ route('admin.horoscopes.edit', $day->copy()->subDay()->toDateString()) }}" class="btn btn-outline-secondary" aria-label="Previous date"><i class="bi bi-chevron-left"></i></a>
             <div>
-                <h1 class="h3 mb-0">Horoscope for {{ $day->format('d F Y') }}</h1>
+                <h1 class="h3 fw-bold mb-0">Horoscope for {{ $day->format('d F Y') }}</h1>
                 <small class="text-muted">{{ $day->format('l') }} @if($day->isToday()) · <span class="text-primary fw-semibold">Today</span>@endif · {{ $entries->count() }} of {{ $signs->count() }} signs written</small>
             </div>
             <a href="{{ route('admin.horoscopes.edit', $day->copy()->addDay()->toDateString()) }}" class="btn btn-outline-secondary" aria-label="Next date"><i class="bi bi-chevron-right"></i></a>

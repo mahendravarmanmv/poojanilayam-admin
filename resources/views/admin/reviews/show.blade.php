@@ -6,7 +6,7 @@
 
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-            <h1 class="h3 mb-1">Review Details</h1>
+            <h1 class="h3 fw-bold mb-1">Review Details</h1>
             <p class="text-muted mb-0">
                 Review the customer's rating and feedback.
             </p>
@@ -18,8 +18,8 @@
         </a>
     </div>
 
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3">
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-body py-3">
             <strong>Review Information</strong>
         </div>
 
@@ -91,8 +91,7 @@
 
                 <div class="col-12">
                     <label class="text-muted small">Review Text</label>
-                    <div class="border rounded p-3 bg-light"
-                         style="white-space: pre-wrap;">{{ $review->review_text ?: 'No written feedback provided.' }}</div>
+                    <div class="border rounded-3 p-3 bg-body-tertiary">{!! nl2br(e($review->review_text ?: 'No written feedback provided.')) !!}</div>
                 </div>
 
                 <div class="col-md-6">
@@ -121,7 +120,7 @@
 
     {{-- Approval and rejection actions --}}
     @if ($review->status === 'pending')
-        <div class="card shadow-sm border-0 mt-4">
+        <div class="card border-0 shadow-sm rounded-4 mt-4">
             <div class="card-body d-flex flex-wrap gap-2">
 
                 <form method="POST"

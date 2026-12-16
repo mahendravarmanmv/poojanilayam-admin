@@ -6,7 +6,7 @@
 <div class="container-fluid px-4 py-4">
     <div class="d-flex align-items-center justify-content-between mb-4">
         <div>
-            <h1 class="h3 mb-0 text-gray-800">Edit Pooja Catalog Item</h1>
+            <h1 class="h3 fw-bold mb-0">Edit Pooja Catalog Item</h1>
             <p class="text-muted small mb-0">Code: <span class="badge bg-secondary font-monospace">{{ $pooja->pooja_code }}</span></p>
         </div>
         <a href="{{ route('admin.poojas.index') }}" class="btn btn-outline-secondary">
@@ -37,8 +37,8 @@
             <!-- Left Side: Core Details -->
             <div class="col-lg-8">
                 <!-- General Info Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3">
                         <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-info-circle me-1"></i>General Information</h6>
                     </div>
                     <div class="card-body">
@@ -81,7 +81,7 @@
 						+ Add Deity
 						</button>
 						</div>
-                            <div id="gods-checkbox-container" class="row g-2 border rounded p-2 bg-light" style="max-height: 140px; overflow-y: auto;">
+                            <div id="gods-checkbox-container" class="row g-2 border rounded-3 p-2 bg-body-tertiary">
                                 @php
                                     $selectedGodIds = old('god_ids',$pooja->gods->pluck('id')->toArray());
                                 @endphp
@@ -130,8 +130,8 @@
                 </div>
 
                 <!-- Samagri Checklist Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3 d-flex justify-content-between align-items-center">
                         <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-card-checklist me-1"></i>Samagri Requirements List</h6>
                         <button type="button" class="btn btn-sm btn-outline-primary" id="btn-add-samagri">
                             <i class="bi bi-plus-lg me-1"></i>Add Item
@@ -167,8 +167,8 @@
                 </div>
 
                 <!-- Pricing Packages Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3 d-flex justify-content-between align-items-center">
                         <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-tags me-1"></i>Pricing Packages & Tiers <span class="text-danger">*</span></h6>
                         <button type="button" class="btn btn-sm btn-outline-primary" id="btn-add-pricing">
                             <i class="bi bi-plus-lg me-1"></i>Add Package Tier
@@ -251,8 +251,8 @@
             <!-- Right Side: Status, Flags & Media -->
             <div class="col-lg-4">
                 <!-- Publishing Status Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3">
                         <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-toggle-on me-1"></i>Publication Status</h6>
                     </div>
                     <div class="card-body">
@@ -271,8 +271,8 @@
                 </div>
 
                 <!-- Cover Image Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3">
                         <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-image me-1"></i>Primary Image</h6>
                     </div>
                     <div class="card-body text-center">
@@ -281,7 +281,7 @@
                         @endphp
                         @if ($primaryMedia &&$primaryMedia->file_path)
                             <div class="mb-3">
-                                <img src="/{{ ltrim($primaryMedia->file_path, '/') }}" alt="{{ $pooja->name }}" class="img-fluid rounded border shadow-sm" style="max-height: 180px; object-fit: cover;">
+                                <img src="/{{ ltrim($primaryMedia->file_path, '/') }}" alt="{{ $pooja->name }}" class="img-fluid rounded-3 border shadow-sm object-fit-cover" width="320" height="180">
                             </div>
                         @else
                             <div class="p-3 bg-light rounded border mb-3 text-muted small">
@@ -294,8 +294,8 @@
                 </div>
 
                 <!-- Gallery Images Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-body py-3">
                         <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-images me-1"></i>Gallery Images</h6>
                     </div>
                     <div class="card-body">
@@ -307,7 +307,7 @@
                             <div class="row g-2 mb-3">
                                 @foreach ($galleryMediaList as $mediaItem)
                                     <div class="col-4 position-relative">
-                                        <img src="/{{ ltrim($mediaItem->file_path, '/') }}" alt="Gallery" class="img-fluid rounded border object-fit-cover w-100" style="height: 70px;">
+                                        <div class="ratio ratio-1x1"><img src="/{{ ltrim($mediaItem->file_path, '/') }}" alt="Gallery" class="rounded border object-fit-cover w-100 h-100"></div>
                                         <div class="form-check position-absolute top-0 end-0 p-1 me-1">
                                             <input class="form-check-input bg-danger border-danger" type="checkbox" name="delete_media_ids[]" value="{{ $mediaItem->id }}" title="Check to delete">
                                         </div>
@@ -335,7 +335,7 @@
 <!-- Quick Add Category Modal -->
 <div class="modal fade" id="quickCategoryModal" tabindex="-1" aria-labelledby="quickCategoryModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow rounded-4">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold" id="quickCategoryModalLabel">Quick Add Category</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

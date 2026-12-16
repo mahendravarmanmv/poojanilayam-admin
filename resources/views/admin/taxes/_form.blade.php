@@ -98,9 +98,9 @@
                     </label>
                 </div>
 
-                <div class="form-check module-enable-wrapper"
+                <div class="form-check module-enable-wrapper {{ in_array($key, $selectedModules) ? '' : 'd-none' }}"
                      id="enable_wrapper_{{ $key }}"
-                     style="{{ in_array($key, $selectedModules) ? '' : 'display:none;' }}">
+                     >
 
                     <input type="checkbox"
                            name="module_enabled[]"
@@ -141,10 +141,10 @@ document.addEventListener('DOMContentLoaded', function () {
             const enableCheckbox = document.getElementById('enable_' + module);
 
             if (this.checked) {
-                wrapper.style.display = '';
+                wrapper.classList.remove('d-none');
                 enableCheckbox.checked = true;
             } else {
-                wrapper.style.display = 'none';
+                wrapper.classList.add('d-none');
                 enableCheckbox.checked = false;
             }
         });

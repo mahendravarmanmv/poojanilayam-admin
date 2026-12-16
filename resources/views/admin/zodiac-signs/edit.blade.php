@@ -6,7 +6,7 @@
 <div class="container-fluid py-3">
     <div class="mb-4">
         <a href="{{ route('admin.zodiac-signs.index') }}" class="text-decoration-none small">&larr; Back to zodiac signs</a>
-        <h1 class="h3 mt-2 mb-1"><span class="me-2">{{ $sign->glyph() }}</span>Edit {{ $sign->english_name }}</h1>
+        <h1 class="h3 fw-bold mt-2 mb-1"><span class="me-2">{{ $sign->glyph() }}</span>Edit {{ $sign->english_name }}</h1>
         <p class="text-muted mb-0">The website link for this sign stays <code>/astrology/horoscope?sign={{ $sign->slug }}</code>.</p>
     </div>
 
@@ -14,7 +14,7 @@
         <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
 
-    <form method="POST" action="{{ route('admin.zodiac-signs.update', $sign) }}" class="card card-body shadow-sm border-0" style="max-width: 900px">
+    <form method="POST" action="{{ route('admin.zodiac-signs.update', $sign) }}" class="card card-body border-0 shadow-sm rounded-4">
         @csrf
         @method('PUT')
         <div class="row g-3">

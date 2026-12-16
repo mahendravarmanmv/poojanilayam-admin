@@ -3,11 +3,11 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="fw-bold mb-0">Settlements & Pujari / Vendor Payouts</h4>
+    <h1 class="h3 fw-bold mb-0">Settlements & Pujari / Vendor Payouts</h1>
 </div>
 
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-white py-3">
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-body py-3">
         <h6 class="fw-bold mb-0"><i class="bi bi-cash-stack me-2 text-success"></i>Payout Requests</h6>
     </div>
     <div class="table-responsive">
@@ -82,7 +82,7 @@
             </tbody>
         </table>
     </div>
-    <div class="card-footer bg-white py-3">
+    <div class="card-footer bg-body py-3">
         {{ $payouts->links() }}
     </div>
 </div>

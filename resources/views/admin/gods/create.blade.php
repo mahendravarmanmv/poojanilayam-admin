@@ -8,7 +8,7 @@
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h3 mb-0">Create Pooja Deity</h1>
+            <h1 class="h3 fw-bold mb-0">Create Pooja Deity</h1>
             <p class="text-muted small mb-0">Add a new deity to the Pooja catalog.</p>
         </div>
 
@@ -18,9 +18,9 @@
         </a>
     </div>
 
-    <div class="card border-0 shadow-sm">
+    <div class="card border-0 shadow-sm rounded-4">
 
-        <div class="card-header bg-white py-3">
+        <div class="card-header bg-body py-3">
             <h5 class="mb-0">Deity Information</h5>
         </div>
 

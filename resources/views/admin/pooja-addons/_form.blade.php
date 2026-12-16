@@ -11,8 +11,8 @@
 
 <div class="row g-4">
     <div class="col-12 col-xl-4">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3"><h2 class="h6 fw-bold mb-0">Group</h2></div>
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-body py-3"><h2 class="h6 fw-bold mb-0">Group</h2></div>
             <div class="card-body">
                 <div class="mb-3">
                     <label for="pooja_id" class="form-label">Pooja</label>
@@ -53,8 +53,8 @@
     </div>
 
     <div class="col-12 col-xl-8">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center gap-2">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-body py-3 d-flex justify-content-between align-items-center gap-2">
                 <h2 class="h6 fw-bold mb-0">Items devotees can add</h2>
                 <button type="button" class="btn btn-sm btn-outline-primary" id="addAddonItem"><i class="bi bi-plus-lg me-1"></i> Add item</button>
             </div>

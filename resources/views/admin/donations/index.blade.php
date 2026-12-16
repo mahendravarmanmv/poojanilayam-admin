@@ -6,7 +6,7 @@
 
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-            <h1 class="h3 mb-1">Donations Directory</h1>
+            <h1 class="h3 fw-bold mb-1">Donations Directory</h1>
             <p class="text-muted mb-0">Donations made on the website, with their Cashfree payment status.</p>
         </div>
 
@@ -22,34 +22,34 @@
 
     <div class="row g-3 mb-4">
         <div class="col-6 col-xl-3">
-            <div class="card shadow-sm border-0 h-100"><div class="card-body">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
                 <div class="text-muted small">Amount received</div>
                 <div class="h4 mb-0 text-success">₹{{ number_format((float) $totals->paid_amount, 2) }}</div>
             </div></div>
         </div>
         <div class="col-6 col-xl-3">
-            <div class="card shadow-sm border-0 h-100"><div class="card-body">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
                 <div class="text-muted small">Successful donations</div>
                 <div class="h4 mb-0">{{ (int) $totals->paid_count }}</div>
             </div></div>
         </div>
         <div class="col-6 col-xl-3">
-            <div class="card shadow-sm border-0 h-100"><div class="card-body">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
                 <div class="text-muted small">Awaiting payment</div>
                 <div class="h4 mb-0 text-warning">{{ (int) $totals->pending_count }}</div>
             </div></div>
         </div>
         <div class="col-6 col-xl-3">
-            <div class="card shadow-sm border-0 h-100"><div class="card-body">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
                 <div class="text-muted small">Failed / cancelled</div>
                 <div class="h4 mb-0 text-danger">{{ (int) $totals->failed_count }}</div>
             </div></div>
         </div>
     </div>
 
-    <form method="GET" action="{{ route('admin.donations.index') }}" class="card card-body shadow-sm border-0 mb-4">
+    <form method="GET" action="{{ route('admin.donations.index') }}" class="card card-body border-0 shadow-sm rounded-4 mb-4">
         <div class="row g-2 align-items-end">
-            <div class="col-12 col-xl-4">
+            <div class="col-12 col-xl-2">
                 <label class="form-label small text-muted mb-1" for="q">Search</label>
                 <input type="search" id="q" name="q" value="{{ request('q') }}" class="form-control"
                     placeholder="Donation ID, reference, receipt, Cashfree ID, donor, email, phone">
@@ -72,23 +72,23 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-md-2 col-xl-1">
+            <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small text-muted mb-1" for="from">From</label>
                 <input type="date" id="from" name="from" value="{{ request('from') }}" class="form-control">
             </div>
-            <div class="col-6 col-md-2 col-xl-1">
+            <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small text-muted mb-1" for="to">To</label>
                 <input type="date" id="to" name="to" value="{{ request('to') }}" class="form-control">
             </div>
-            <div class="col-6 col-md-1 col-xl-1"><button class="btn btn-primary w-100">Filter</button></div>
-            <div class="col-6 col-md-1 col-xl-1"><a href="{{ route('admin.donations.index') }}" class="btn btn-outline-secondary w-100">Clear</a></div>
+            <div class="col-6 col-md-3 col-xl-1"><button class="btn btn-primary w-100">Filter</button></div>
+            <div class="col-6 col-md-3 col-xl-1"><a href="{{ route('admin.donations.index') }}" class="btn btn-outline-secondary w-100">Clear</a></div>
         </div>
         @if ($errors->any())
             <div class="text-danger small mt-2">{{ $errors->first() }}</div>
         @endif
     </form>
 
-    <div class="card shadow-sm border-0">
+    <div class="card border-0 shadow-sm rounded-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light"><tr>
@@ -156,7 +156,7 @@
                 </tbody>
             </table>
         </div>
-        @if ($donations->hasPages())<div class="card-footer bg-white">{{ $donations->links() }}</div>@endif
+        @if ($donations->hasPages())<div class="card-footer bg-body">{{ $donations->links() }}</div>@endif
     </div>
 </div>
 @endsection

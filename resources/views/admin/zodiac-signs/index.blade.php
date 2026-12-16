@@ -5,13 +5,13 @@
 @section('content')
 <div class="container-fluid py-3">
     <div class="mb-3">
-        <h1 class="h3 mb-1">Astrology</h1>
+        <h1 class="h3 fw-bold mb-1">Astrology</h1>
         <p class="text-muted mb-0">The 12 rashis shown on the website, in this order. Hidden signs are left out of the page.</p>
     </div>
 
     @include('admin.horoscopes._nav')
 
-    <div class="card shadow-sm border-0">
+    <div class="card border-0 shadow-sm rounded-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
@@ -23,7 +23,7 @@
                         <td class="text-center">{{ $sign->sort_order }}</td>
                         <td>
                             <div class="d-flex align-items-center gap-2">
-                                <span class="rounded-circle bg-light border d-inline-flex align-items-center justify-content-center fs-5 flex-shrink-0" style="width:42px;height:42px">{{ $sign->glyph() }}</span>
+                                <span class="rounded-circle bg-light border d-inline-flex align-items-center justify-content-center fs-5 flex-shrink-0 p-2 lh-1">{{ $sign->glyph() }}</span>
                                 <div>
                                     <div class="fw-semibold">{{ $sign->english_name }}</div>
                                     <small class="text-muted">{{ $sign->name }}</small>

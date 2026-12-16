@@ -7,7 +7,7 @@
     <!-- Header -->
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
         <div>
-            <h1 class="h3 mb-0 text-gray-800">Pooja Catalog</h1>
+            <h1 class="h3 fw-bold mb-0">Pooja Catalog</h1>
             <p class="text-muted small mb-0">Manage temple rituals, community ceremonies, pricing, and samagri requirements.</p>
         </div>
         <a href="{{ route('admin.poojas.create') }}" class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-sm">
@@ -19,10 +19,10 @@
    
 
     <!-- Filter Card -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body">
             <form action="{{ route('admin.poojas.index') }}" method="GET" class="row g-3">
-                <div class="col-md-4">
+                <div class="col-12 col-md-6 col-xl">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
                         <input type="text" name="search" class="form-control border-start-0 ps-0" 
@@ -30,7 +30,7 @@
                     </div>
                 </div>
 
-                <div class="col-md-3">
+                <div class="col-12 col-md-6 col-xl-3">
                     <select name="category_id" class="form-select">
                         <option value="">All Categories</option>
                         @foreach($categories as $category)
@@ -41,7 +41,7 @@
                     </select>
                 </div>
 
-                <div class="col-md-2">
+                <div class="col-6 col-md-4 col-xl-2">
                     <select name="filter_type" class="form-select">
                         <option value="">All Types</option>
                         <option value="popular" {{ request('filter_type') == 'popular' ? 'selected' : '' }}>Popular</option>
@@ -49,7 +49,7 @@
                     </select>
                 </div>
 
-                <div class="col-md-2">
+                <div class="col-6 col-md-4 col-xl-2">
                     <select name="status" class="form-select">
                         <option value="">All Statuses</option>
                         <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active</option>
@@ -57,7 +57,7 @@
                     </select>
                 </div>
 
-                <div class="col-md-1 d-flex gap-2">
+                <div class="col-12 col-md-4 col-xl-auto d-flex gap-2">
                     <button type="submit" class="btn btn-secondary w-100" title="Apply Filters">Filter</button>
                     @if(request()->hasAny(['search', 'category_id', 'status', 'filter_type']))
                         <a href="{{ route('admin.poojas.index') }}" class="btn btn-outline-light text-dark border" title="Reset Filters">
@@ -70,17 +70,17 @@
     </div>
 
     <!-- Data Table Card -->
-    <div class="card border-0 shadow-sm">
+    <div class="card border-0 shadow-sm rounded-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light text-uppercase fs-7 text-muted">
                     <tr>
-                        <th scope="col" class="ps-4" style="width: 70px;">Image</th>
+                        <th scope="col" class="ps-4">Image</th>
                         <th scope="col">Name & Category</th>
                         <th scope="col">Pricing Tiers</th>
                         <th scope="col">Tags</th>
                         <th scope="col">Status</th>
-                        <th scope="col" class="text-end pe-4" style="width: 140px;">Actions</th>
+                        <th scope="col" class="text-end pe-4">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -95,8 +95,7 @@
              width="50" height="50"
              onerror="this.onerror=null; this.src='https://placehold.co/50x50?text=No+Img';">
     @else
-        <div class="rounded bg-light border d-flex align-items-center justify-content-center text-muted" 
-             style="width: 50px; height: 50px;">
+        <div class="rounded bg-light border d-inline-flex align-items-center justify-content-center text-muted p-3 lh-1">
             <i class="bi bi-image"></i>
         </div>
     @endif
@@ -179,7 +178,7 @@
             </table>
         </div>
         @if($poojas->hasPages())
-            <div class="card-footer bg-white border-0 py-3">
+            <div class="card-footer bg-body border-0 py-3">
                 {{ $poojas->links() }}
             </div>
         @endif

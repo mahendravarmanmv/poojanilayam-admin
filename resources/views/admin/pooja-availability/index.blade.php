@@ -29,7 +29,7 @@
 <div class="row g-3 mb-4">
 
     <div class="col-md-4 col-xl">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body">
                 <small class="text-muted">Active Schedules</small>
                 <h3 class="mb-0 mt-2">{{ $activeSchedulesCount }}</h3>
@@ -38,7 +38,7 @@
     </div>
 
     <div class="col-md-4 col-xl">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body">
                 <small class="text-muted">Generated Slots</small>
                 <h3 class="mb-0 mt-2">{{ $slotSummary['total'] }}</h3>
@@ -47,7 +47,7 @@
     </div>
 
     <div class="col-md-4 col-xl">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body">
                 <small class="text-muted">Slots Marked Available</small>
                 <h3 class="mb-0 mt-2 text-success">{{ $slotSummary['available'] }}</h3>
@@ -56,7 +56,7 @@
     </div>
 
     <div class="col-md-4 col-xl">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body">
                 <small class="text-muted">Fully Booked Slots</small>
                 <h3 class="mb-0 mt-2 text-warning">{{ $slotSummary['fully_booked'] }}</h3>
@@ -65,7 +65,7 @@
     </div>
 
     <div class="col-md-4 col-xl">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body">
                 <small class="text-muted">Blocked Slots</small>
                 <h3 class="mb-0 mt-2 text-danger">{{ $slotSummary['blocked'] }}</h3>
@@ -77,8 +77,8 @@
 
 
 {{-- Add Availability --}}
-<div class="card shadow-sm border-0 mb-4">
-    <div class="card-header bg-white py-3">
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-body py-3">
         <h5 class="mb-0">Add Availability Schedule</h5>
     </div>
 
@@ -210,8 +210,8 @@
 </div>
 
 {{-- Existing Schedules --}}
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-white py-3">
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-body py-3">
         <h5 class="mb-0">Availability Schedules</h5>
     </div>
 

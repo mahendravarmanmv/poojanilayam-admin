@@ -6,7 +6,7 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
-        <h4 class="fw-bold mb-1">Priest Services Management</h4>
+        <h1 class="h3 fw-bold mb-1">Priest Services Management</h1>
         <p class="text-muted mb-0">
             Manage services for {{ $pujari->user->name ?? 'Priest #'.$pujari->id }}
         </p>
@@ -32,7 +32,7 @@
     </div>
 @endif
 
-<div class="card border-0 shadow-sm mb-4">
+<div class="card border-0 shadow-sm rounded-4 mb-4">
     <div class="card-body">
         <h6 class="fw-bold mb-1">Priest Details</h6>
         <div class="text-muted">
@@ -45,7 +45,7 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm">
+<div class="card border-0 shadow-sm rounded-4">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -132,7 +132,7 @@
         </table>
     </div>
 
-    <div class="card-footer bg-white py-3">
+    <div class="card-footer bg-body py-3">
         {{ $services->links() }}
     </div>
 </div>

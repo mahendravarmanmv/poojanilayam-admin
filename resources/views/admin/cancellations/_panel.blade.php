@@ -1,8 +1,8 @@
 {{-- Cancellation made by the customer from their website account, with the refund due. --}}
 @php $cancellation = \App\Models\CustomerBookingCancellation::forBooking($cancellationType, (int) $cancellationBookingId); @endphp
 @if ($cancellation)
-    <div class="card border-0 shadow-sm mb-4 border-start border-4 border-danger" id="cancellation">
-        <div class="card-header bg-white py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div class="card border-0 shadow-sm rounded-4 mb-4 border-start border-4 border-danger" id="cancellation">
+        <div class="card-header bg-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h5 class="mb-0 fw-bold"><i class="bi bi-x-circle text-danger me-2"></i>Cancelled by the customer</h5>
             <span class="badge {{ $cancellation->refundBadge() }}">{{ \App\Models\CustomerBookingCancellation::REFUND_STATUSES[$cancellation->refund_status] ?? $cancellation->refund_status }}</span>
         </div>

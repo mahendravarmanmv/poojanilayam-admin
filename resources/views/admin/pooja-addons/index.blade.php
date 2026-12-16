@@ -5,7 +5,7 @@
 <div class="container-fluid py-3">
     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
         <div>
-            <h1 class="h3 mb-1">Pooja Add-ons</h1>
+            <h1 class="h3 fw-bold mb-1">Pooja Add-ons</h1>
             <p class="text-muted mb-0">Extra sevas devotees can add while booking a pooja, such as Annadanam or prasadam delivery. Prices are added to the booking total, and pooja taxes apply.</p>
         </div>
         <a href="{{ route('admin.pooja-addons.create', array_filter(['pooja_id' => request('pooja_id')])) }}" class="btn btn-primary text-nowrap">
@@ -17,7 +17,7 @@
         <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
 
-    <form method="GET" action="{{ route('admin.pooja-addons.index') }}" class="card card-body shadow-sm border-0 mb-4">
+    <form method="GET" action="{{ route('admin.pooja-addons.index') }}" class="card card-body border-0 shadow-sm rounded-4 mb-4">
         <div class="row g-2 align-items-center">
             <div class="col-12 col-lg-4">
                 <input type="search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search add-on or pooja name" aria-label="Search">
@@ -42,7 +42,7 @@
         </div>
     </form>
 
-    <div class="card shadow-sm border-0">
+    <div class="card border-0 shadow-sm rounded-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
@@ -91,7 +91,7 @@
             </table>
         </div>
         @if ($addons->hasPages())
-            <div class="card-footer bg-white py-3">{{ $addons->links() }}</div>
+            <div class="card-footer bg-body py-3">{{ $addons->links() }}</div>
         @endif
     </div>
 </div>

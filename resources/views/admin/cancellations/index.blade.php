@@ -4,7 +4,7 @@
 @section('content')
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h4 class="fw-bold mb-0">Cancellations &amp; Refunds</h4>
+    <h1 class="h3 fw-bold mb-0">Cancellations &amp; Refunds</h1>
     @if ($pendingCount > 0)
         <span class="badge bg-warning text-dark fs-6">{{ $pendingCount }} {{ \Illuminate\Support\Str::plural('refund', $pendingCount) }} to pay · ₹{{ number_format($pendingTotal, 2) }}</span>
     @endif
@@ -15,7 +15,7 @@
 @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 @if (session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
-<div class="card border-0 shadow-sm mb-4">
+<div class="card border-0 shadow-sm rounded-4 mb-4">
     <div class="card-body">
         <form method="GET" action="{{ route('admin.cancellations.index') }}" class="row g-2">
             <div class="col-12 col-lg-4">
@@ -44,7 +44,7 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm">
+<div class="card border-0 shadow-sm rounded-4">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -85,7 +85,7 @@
         </table>
     </div>
     @if ($cancellations->hasPages())
-        <div class="card-footer bg-white">{{ $cancellations->links() }}</div>
+        <div class="card-footer bg-body">{{ $cancellations->links() }}</div>
     @endif
 </div>
 @endsection

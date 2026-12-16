@@ -10,13 +10,13 @@
             <i class="bi bi-arrow-left"></i> Back to Priest Bookings
         </a>
 
-        <h4 class="fw-bold mb-0">
+        <h1 class="h3 fw-bold mb-0">
             Booking #{{ $priestBooking->booking_number ?? $priestBooking->id }}
-        </h4>
+        </h1>
     </div>
 
     <div class="d-flex flex-column gap-2 align-items-end">
-        <span class="badge bg-primary fs-6 px-3 py-2">
+        <span class="badge text-bg-primary fs-6 px-3 py-2">
             {{ $bookingStatuses[$priestBooking->booking_status] ?? ucfirst(str_replace('_', ' ', (string) $priestBooking->booking_status)) }}
         </span>
 
@@ -33,9 +33,9 @@
         @include('admin.cancellations._panel', ['cancellationType' => 'priest', 'cancellationBookingId' => $priestBooking->id])
 
         <!-- Service & Customer Details -->
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
 
-            <div class="card-header bg-white py-3">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0">
                     <i class="bi bi-info-circle me-2 text-primary"></i>
                     Service & Customer Details
@@ -138,9 +138,9 @@
         </div>
 
         <!-- Booking & Service Information -->
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
 
-            <div class="card-header bg-white py-3">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0">
                     <i class="bi bi-calendar-check me-2 text-primary"></i>
                     Booking Information
@@ -184,9 +184,9 @@
 
         <!-- Tax Details -->
         @if(!empty($priestBooking->tax_details))
-            <div class="card border-0 shadow-sm mb-4">
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
 
-                <div class="card-header bg-white py-3">
+                <div class="card-header bg-body py-3">
                     <h6 class="fw-bold mb-0">
                         <i class="bi bi-receipt me-2 text-primary"></i>
                         Tax Details
@@ -210,9 +210,9 @@
         @endif
 
         <!-- Payment History -->
-        <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm rounded-4">
 
-            <div class="card-header bg-white py-3">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0">
                     <i class="bi bi-credit-card me-2 text-primary"></i>
                     Payment History
@@ -309,8 +309,8 @@
         @endif
 
         @if($nextStatuses)
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-white py-3">
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-body py-3">
                     <h6 class="fw-bold mb-0">
                         <i class="bi bi-arrow-repeat me-2 text-primary"></i>
                         Update Status
@@ -336,9 +336,9 @@
         @endif
 
         <!-- Booking Summary -->
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
 
-            <div class="card-header bg-white py-3">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0">
                     <i class="bi bi-clipboard-check me-2 text-primary"></i>
                     Booking Summary
@@ -386,9 +386,9 @@
         </div>
 
         <!-- Booking Metadata -->
-        <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm rounded-4">
 
-            <div class="card-header bg-white py-3">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0">
                     <i class="bi bi-clock-history me-2 text-primary"></i>
                     Booking Timeline

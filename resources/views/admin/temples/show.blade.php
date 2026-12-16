@@ -5,7 +5,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <a href="{{ route('admin.temples.index') }}" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left"></i> Back to Temples</a>
-        <h4 class="fw-bold mb-0">{{ $temple->name }}</h4>
+        <h1 class="h3 fw-bold mb-0">{{ $temple->name }}</h1>
     </div>
     <span class="badge {{ $temple->is_verified ? 'bg-success' : 'bg-warning text-dark' }} fs-6 px-3 py-2">
         {{ $temple->is_verified ? 'Verified' : 'Pending Verification' }}
@@ -14,8 +14,8 @@
 
 <div class="row g-4">
     <div class="col-12 col-lg-8">
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0"><i class="bi bi-info-circle me-2 text-primary"></i>Temple Information</h6>
             </div>
             <div class="card-body">
@@ -28,8 +28,8 @@
         </div>
     </div>
     <div class="col-12 col-lg-4">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-body py-3">
                 <h6 class="fw-bold mb-0"><i class="bi bi-patch-check me-2 text-primary"></i>Verification Status</h6>
             </div>
             <div class="card-body">

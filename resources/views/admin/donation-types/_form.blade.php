@@ -83,8 +83,7 @@
             <img
                 src="{{ rtrim((string) config('store.frontend_url'), '/') . '/' . ltrim($donationType->image_path, '/') }}"
                 alt="{{ $donationType->name }}"
-                class="img-thumbnail"
-                style="max-width: 180px; max-height: 140px; object-fit: contain;"
+                class="img-thumbnail object-fit-contain" width="180" height="140"
             >
         </div>
     @endif
