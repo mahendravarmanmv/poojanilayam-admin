@@ -127,10 +127,11 @@ return [
     |
     */
 
-    'cookie' => env(
-    'SESSION_COOKIE',
-    'poojanilayam_admin_session'
-	),
+    // The admin (admin.poojago.com) runs beside the customer website on the
+    // same parent domain and database. It reads its own ADMIN_SESSION_* keys,
+    // not SESSION_COOKIE / SESSION_DOMAIN, so an .env copied from the website
+    // can never make the two apps share (and overwrite) one session cookie.
+    'cookie' => env('ADMIN_SESSION_COOKIE', 'poojago_admin_session'),
 
     /*
     |--------------------------------------------------------------------------
@@ -156,7 +157,9 @@ return [
     |
     */
 
-    'domain' => env('SESSION_DOMAIN'),
+    // Host-only by default so the admin's session and XSRF-TOKEN cookies are
+    // never sent to (or clash with) poojago.com.
+    'domain' => env('ADMIN_SESSION_DOMAIN'),
 
     /*
     |--------------------------------------------------------------------------
