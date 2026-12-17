@@ -20,7 +20,6 @@
             ['label' => 'Dashboard', 'icon' => 'speedometer2', 'route' => 'admin.dashboard', 'active' => ['admin.dashboard']],
         ],
         'Bookings' => [
-            ['label' => 'Pooja Bookings', 'icon' => 'calendar-check', 'route' => 'admin.bookings.index', 'active' => ['admin.bookings.*']],
             ['label' => 'Cancellations & Refunds', 'icon' => 'arrow-counterclockwise', 'route' => 'admin.cancellations.index', 'active' => ['admin.cancellations.*'], 'badge' => $pendingRefunds],
         ],
         'Manage' => [
@@ -31,6 +30,7 @@
             ]],
             ['label' => 'Pooja', 'icon' => 'flower1', 'id' => 'adminPoojaSubmenu', 'children' => [
                 ['label' => 'Manage Poojas', 'icon' => 'flower1', 'route' => 'admin.poojas.index', 'active' => ['admin.poojas.*']],
+                ['label' => 'Pooja Bookings', 'icon' => 'calendar-check', 'route' => 'admin.bookings.index', 'active' => ['admin.bookings.*']],
                 ['label' => 'Pooja Categories', 'icon' => 'folder2-open', 'route' => 'admin.pooja-categories.index', 'active' => ['admin.pooja-categories.*']],
                 ['label' => 'Pooja Deities', 'icon' => 'bank', 'route' => 'admin.gods.index', 'active' => ['admin.gods.*']],
                 ['label' => 'Pooja Availability', 'icon' => 'calendar2-week', 'route' => 'admin.pooja-availability.index', 'active' => ['admin.pooja-availability.*']],
