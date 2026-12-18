@@ -14,7 +14,7 @@ use Illuminate\View\View;
 /**
  * Bookings customers cancelled from their website account, and the refunds
  * the cancellation policy gives them. The refund itself is issued by hand from
- * the Cashfree dashboard; this screen records that it was paid.
+ * the PayU dashboard (or Cashfree for bookings paid before the switch); this screen records that it was paid.
  */
 class AdminCancellationController extends Controller
 {
@@ -52,14 +52,14 @@ class AdminCancellationController extends Controller
         ]);
     }
 
-    /** Record that the refund was paid from the Cashfree dashboard. */
+    /** Record that the refund was paid from the payment gateway dashboard (PayU, or Cashfree for older payments). */
     public function markRefunded(Request $request, CustomerBookingCancellation $cancellation): RedirectResponse
     {
         $validated = $request->validate([
             'refund_reference' => ['required', 'string', 'max:120'],
             'admin_remarks' => ['nullable', 'string', 'max:1000'],
         ], [
-            'refund_reference.required' => 'Enter the Cashfree refund ID or bank reference.',
+            'refund_reference.required' => 'Enter the PayU refund ID (or Cashfree refund ID for older payments) or the bank reference.',
         ]);
 
         if ($cancellation->refund_status !== CustomerBookingCancellation::REFUND_PENDING) {

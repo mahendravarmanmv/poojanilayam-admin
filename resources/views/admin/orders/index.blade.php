@@ -6,7 +6,7 @@
 @php
     $statusLabels = ['awaiting_payment' => 'Awaiting payment', 'pending' => 'New', 'processing' => 'Processing', 'dispatched' => 'Dispatched', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled'];
     $paymentLabels = ['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed / cancelled', 'refunded' => 'Refunded'];
-    $methodLabels = ['cod' => 'Cash on Delivery', 'cashfree' => 'Online (Cashfree)'];
+    $methodLabels = ['cod' => 'Cash on Delivery', 'payu' => 'Online (PayU)', 'cashfree' => 'Online (Cashfree, older orders)'];
 @endphp
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>

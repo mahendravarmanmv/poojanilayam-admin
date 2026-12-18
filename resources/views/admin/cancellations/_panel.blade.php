@@ -26,12 +26,12 @@
 
             @if ($cancellation->refund_status === \App\Models\CustomerBookingCancellation::REFUND_PENDING)
                 <hr>
-                <p class="small text-muted mb-2"><i class="bi bi-info-circle me-1"></i>Issue the refund of <strong>₹{{ number_format((float) $cancellation->refund_amount, 2) }}</strong> from the Cashfree dashboard first, then record it here. The customer is notified in their account.</p>
+                <p class="small text-muted mb-2"><i class="bi bi-info-circle me-1"></i>Issue the refund of <strong>₹{{ number_format((float) $cancellation->refund_amount, 2) }}</strong> from the PayU dashboard first (Cashfree for payments made before the switch to PayU), then record it here. The customer is notified in their account.</p>
                 <form method="POST" action="{{ route('admin.cancellations.refunded', $cancellation) }}" class="row g-2 align-items-end">
                     @csrf
                     @method('PATCH')
                     <div class="col-md-4">
-                        <label class="form-label small mb-1" for="refund_reference_{{ $cancellation->id }}">Cashfree refund ID / bank ref.</label>
+                        <label class="form-label small mb-1" for="refund_reference_{{ $cancellation->id }}">Refund ID / bank ref.</label>
                         <input type="text" id="refund_reference_{{ $cancellation->id }}" name="refund_reference" maxlength="120" required class="form-control form-control-sm @error('refund_reference') is-invalid @enderror" value="{{ old('refund_reference') }}">
                         @error('refund_reference')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Cashfree payment attempt for a donation. Rows are written by the website;
+ * Online payment attempt (PayU; older rows Cashfree) for a donation. Rows are written by the website;
  * the admin panel only reads them.
  */
 class DonationPayment extends Model
@@ -37,6 +37,11 @@ class DonationPayment extends Model
 
     public function paymentMethod(): ?string
     {
+        // PayU stores its verify_payment details under 'payu' (mode = UPI, CC, NB...); Cashfree rows under 'payment'.
+        if (! empty($this->gateway_response['payu']['mode'])) {
+            return (string) $this->gateway_response['payu']['mode'];
+        }
+
         $payment = $this->gateway_response['payment'] ?? [];
 
         return $payment['payment_group'] ?? (isset($payment['payment_method']) ? array_key_first((array) $payment['payment_method']) : null);

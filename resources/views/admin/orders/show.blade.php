@@ -6,11 +6,11 @@
 @php
     $statusLabels = ['awaiting_payment' => 'Awaiting payment', 'pending' => 'New', 'processing' => 'Processing', 'dispatched' => 'Dispatched', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled'];
     $paymentLabels = ['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed / cancelled', 'refunded' => 'Refunded'];
-    $methodLabels = ['cod' => 'Cash on Delivery', 'cashfree' => 'Online (Cashfree)'];
+    $methodLabels = ['cod' => 'Cash on Delivery', 'payu' => 'Online (PayU)', 'cashfree' => 'Online (Cashfree, older orders)'];
 @endphp
 @php
     $currentStatus = $order->fulfillment_status ?: $order->status;
-    $unpaidOnline = $order->payment_method === 'cashfree' && $order->payment_status !== 'paid';
+    $unpaidOnline = in_array($order->payment_method, ['payu', 'cashfree'], true) && $order->payment_status !== 'paid';
     $customer = $order->customerProfile?->user;
 @endphp
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
@@ -44,9 +44,9 @@
     <div class="alert alert-warning">
         <i class="bi bi-hourglass-split me-1"></i> The customer has not paid yet. Stock is held{{ $order->payment_due_at ? ' until ' . $order->payment_due_at->format('d M Y, h:i A') : '' }}; after that the order is cancelled automatically. Do not pack or ship it.
     </div>
-@elseif ($currentStatus === 'cancelled' && $order->payment_status === 'paid' && $order->payment_method === 'cashfree')
+@elseif ($currentStatus === 'cancelled' && $order->payment_status === 'paid' && in_array($order->payment_method, ['payu', 'cashfree'], true))
     <div class="alert alert-danger">
-        <i class="bi bi-exclamation-triangle me-1"></i> This order is cancelled but was paid online. Issue the refund of {{ $order->currency_code }} {{ number_format((float) $order->total_amount, 2) }} from the Cashfree dashboard if it has not been refunded already.
+        <i class="bi bi-exclamation-triangle me-1"></i> This order is cancelled but was paid online. Issue the refund of {{ $order->currency_code }} {{ number_format((float) $order->total_amount, 2) }} from the {{ $order->payment_method === 'cashfree' ? 'Cashfree' : 'PayU' }} dashboard if it has not been refunded already.
     </div>
 @endif
 @if ($order->admin_notes)

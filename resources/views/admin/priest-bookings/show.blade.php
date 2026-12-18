@@ -304,7 +304,7 @@
             <div class="alert alert-info small">
                 <i class="bi bi-exclamation-circle me-1"></i>
                 This booking was paid, but the slot clashed with another booking for the same priest.
-                Confirm it after arranging the time with the customer, or cancel it and refund the payment from Cashfree.
+                Confirm it after arranging the time with the customer, or cancel it and refund the payment from the PayU dashboard (Cashfree for payments made before the switch).
             </div>
         @endif
 

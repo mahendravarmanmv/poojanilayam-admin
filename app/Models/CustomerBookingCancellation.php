@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * A booking the customer cancelled from their website account (table created
  * by the website migration 2026_12_14_000201). Refunds are paid by hand from
- * the Cashfree dashboard and then marked processed here.
+ * the PayU dashboard (Cashfree for payments made before the switch) and then marked processed here.
  */
 class CustomerBookingCancellation extends Model
 {

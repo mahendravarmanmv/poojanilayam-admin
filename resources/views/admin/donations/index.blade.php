@@ -7,7 +7,7 @@
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
             <h1 class="h3 fw-bold mb-1">Donations Directory</h1>
-            <p class="text-muted mb-0">Donations made on the website, with their Cashfree payment status.</p>
+            <p class="text-muted mb-0">Donations made on the website, with their online payment status.</p>
         </div>
 
         <div class="d-flex flex-wrap gap-2">
@@ -52,7 +52,7 @@
             <div class="col-12 col-xl-2">
                 <label class="form-label small text-muted mb-1" for="q">Search</label>
                 <input type="search" id="q" name="q" value="{{ request('q') }}" class="form-control"
-                    placeholder="Donation ID, reference, receipt, Cashfree ID, donor, email, phone">
+                    placeholder="Donation ID, reference, receipt, payment ID, donor, email, phone">
             </div>
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small text-muted mb-1" for="status">Status</label>

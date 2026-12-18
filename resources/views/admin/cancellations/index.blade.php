@@ -10,7 +10,7 @@
     @endif
 </div>
 
-<p class="text-muted small">Bookings customers cancelled from their account. Refunds follow the website's cancellation policy. Pay each pending refund from the Cashfree dashboard, then open the booking and mark it paid.</p>
+<p class="text-muted small">Bookings customers cancelled from their account. Refunds follow the website's cancellation policy. Pay each pending refund from the PayU dashboard (or Cashfree for payments made before the switch to PayU), then open the booking and mark it paid.</p>
 
 @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 @if (session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif

@@ -25,7 +25,7 @@ class AdminOrderController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:awaiting_payment,pending,processing,dispatched,delivered,cancelled'],
             'payment_status' => ['nullable', 'in:pending,paid,failed,refunded'],
-            'payment_method' => ['nullable', 'in:cod,cashfree'],
+            'payment_method' => ['nullable', 'in:cod,payu,cashfree'],
         ]);
 
         $query = Order::query()
@@ -323,7 +323,7 @@ class AdminOrderController extends Controller
         $order->refresh();
         $message = 'Order status updated successfully.';
         if ($order->status === 'cancelled' && $order->payment_status === 'paid' && $order->payment_method !== 'cod') {
-            $message .= ' This order was paid online: issue the refund of ₹' . number_format((float) $order->total_amount, 2) . ' from the Cashfree dashboard.';
+            $message .= ' This order was paid online: issue the refund of ₹' . number_format((float) $order->total_amount, 2) . ' from the ' . ($order->payment_method === 'cashfree' ? 'Cashfree' : 'PayU') . ' dashboard.';
         }
 
         return redirect()->route('admin.orders.show', $order)->with('success', $message);
@@ -367,7 +367,7 @@ class AdminOrderController extends Controller
     /** Online orders must be paid before they are packed or shipped. */
     private function ensurePaidBeforeFulfilment(Order $order): void
     {
-        if ($order->payment_method === 'cashfree' && $order->payment_status !== 'paid') {
+        if ($order->payment_method !== 'cod' && $order->payment_status !== 'paid') {
             throw ValidationException::withMessages([
                 'status' => 'This online order is not paid yet. It can only be cancelled until payment is received.',
             ]);
