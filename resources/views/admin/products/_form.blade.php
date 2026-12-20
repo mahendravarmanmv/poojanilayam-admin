@@ -124,7 +124,7 @@
         <input id="images" type="file" name="images[]" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="form-control @error('images') is-invalid @enderror @error('images.*') is-invalid @enderror">
         @error('images')<div class="invalid-feedback">{{ $message }}</div>@enderror
         @error('images.*')<div class="invalid-feedback">{{ $message }}</div>@enderror
-        <div class="form-text">{{ $editing ? 'New images are added after the current ones.' : 'The first image becomes the main image.' }}</div>
+        <div class="form-text">{{ $editing ? 'New images are added after the current ones.' : 'The first image becomes the main image.' }} Images are resized and saved as WebP automatically for faster pages.</div>
     </div>
     @if($gallery->isNotEmpty())
         <div class="col-12">

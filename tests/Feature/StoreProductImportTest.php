@@ -234,4 +234,31 @@ class StoreProductImportTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.products.import.store'), ['file' => $this->xlsx([['Example', 'EXAMPLE-1', $this->category->name, 1, 1]])])
             ->assertSessionHasErrors('file');
     }
+
+    public function test_uploaded_images_are_resized_and_saved_as_webp(): void
+    {
+        $sku = $this->sku();
+        $this->actingAs($this->admin)->post(route('admin.products.store'), [
+            'name' => 'Big Photo Item', 'sku' => $sku, 'product_category_id' => $this->category->id,
+            'price' => 100, 'stock_quantity' => 1, 'active' => 1,
+            'images' => [UploadedFile::fake()->image('photo.jpg', 3000, 2000), UploadedFile::fake()->image('logo.png', 400, 400)],
+        ])->assertRedirect(route('admin.products.index'));
+
+        $paths = Product::query()->where('sku', $sku)->firstOrFail()->images()->orderBy('sort_order')->pluck('file_path')->all();
+        $this->assertCount(2, $paths);
+        foreach ($paths as $path) {
+            $this->assertStringEndsWith('.webp', $path);
+            $this->assertSame('image/webp', getimagesize($this->imageRoot . '/' . $path)['mime']);
+        }
+        [$width, $height] = getimagesize($this->imageRoot . '/' . $paths[0]);
+        $this->assertSame([1600, 1067], [$width, $height]);
+        $this->assertSame(400, getimagesize($this->imageRoot . '/' . $paths[1])[0], 'Small images are not enlarged.');
+
+        $importSku = $this->sku();
+        $this->actingAs($this->admin)->post(route('admin.products.import.store'), [
+            'file' => $this->xlsx([['Imported Photo', $importSku, $this->category->name, 10, 1, null, null, null, null, null, 'Yes', null, 'photo.jpg']]),
+            'images' => [UploadedFile::fake()->image('photo.jpg', 800, 600)],
+        ])->assertSessionHas('import_result', fn ($r) => count($r['imported']) === 1);
+        $this->assertStringEndsWith('.webp', Product::query()->where('sku', $importSku)->firstOrFail()->images()->value('file_path'));
+    }
 }

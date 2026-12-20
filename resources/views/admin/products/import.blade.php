@@ -114,7 +114,7 @@
                         <input type="file" id="importImages" name="images[]" multiple class="form-control @error('images') is-invalid @enderror @error('images.*') is-invalid @enderror" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="importImagesHelp">
                         @error('images')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         @error('images.*')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        <div id="importImagesHelp" class="form-text">JPG, PNG or WebP, 5 MB each, up to {{ $maxImageFiles }} files. File names must match the <code>image_files</code> column.</div>
+                        <div id="importImagesHelp" class="form-text">JPG, PNG or WebP, 5 MB each, up to {{ $maxImageFiles }} files. File names must match the <code>image_files</code> column. Images are resized and saved as WebP automatically.</div>
                     </div>
                     <div class="form-check mb-3">
                         <input type="hidden" name="skip_invalid" value="0">
