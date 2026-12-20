@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>@yield('title', 'Admin Portal') - Pooja Nilayam</title>
+    <title>@yield('title', 'Admin Portal') - Pooja Go</title>
     @vite('resources/scss/admin.scss')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
 </head>
@@ -69,7 +69,7 @@
                         <a href="{{ route('admin.dashboard') }}" class="d-flex align-items-center gap-2 text-white text-decoration-none flex-grow-1 overflow-hidden">
                             <span class="d-inline-flex align-items-center justify-content-center bg-gold text-dark rounded-3 p-2 lh-1 fs-5 shadow-sm"><i class="bi bi-flower1"></i></span>
                             <span class="overflow-hidden">
-                                <span id="adminSidebarLabel" class="d-block fw-bold lh-sm text-truncate">Pooja Nilayam</span>
+                                <span id="adminSidebarLabel" class="d-block fw-bold lh-sm text-truncate">Pooja Go</span>
                                 <span class="d-block small text-gold text-uppercase fw-semibold lh-sm">Admin portal</span>
                             </span>
                         </a>
@@ -150,7 +150,7 @@
                     </button>
                     <a href="{{ route('admin.dashboard') }}" class="d-flex d-lg-none align-items-center gap-2 text-body text-decoration-none fw-bold">
                         <span class="d-inline-flex bg-gold text-dark rounded-3 p-1 lh-1"><i class="bi bi-flower1"></i></span>
-                        <span class="d-none d-sm-inline">Pooja Nilayam</span>
+                        <span class="d-none d-sm-inline">Pooja Go</span>
                     </a>
                     <div class="d-none d-lg-block overflow-hidden">
                         <div class="small text-body-secondary lh-sm"><i class="bi bi-calendar3 me-1"></i>{{ now()->timezone('Asia/Kolkata')->format('l, d M Y') }}</div>
@@ -220,7 +220,7 @@
             </main>
 
             <footer class="px-3 px-lg-4 py-3 border-top bg-body small text-body-secondary d-flex flex-wrap justify-content-between gap-2">
-                <span>&copy; {{ now()->year }} Pooja Nilayam &middot; Admin portal</span>
+                <span>&copy; {{ now()->year }} Pooja Go &middot; Admin portal</span>
                 <span><i class="bi bi-shield-lock me-1"></i>Secure area</span>
             </footer>
         </div>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Admin Authentication - Pooja Nilayam</title>
+    <title>Admin Authentication - Pooja Go</title>
     @vite('resources/scss/admin.scss')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
 </head>
@@ -15,7 +15,7 @@
             <div class="col-12 col-sm-9 col-md-7 col-lg-5 col-xl-4">
                 <div class="text-center text-white mb-4">
                     <span class="d-inline-flex align-items-center justify-content-center bg-gold text-dark rounded-4 p-3 fs-2 lh-1 shadow"><i class="bi bi-flower1"></i></span>
-                    <h1 class="h3 fw-bold mt-3 mb-1">Pooja Nilayam</h1>
+                    <h1 class="h3 fw-bold mt-3 mb-1">Pooja Go</h1>
                     <p class="text-gold small text-uppercase fw-semibold mb-0">Administration Operations Portal</p>
                 </div>
 

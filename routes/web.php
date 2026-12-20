@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\{
 	AdminPoojaAddonController,
     AdminOrderController,
     AdminProductController,
+    AdminProductImportController,
     AdminProductCategoryController,
     AdminPujariVerificationController,
 	AdminPujariServiceController,	
@@ -144,7 +145,10 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     Route::post('orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.status');
     Route::post('orders/{order}/mark-paid', [AdminOrderController::class, 'markCodPaid'])->name('orders.mark-paid');
 
-    // Products & Inventory
+    // Products & Inventory (bulk import routes come first so "import" is not read as a product ID)
+    Route::get('products/import', [AdminProductImportController::class, 'show'])->name('products.import');
+    Route::get('products/import/sample', [AdminProductImportController::class, 'template'])->name('products.import.template');
+    Route::post('products/import', [AdminProductImportController::class, 'import'])->name('products.import.store');
     Route::resource('products', AdminProductController::class);
     Route::resource('product-categories', AdminProductCategoryController::class)->except(['show']);
 

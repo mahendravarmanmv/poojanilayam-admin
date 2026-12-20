@@ -3,7 +3,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div><h1 class="h3 fw-bold mb-1">Store Products & Inventory</h1><p class="text-muted mb-0">Manage products shown on the public Store page.</p></div>
-    <div class="d-flex gap-2 flex-wrap"><a href="{{ route('admin.store-settings.edit') }}" class="btn btn-outline-secondary"><i class="bi bi-gear me-1"></i> Store settings</a><a href="{{ route('admin.product-categories.index') }}" class="btn btn-outline-secondary"><i class="bi bi-grid me-1"></i> Categories</a><a href="{{ route('admin.products.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add Product</a></div>
+    <div class="d-flex gap-2 flex-wrap"><a href="{{ route('admin.store-settings.edit') }}" class="btn btn-outline-secondary"><i class="bi bi-gear me-1"></i> Store settings</a><a href="{{ route('admin.product-categories.index') }}" class="btn btn-outline-secondary"><i class="bi bi-grid me-1"></i> Categories</a><a href="{{ route('admin.products.import') }}" class="btn btn-outline-primary"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Bulk import</a><a href="{{ route('admin.products.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add Product</a></div>
 </div>
 @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body">
