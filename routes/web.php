@@ -32,7 +32,8 @@ use App\Http\Controllers\Admin\{
 	AdminHoroscopeController,
 	AdminZodiacSignController,
 	AdminAstrologyPageController,
-	AdminPriestsPageController
+	AdminPriestsPageController,
+	AdminVisitorStatsController
 };
 
 
@@ -88,6 +89,8 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     
     // Dashboard
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/visitors', [AdminVisitorStatsController::class, 'show'])->name('dashboard.visitors');
+    Route::get('/dashboard/visitors/online', [AdminVisitorStatsController::class, 'online'])->name('dashboard.visitors.online');
 
     // Pooja Bookings Management & Assignment
     Route::resource('bookings', AdminBookingController::class)->only(['index', 'show']);

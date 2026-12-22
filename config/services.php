@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Google Analytics 4: website visitor numbers on the dashboard (read-only).
+    // The key file is a secret: storage/app/private is ignored by git and not public.
+    'google_analytics' => [
+        'property_id' => env('GA4_PROPERTY_ID'),
+        'credentials' => env('GA4_CREDENTIALS', 'storage/app/private/google-analytics.json'),
+    ],
+
 ];

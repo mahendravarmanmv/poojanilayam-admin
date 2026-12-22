@@ -78,6 +78,18 @@
     @endforeach
 </div>
 
+{{-- Website visitors: loaded after the page, so waiting for Google never delays the dashboard --}}
+<section class="mb-4" aria-labelledby="visitorsTitle">
+    <h2 class="h5 fw-bold mb-3" id="visitorsTitle"><i class="bi bi-graph-up-arrow text-primary me-2"></i>Website Visitors</h2>
+    <div data-visitors-url="{{ route('admin.dashboard.visitors') }}" data-online-url="{{ route('admin.dashboard.visitors.online') }}" aria-busy="true">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4 d-flex align-items-center gap-3 text-body-secondary">
+                <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span> Loading visitor numbers...
+            </div>
+        </div>
+    </div>
+</section>
+
 <div class="row g-3 g-lg-4">
     {{-- Recent bookings --}}
     <div class="col-12 col-xl-7">
@@ -150,3 +162,43 @@
     </div>
 </div>
 @endsection
+
+
+@push('scripts')
+<script>
+(() => {
+    const box = document.querySelector('[data-visitors-url]');
+    if (!box) return;
+
+    const load = async (url, type) => {
+        const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+        // A redirect means the admin was signed out: do not show the login page inside the dashboard.
+        if (!response.ok || response.redirected) throw new Error('unavailable');
+        return response[type]();
+    };
+
+    const refreshOnline = async () => {
+        if (document.hidden) return;
+        try {
+            const online = await load(box.dataset.onlineUrl, 'json');
+            const show = (selector, value) => {
+                const element = box.querySelector(selector);
+                if (element && value !== null) element.textContent = Number(value).toLocaleString('en-US');
+            };
+            show('[data-online-now]', online.now);
+            show('[data-online-half-hour]', online.half_hour);
+        } catch {
+            // Keep the last number; the next minute tries again.
+        }
+    };
+
+    load(box.dataset.visitorsUrl, 'text').then((html) => {
+        box.innerHTML = html;
+        box.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((bar) => new bootstrap.Tooltip(bar));
+        if (box.querySelector('[data-online-now]')) setInterval(refreshOnline, 60000);
+    }).catch(() => {
+        box.innerHTML = '<div class="alert alert-warning border-0 shadow-sm rounded-4 mb-0">Visitor numbers could not be loaded. Please reload the page.</div>';
+    }).finally(() => box.setAttribute('aria-busy', 'false'));
+})();
+</script>
+@endpush

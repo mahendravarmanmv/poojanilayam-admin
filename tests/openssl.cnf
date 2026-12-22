@@ -1,0 +1,4 @@
+# Minimal OpenSSL settings so tests can create a throwaway key on Windows too.
+[req]
+distinguished_name = dn
+[dn]
