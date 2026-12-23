@@ -11,6 +11,7 @@
 <body class="bg-body-tertiary">
 @php
     $pendingRefunds = \App\Models\CustomerBookingCancellation::pendingCount();
+    $pendingReviews = \App\Models\Review::pendingCount();
     $adminName = auth()->user()->name ?? 'Administrator';
     $websiteUrl = rtrim((string) config('store.frontend_url'), '/');
 
@@ -20,7 +21,8 @@
             ['label' => 'Dashboard', 'icon' => 'speedometer2', 'route' => 'admin.dashboard', 'active' => ['admin.dashboard']],
         ],
         'Bookings' => [
-            ['label' => 'Cancellations & Refunds', 'icon' => 'arrow-counterclockwise', 'route' => 'admin.cancellations.index', 'active' => ['admin.cancellations.*'], 'badge' => $pendingRefunds],
+            ['label' => 'Cancellations & Refunds', 'icon' => 'arrow-counterclockwise', 'route' => 'admin.cancellations.index', 'active' => ['admin.cancellations.*'], 'badge' => $pendingRefunds, 'badgeTitle' => 'Refunds to pay'],
+            ['label' => 'Reviews & Ratings', 'icon' => 'star-half', 'route' => 'admin.reviews.index', 'active' => ['admin.reviews.*'], 'badge' => $pendingReviews, 'badgeTitle' => 'Reviews to approve'],
         ],
         'Manage' => [
             ['label' => 'Priests', 'icon' => 'people', 'id' => 'adminPriestsSubmenu', 'children' => [
@@ -114,7 +116,7 @@
                                                 <i class="bi bi-{{ $item['icon'] }} {{ $itemActive ? '' : 'text-gold' }}"></i>
                                                 <span>{{ $item['label'] }}</span>
                                                 @if (!empty($item['badge']))
-                                                    <span class="badge rounded-pill {{ $itemActive ? 'text-bg-primary' : 'text-bg-gold' }} ms-auto" title="Refunds to pay">{{ $item['badge'] }}</span>
+                                                    <span class="badge rounded-pill {{ $itemActive ? 'text-bg-primary' : 'text-bg-gold' }} ms-auto" title="{{ $item['badgeTitle'] }}">{{ $item['badge'] }}</span>
                                                 @endif
                                             </a>
                                         </li>

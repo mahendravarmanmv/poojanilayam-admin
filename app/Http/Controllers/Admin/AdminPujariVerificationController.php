@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\PriestBooking;
 use App\Models\PujariProfile;
+use App\Models\Review;
 use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\PujariExperience;
@@ -17,6 +19,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
 
 class AdminPujariVerificationController extends Controller
 {
@@ -87,6 +90,59 @@ class AdminPujariVerificationController extends Controller
         }
     }
 
+    /** Rules of the create and edit forms; the lengths match the database columns. */
+    private function rules(?User $user = null): array
+    {
+        return [
+            'name' => 'required|string|max:150',
+            'display_name' => 'required|string|max:150',
+            'email' => ['required', 'email', 'max:191', Rule::unique('users', 'email')->ignore($user?->id)],
+            'phone' => ['bail', 'nullable', 'string', 'max:20', 'regex:/^\+?[0-9][0-9 ()\-]{7,18}$/', function ($attribute, $value, $fail) use ($user) {
+                if ($this->phoneTaken($value, $user)) {
+                    $fail('This phone number is already used by another account.');
+                }
+            }],
+            'location' => 'nullable|string|max:255',
+            'experience_years' => 'required|integer|min:0|max:70',
+            'bio' => 'nullable|string|max:2000',
+            'specialization' => 'nullable|string|max:150',
+            'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'languages' => 'nullable|array',
+            'languages.*' => ['integer', 'distinct', Rule::exists('languages', 'id')],
+            'is_active' => 'nullable',
+            'verification_status' => 'required|in:pending,approved,rejected',
+        ];
+    }
+
+    private function messages(): array
+    {
+        return [
+            'email.unique' => 'This email is already used by another account.',
+            'phone.regex' => 'Please enter a valid phone number, for example +91 9876543210.',
+        ];
+    }
+
+    /** The same number may be saved with or without +91, so look for each spelling (removed accounts included). */
+    private function phoneTaken(string $phone, ?User $user): bool
+    {
+        $digits = substr(preg_replace('/\D/', '', $phone), -10);
+
+        return User::withTrashed()
+            ->whereIn('mobile', [$phone, $digits, '+91' . $digits, '+91 ' . $digits, '+91-' . $digits, '91' . $digits, '0' . $digits])
+            ->when($user, fn ($query) => $query->whereKeyNot($user->id))
+            ->exists();
+    }
+
+    private function deletePhoto(?string $path): void
+    {
+        if (str_starts_with((string) $path, 'images/priests/')) {
+            $file = $this->frontendPublicPath() . DIRECTORY_SEPARATOR . $path;
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
+    }
+
     public function index(Request $request): View
     {
         $query = PujariProfile::with(['user.profile', 'experiences', 'languages.language']);
@@ -120,21 +176,7 @@ class AdminPujariVerificationController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'display_name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email',
-            'phone' => 'nullable|string|max:20',
-			'location' => 'nullable|string|max:255',
-            'experience_years' => 'required|integer|min:0|max:70',
-            'bio' => 'nullable|string|max:2000',
-            'specialization' => 'nullable|string|max:255',
-            'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
-            'languages' => 'nullable|array',
-            'languages.*' => 'integer',
-            'is_active' => 'nullable',
-            'verification_status' => 'required|in:pending,approved,rejected',
-        ]);
+        $validated = $request->validate($this->rules(), $this->messages());
 
         DB::transaction(function () use ($request, $validated) {
             // 1. Create User
@@ -252,24 +294,11 @@ class AdminPujariVerificationController extends Controller
         $user = $pujari->user;
         $profile = $user?->profile;
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'display_name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email,' . ($user->id ?? 0),
-            'phone' => 'nullable|string|max:20',
-			'location' => 'nullable|string|max:255',
-            'experience_years' => 'required|integer|min:0|max:70',
-            'bio' => 'nullable|string|max:2000',
-            'specialization' => 'nullable|string|max:255',
-            'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
-            'languages' => 'nullable|array',
-            'languages.*' => 'integer',
-            'is_active' => 'nullable',
-            'verification_status' => 'required|in:pending,approved,rejected',
-        ]);
+        $validated = $request->validate($this->rules($user), $this->messages());
 
-        DB::transaction(function () use ($request, $validated, $pujari, $user, $profile) {
-            // Update User
+        $oldPhoto = null;
+
+        DB::transaction(function () use ($request, $validated, $pujari, $user, $profile, &$oldPhoto) {
             // Update User
 			if ($user) {
 			$user->update([
@@ -281,12 +310,8 @@ class AdminPujariVerificationController extends Controller
 
             // Photo Replacement
             if ($request->hasFile('profile_photo')) {
-                if ($profile && str_starts_with((string) $profile->profile_photo, 'images/priests/')) {
-                    $oldFile = $this->frontendPublicPath() . DIRECTORY_SEPARATOR . ltrim($profile->profile_photo, '/\\');
-                    if (file_exists($oldFile) && is_file($oldFile)) {
-                        @unlink($oldFile);
-                    }
-                }
+                $oldPhoto = $profile?->profile_photo;
+
 
                 $file = $request->file('profile_photo');
                 $filename = 'priest_' . time() . '_' . Str::random(8) . '.' . ($file->guessExtension() ?: 'jpg');
@@ -317,9 +342,10 @@ class AdminPujariVerificationController extends Controller
                 'experience_years' => $validated['experience_years'],
                 'bio' => $validated['bio'] ?? null,
                 'is_active' => $isActive,
-                'profile_status' => 'active',
+                // Correcting a website registration before deciding keeps its "From website" mark.
+                'profile_status' => $pujari->profile_status === 'submitted' && $validated['verification_status'] === 'pending' ? 'submitted' : 'active',
                 'verification_status' => $validated['verification_status'],
-            ];          
+            ];
 
             $wasLive = $this->isLive($pujari);
             $pujari->update($pujariData);
@@ -341,6 +367,9 @@ class AdminPujariVerificationController extends Controller
                         'is_current' => true,
                     ]);
                 }
+            } else {
+                // Field emptied: take the specialization off the website too.
+                $pujari->experiences()->first()?->delete();
             }
 
             // Sync Languages: wipe and re-attach
@@ -355,6 +384,9 @@ class AdminPujariVerificationController extends Controller
             }          
             
         });
+
+        // Only after everything is saved, so a failed save never loses the photo.
+        $this->deletePhoto($oldPhoto);
 
         return redirect()->route('admin.verifications.pujaris.index')
             ->with('success', 'Priest updated successfully.');
@@ -405,34 +437,34 @@ class AdminPujariVerificationController extends Controller
     {
         $pujari = PujariProfile::findOrFail($id);
 
-        DB::transaction(function () use ($pujari) {
-            $user = $pujari->user;
-            $profile = $user?->profile;
+        // Bookings must keep their priest, so a priest with bookings is only taken off the website.
+        if (PriestBooking::where('pujari_profile_id', $pujari->id)->exists()
+            || DB::table('booking_assignments')->where('pujari_profile_id', $pujari->id)->exists()) {
+            $pujari->update(['is_active' => false]);
 
-            if ($profile && str_starts_with((string) $profile->profile_photo, 'images/priests/')) {
-                $photoPath = $this->frontendPublicPath() . DIRECTORY_SEPARATOR . ltrim($profile->profile_photo, '/\\');
-                if (file_exists($photoPath) && is_file($photoPath)) {
-                    @unlink($photoPath);
-                }
-            }
+            return redirect()->route('admin.verifications.pujaris.index')
+                ->with('error', $pujari->display_name . ' has bookings, so the profile was switched off instead of deleted. It no longer appears on the website, and the bookings are kept.');
+        }
 
-            $pujari->experiences()->delete();
-            $pujari->languages()->delete();
-            $pujari->availabilities()->delete();
-            $pujari->templeAssignments()->delete();
+        $user = $pujari->user;
+        $profile = $user?->profile;
+        $photo = $profile?->profile_photo;
+
+        DB::transaction(function () use ($pujari, $user, $profile) {
+            Review::query()->where('reviewable_type', PujariProfile::class)->where('reviewable_id', $pujari->id)->delete();
+
+            // Services, timings, languages and the other details go with the priest (database cascade).
             $pujari->delete();
+            $profile?->delete();
 
-            if ($profile) {
-                $profile->delete();
-            }
             if ($user) {
-                // A registration that was never approved: free its email and mobile, so the priest can register again.
-                if ($pujari->verification_status !== 'approved' && ! $pujari->approved_at) {
-                    $user->forceFill(['email' => null, 'mobile' => null])->save();
-                }
+                // Free the email and mobile, so the same person can be added or register again.
+                $user->forceFill(['email' => null, 'mobile' => null])->save();
                 $user->delete();
             }
         });
+
+        $this->deletePhoto($photo);
 
         return redirect()->route('admin.verifications.pujaris.index')
             ->with('success', 'Priest deleted successfully.');

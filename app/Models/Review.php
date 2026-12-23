@@ -29,6 +29,23 @@ class Review extends Model
         ];
     }
 
+    /** What was reviewed, for the admin screens: "Priest", "Pooja" or "Product". */
+    public function itemType(): string
+    {
+        return ['PujariProfile' => 'Priest'][class_basename($this->reviewable_type)] ?? class_basename($this->reviewable_type);
+    }
+
+    public function itemName(): string
+    {
+        return $this->reviewable?->display_name ?? $this->reviewable?->name ?? 'No longer listed';
+    }
+
+    /** Reviews waiting for approval (sidebar badge). */
+    public static function pendingCount(): int
+    {
+        return self::query()->where('status', 'pending')->count();
+    }
+
     public function customerProfile(): BelongsTo { return $this->belongsTo(CustomerProfile::class); }
     public function reviewable(): MorphTo { return $this->morphTo(); }
     public function booking(): BelongsTo { return $this->belongsTo(Booking::class); }

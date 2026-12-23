@@ -26,7 +26,6 @@
         <div class="card-body">
             @php
                 $customer = $review->customerProfile?->user;
-                $item = $review->reviewable;
 
                 $statusClass = match ($review->status) {
                     'published' => 'success',
@@ -64,13 +63,7 @@
 				<div class="col-md-6">
 				<label class="text-muted small">Reviewed Item</label>
 				<div class="fw-semibold">
-				@if ($item instanceof \App\Models\PujariProfile)
-				Priest: {{ $item->display_name }}
-				@elseif ($item instanceof \App\Models\Pooja)
-				Pooja: {{ $item->name ?? $item->title ?? 'Pooja' }}
-				@else
-				{{ $item?->name ?? $item?->title ?? class_basename($review->reviewable_type) }}
-				@endif
+				{{ $review->itemType() }}: {{ $review->itemName() }}
 				</div>
 				</div>
 
@@ -111,45 +104,25 @@
         </div>
     </div>
 
-    {{-- Success message after approval or rejection --}}
-    @if (session('success'))
-        <div class="alert alert-success mt-3">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    {{-- Approval and rejection actions --}}
-    @if ($review->status === 'pending')
-        <div class="card border-0 shadow-sm rounded-4 mt-4">
-            <div class="card-body d-flex flex-wrap gap-2">
-
-                <form method="POST"
-                      action="{{ route('admin.reviews.approve', $review) }}"
-                      onsubmit="return confirm('Approve and publish this review?');">
+    {{-- Decision: can be changed later, e.g. to hide a published review --}}
+    <div class="card border-0 shadow-sm rounded-4 mt-4">
+        <div class="card-body d-flex flex-wrap gap-2">
+            @if ($review->status !== 'published')
+                <form method="POST" action="{{ route('admin.reviews.approve', $review) }}" onsubmit="return confirm('Approve and publish this review?');">
                     @csrf
                     @method('PATCH')
-
-                    <button type="submit" class="btn btn-success">
-                        <i class="bi bi-check-circle me-1"></i>
-                        Approve & Publish
-                    </button>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-check-circle me-1"></i> Approve & Publish</button>
                 </form>
-
-                <form method="POST"
-                      action="{{ route('admin.reviews.reject', $review) }}"
-                      onsubmit="return confirm('Reject this review?');">
+            @endif
+            @if (in_array($review->status, ['pending', 'published'], true))
+                <form method="POST" action="{{ route('admin.reviews.reject', $review) }}" onsubmit="return confirm('{{ $review->status === 'published' ? 'Remove this review from the website?' : 'Reject this review?' }}');">
                     @csrf
                     @method('PATCH')
-
-                    <button type="submit" class="btn btn-outline-danger">
-                        <i class="bi bi-x-circle me-1"></i>
-                        Reject
-                    </button>
+                    <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-circle me-1"></i> {{ $review->status === 'published' ? 'Remove from website' : 'Reject' }}</button>
                 </form>
-
-            </div>
+            @endif
         </div>
-    @endif
+    </div>
 
 </div>
 @endsection

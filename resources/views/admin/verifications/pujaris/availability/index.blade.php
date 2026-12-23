@@ -38,15 +38,15 @@
                             id="availabilityType"
                             class="form-select"
                             required>
-                        <option value="specific">Specific Date</option>
-                        <option value="recurring">Recurring Weekly</option>
+                        <option value="specific" @selected(old('availability_type') === 'specific')>Specific Date</option>
+                        <option value="recurring" @selected(old('availability_type') === 'recurring')>Recurring Weekly</option>
                     </select>
                 </div>
 
                 <div class="col-md-4" id="specificDateField">
                     <label class="form-label">Select Date *</label>
                     <input type="date"
-                           name="availability_date"
+                           name="availability_date" value="{{ old('availability_date') }}"
                            class="form-control"
                            min="{{ today('Asia/Kolkata')->toDateString() }}">
                 </div>
@@ -64,20 +64,20 @@
                             5 => 'Friday',
                             6 => 'Saturday'
                         ] as $day => $label)
-                            <option value="{{ $day }}">{{ $label }}</option>
+                            <option value="{{ $day }}" @selected(old('day_of_week') === (string) $day)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
 
                 <div class="col-md-3">
                     <label class="form-label">Start Time *</label>
-                    <input type="time" name="start_time"
+                    <input type="time" name="start_time" value="{{ old('start_time') }}"
                            class="form-control" required>
                 </div>
 
                 <div class="col-md-3">
                     <label class="form-label">End Time *</label>
-                    <input type="time" name="end_time"
+                    <input type="time" name="end_time" value="{{ old('end_time') }}"
                            class="form-control" required>
                 </div>
 
@@ -85,7 +85,7 @@
                     <label class="form-label">Status *</label>
                     <select name="status" class="form-select" required>
                         <option value="available">Available</option>
-                        <option value="unavailable">Unavailable</option>
+                        <option value="unavailable" @selected(old('status') === 'unavailable')>Unavailable</option>
                     </select>
                 </div>
 
@@ -144,7 +144,7 @@
 
                         <td>
                             @if($availability->availability_type === 'specific')
-                                {{ $availability->availability_date }}
+                                {{ $availability->availability_date?->format('d M Y') }}
                             @else
                                 {{ [
                                     'Sunday', 'Monday', 'Tuesday',

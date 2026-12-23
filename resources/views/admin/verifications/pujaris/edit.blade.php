@@ -14,16 +14,6 @@
         </a>
     </div>
 
-    @if ($errors->any())
-        <div class="alert alert-danger mb-4">
-            <ul class="mb-0">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4">
             <form action="{{ route('admin.verifications.pujaris.update', $pujari->id) }}" method="POST" enctype="multipart/form-data">
@@ -32,22 +22,22 @@
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Legal Name <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" value="{{ old('name', $pujari->user?->name) }}" required>
+                        <input type="text" name="name" maxlength="150" class="form-control" value="{{ old('name', $pujari->user?->name) }}" required>
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Public Display Name <span class="text-danger">*</span></label>
-                        <input type="text" name="display_name" class="form-control" value="{{ old('display_name', $pujari->display_name) }}" required>
+                        <input type="text" name="display_name" maxlength="150" class="form-control" value="{{ old('display_name', $pujari->display_name) }}" required>
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
-                        <input type="email" name="email" class="form-control" value="{{ old('email', $pujari->user?->email) }}" required>
+                        <input type="email" name="email" maxlength="191" class="form-control" value="{{ old('email', $pujari->user?->email) }}" required>
                     </div>
 
 					<div class="col-md-6">
 					<label class="form-label fw-semibold">Phone Number</label>
-					<input type="text" name="phone" class="form-control" value="{{ old('phone', $phone) }}" placeholder="+91 9876543210">
+					<input type="text" name="phone" maxlength="20" class="form-control" value="{{ old('phone', $phone) }}" placeholder="+91 9876543210">
 					</div>
 					
 					<div class="col-md-6">
@@ -67,12 +57,12 @@
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Years of Experience <span class="text-danger">*</span></label>
-                        <input type="number" name="experience_years" class="form-control" value="{{ old('experience_years', $pujari->experience_years) }}" min="0" required>
+                        <input type="number" name="experience_years" class="form-control" value="{{ old('experience_years', $pujari->experience_years) }}" min="0" max="70" required>
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Primary Specialization</label>
-                        <input type="text" name="specialization" class="form-control" value="{{ old('specialization', $specialization) }}">
+                        <input type="text" name="specialization" maxlength="150" class="form-control" value="{{ old('specialization', $specialization) }}">
                     </div>
 
                     <div class="col-md-6">
@@ -86,11 +76,11 @@
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Profile Photo</label>
-                        <input type="file" name="profile_photo" class="form-control" accept="image/*">
+                        <input type="file" name="profile_photo" class="form-control" accept="image/jpeg,image/png,image/webp">
                         @if ($pujari->user?->profile?->profile_photo)
                             <div class="mt-2 d-flex align-items-center gap-2">
-                                <img src="https://poojago.com/{{ $pujari->user->profile->profile_photo }}" alt="Preview" class="rounded-circle border object-fit-cover" width="44" height="44">
-                                <span class="text-muted small">{{ $pujari->user->profile->profile_photo }}</span>
+                                <img src="{{ filter_var($pujari->user->profile->profile_photo, FILTER_VALIDATE_URL) ? $pujari->user->profile->profile_photo : rtrim((string) config('store.frontend_url'), '/') . '/' . ltrim($pujari->user->profile->profile_photo, '/') }}" alt="Preview" class="rounded-circle border object-fit-cover" width="44" height="44">
+                                <span class="text-muted small text-break">{{ $pujari->user->profile->profile_photo }}</span>
                             </div>
                         @endif
                     </div>

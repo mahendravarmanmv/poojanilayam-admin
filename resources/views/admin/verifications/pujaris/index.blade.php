@@ -61,7 +61,7 @@
             <tbody>
                 @forelse($pujaris as $p)
                 <tr>
-                    <td class="fw-bold">{{ $p->user->name ?? 'Priest #'.$p->id }}</td>
+                    <td class="fw-bold">{{ $p->display_name }}@if ($p->user && $p->user->name !== $p->display_name)<span class="d-block small fw-normal text-body-secondary">{{ $p->user->name }}</span>@endif</td>
                     <td>{{ $p->user->mobile ?? 'N/A' }}</td>
                     <td>{{ $p->user->email ?? 'N/A' }}</td>
                     <td>{{ $p->experience_years ?? 0 }} Years</td>

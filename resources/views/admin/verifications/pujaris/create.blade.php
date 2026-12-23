@@ -14,16 +14,6 @@
         </a>
     </div>
 
-    @if ($errors->any())
-        <div class="alert alert-danger mb-4">
-            <ul class="mb-0">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4">
             <form action="{{ route('admin.verifications.pujaris.store') }}" method="POST" enctype="multipart/form-data">
@@ -31,22 +21,22 @@
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Legal Name <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" value="{{ old('name') }}" required placeholder="e.g. Ramesh Sharma">
+                        <input type="text" name="name" maxlength="150" class="form-control" value="{{ old('name') }}" required placeholder="e.g. Ramesh Sharma">
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Public Display Name <span class="text-danger">*</span></label>
-                        <input type="text" name="display_name" class="form-control" value="{{ old('display_name') }}" required placeholder="e.g. Pt. Ramesh Sharma">
+                        <input type="text" name="display_name" maxlength="150" class="form-control" value="{{ old('display_name') }}" required placeholder="e.g. Pt. Ramesh Sharma">
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
-                        <input type="email" name="email" class="form-control" value="{{ old('email') }}" required placeholder="priest@example.com">
+                        <input type="email" name="email" maxlength="191" class="form-control" value="{{ old('email') }}" required placeholder="priest@example.com">
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Phone Number</label>
-                        <input type="text" name="phone" class="form-control" value="{{ old('phone') }}" placeholder="+91 9876543210">
+                        <input type="text" name="phone" maxlength="20" class="form-control" value="{{ old('phone') }}" placeholder="+91 9876543210">
                     </div>
 					
 					<div class="col-md-6">
@@ -58,12 +48,12 @@
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Years of Experience <span class="text-danger">*</span></label>
-                        <input type="number" name="experience_years" class="form-control" value="{{ old('experience_years', 5) }}" min="0" required>
+                        <input type="number" name="experience_years" class="form-control" value="{{ old('experience_years', 5) }}" min="0" max="70" required>
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Primary Specialization</label>
-                        <input type="text" name="specialization" class="form-control" value="{{ old('specialization') }}" placeholder="e.g. Vedic rituals, Griha Pravesh">
+                        <input type="text" name="specialization" maxlength="150" class="form-control" value="{{ old('specialization') }}" placeholder="e.g. Vedic rituals, Griha Pravesh">
                     </div>
 
                     <div class="col-md-6">
@@ -77,8 +67,8 @@
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Profile Photo</label>
-                        <input type="file" name="profile_photo" class="form-control" accept="image/*">
-                        <small class="text-muted">Target: /public_html/public/images/priests/</small>
+                        <input type="file" name="profile_photo" class="form-control" accept="image/jpeg,image/png,image/webp">
+                        <small class="text-muted">JPG, PNG or WebP, up to 2 MB.</small>
                     </div>
 
 					<div class="col-12">

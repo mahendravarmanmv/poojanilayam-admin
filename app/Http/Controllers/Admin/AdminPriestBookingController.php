@@ -56,11 +56,14 @@ class AdminPriestBookingController extends Controller
 
         if ($request->filled('search')) {
             $search = trim((string) $request->search);
+            $fullName = preg_replace('/\s+/', ' ', $search);
 
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search, $fullName) {
                 $q->where('booking_number', 'like', "%{$search}%")
                     ->orWhere('first_name', 'like', "%{$search}%")
                     ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", ["%{$fullName}%"])
+                    ->orWhereHas('pujariProfile', fn ($priest) => $priest->where('display_name', 'like', "%{$search}%"))
                     ->orWhere('email', 'like', "%{$search}%")
                     ->orWhere('mobile', 'like', "%{$search}%")
                     ->orWhere('service_name', 'like', "%{$search}%");

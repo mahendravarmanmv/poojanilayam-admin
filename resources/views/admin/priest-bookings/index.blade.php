@@ -18,7 +18,7 @@
                        name="search"
                        value="{{ request('search') }}"
                        class="form-control"
-                       placeholder="Search booking #, customer, email, phone, service...">
+                       placeholder="Search booking #, customer, priest, phone...">
             </div>
 
             <div class="col-12 col-md-4 col-lg-3">
@@ -131,32 +131,11 @@
                         </td>
 
                         <td>
-                            @php
-                                $bookingStatusClass = match($booking->booking_status) {
-                                    'confirmed' => 'bg-success',
-                                    'completed' => 'bg-primary',
-                                    'cancelled', 'payment_failed' => 'bg-danger',
-                                    'payment_review' => 'bg-info text-dark',
-                                    default => 'bg-warning text-dark',
-                                };
-                            @endphp
-
-                            <span class="badge {{ $bookingStatusClass }}">
-                                {{ $bookingStatuses[$booking->booking_status] ?? ucfirst(str_replace('_', ' ', (string) $booking->booking_status)) }}
-                            </span>
+                            <span class="badge {{ $booking->statusBadge() }}">{{ $booking->statusLabel() }}</span>
                         </td>
 
                         <td>
-                            @php
-                                $paymentStatusClass = match($booking->payment_status) {
-                                    'paid' => 'bg-success',
-                                    'failed' => 'bg-danger',
-                                    'refunded' => 'bg-secondary',
-                                    default => 'bg-warning text-dark',
-                                };
-                            @endphp
-
-                            <span class="badge {{ $paymentStatusClass }}">
+                            <span class="badge {{ $booking->paymentBadge() }}">
                                 {{ ucfirst($booking->payment_status ?? 'pending') }}
                             </span>
                         </td>

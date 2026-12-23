@@ -23,7 +23,7 @@
                     name="q"
                     value="{{ request('q') }}"
                     class="form-control"
-                    placeholder="Search review ID, title or review text"
+                    placeholder="Search priest, pooja, customer, review ID or text"
                 >
             </div>
 
@@ -63,7 +63,7 @@
                     <tr>
                         <th>Review ID</th>
                         <th>Customer</th>
-                        <th>Pooja / Item</th>
+                        <th>Reviewed</th>
                         <th>Rating</th>
                         <th>Review</th>
                         <th>Status</th>
@@ -83,7 +83,6 @@
                             };
 
                             $customer = $review->customerProfile?->user;
-                            $item = $review->reviewable;
                         @endphp
 
                         <tr>
@@ -103,7 +102,8 @@
                             </td>
 
                             <td>
-                                {{ $item?->name ?? $item?->title ?? class_basename($review->reviewable_type) }}
+                                <div class="fw-semibold">{{ $review->itemName() }}</div>
+                                <small class="text-muted">{{ $review->itemType() }}</small>
                             </td>
 
                             <td class="text-nowrap">

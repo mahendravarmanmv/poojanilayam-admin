@@ -6,6 +6,9 @@ use App\Models\ReviewStatusHistory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
+use App\Models\Pooja;
+use App\Models\Product;
+use App\Models\PujariProfile;
 use App\Models\Review;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -36,6 +39,8 @@ class AdminReviewController extends Controller
                 $q->where('review_id', 'like', "%{$term}%")
                     ->orWhere('title', 'like', "%{$term}%")
                     ->orWhere('review_text', 'like', "%{$term}%")
+                    ->orWhereHasMorph('reviewable', [PujariProfile::class], fn (Builder $item) => $item->where('display_name', 'like', "%{$term}%"))
+                    ->orWhereHasMorph('reviewable', [Pooja::class, Product::class], fn (Builder $item) => $item->where('name', 'like', "%{$term}%"))
                     ->orWhereHas('customerProfile.user', function (Builder $user) use ($term) {
                         $user->where('name', 'like', "%{$term}%")
                             ->orWhere('email', 'like', "%{$term}%")

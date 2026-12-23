@@ -16,11 +16,11 @@
     </div>
 
     <div class="d-flex flex-column gap-2 align-items-end">
-        <span class="badge text-bg-primary fs-6 px-3 py-2">
-            {{ $bookingStatuses[$priestBooking->booking_status] ?? ucfirst(str_replace('_', ' ', (string) $priestBooking->booking_status)) }}
+        <span class="badge {{ $priestBooking->statusBadge() }} fs-6 px-3 py-2">
+            {{ $priestBooking->statusLabel() }}
         </span>
 
-        <span class="badge bg-success fs-6 px-3 py-2">
+        <span class="badge {{ $priestBooking->paymentBadge() }} fs-6 px-3 py-2">
             Payment: {{ ucfirst($priestBooking->payment_status ?? 'pending') }}
         </span>
     </div>
@@ -117,19 +117,7 @@
                         <label class="text-muted small">Service Address</label>
 
                         <div class="p-2 bg-light rounded small">
-                            {{ $priestBooking->address ?? 'N/A' }}
-
-                            @if($priestBooking->city)
-                                , {{ $priestBooking->city }}
-                            @endif
-
-                            @if($priestBooking->state)
-                                , {{ $priestBooking->state }}
-                            @endif
-
-                            @if($priestBooking->pincode)
-                                - {{ $priestBooking->pincode }}
-                            @endif
+                            {{ collect([$priestBooking->address, $priestBooking->city, $priestBooking->state])->filter()->map(fn ($part) => trim($part))->implode(', ') ?: 'N/A' }}{{ $priestBooking->pincode ? ' - ' . $priestBooking->pincode : '' }}
                         </div>
                     </div>
 
@@ -197,7 +185,14 @@
 
                     @if(is_array($priestBooking->tax_details))
 
-                        <pre class="bg-light p-3 rounded small mb-0">{{ json_encode($priestBooking->tax_details, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+                        <ul class="list-group list-group-flush">
+                            @foreach($priestBooking->tax_details as $tax)
+                                <li class="list-group-item d-flex justify-content-between gap-3 px-0">
+                                    <span>{{ $tax['name'] ?? 'Tax' }} ({{ (float) ($tax['percentage'] ?? 0) }}%)</span>
+                                    <span class="fw-semibold">₹{{ number_format((float) ($tax['amount'] ?? 0), 2) }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
 
                     @else
 
@@ -350,7 +345,7 @@
                 <div class="d-flex justify-content-between mb-3">
                     <span class="text-muted">Booking Status</span>
                     <span class="fw-semibold">
-                        {{ $bookingStatuses[$priestBooking->booking_status] ?? ucfirst(str_replace('_', ' ', (string) $priestBooking->booking_status)) }}
+                        {{ $priestBooking->statusLabel() }}
                     </span>
                 </div>
 
