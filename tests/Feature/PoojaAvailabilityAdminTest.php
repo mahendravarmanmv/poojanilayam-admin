@@ -49,6 +49,42 @@ class PoojaAvailabilityAdminTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_weekly_schedules_get_new_dates_as_time_passes(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00', 'Asia/Kolkata'));
+        $this->actingAs($this->admin)->post(route('admin.pooja-availability.store'), [
+            'pooja_id' => $this->poojaId, 'schedule_type' => 'recurring', 'day_of_week' => 3,
+            'start_time' => '10:00', 'end_time' => '12:00', 'slot_duration_minutes' => 60, 'capacity' => 2,
+        ])->assertSessionHasNoErrors();
+
+        $scheduleId = DB::table('temple_pooja_schedules')->where('pooja_id', $this->poojaId)->value('id');
+        $slots = fn () => DB::table('booking_slots')->where('temple_pooja_schedule_id', $scheduleId);
+        $before = $slots()->count();
+
+        // Same day again: nothing is added twice.
+        $this->get(route('admin.pooja-availability.index'))->assertOk();
+        $this->assertSame($before, $slots()->count());
+
+        // Four weeks later there are four more Wednesdays, with nothing else changed.
+        Carbon::setTestNow(Carbon::parse('2027-01-13 10:00', 'Asia/Kolkata'));
+        $this->get(route('admin.pooja-availability.index'))->assertOk();
+        $this->assertSame($before + 8, $slots()->count());
+        $this->assertSame('2027-04-07', $slots()->max('slot_date'));
+    }
+
+    public function test_impossible_values_are_refused(): void
+    {
+        $base = [
+            'pooja_id' => $this->poojaId, 'schedule_type' => 'date_range', 'range_start_date' => now()->addDay()->toDateString(),
+            'range_end_date' => now()->addDays(3)->toDateString(), 'start_time' => '10:00', 'end_time' => '12:00', 'slot_duration_minutes' => 60, 'capacity' => 2,
+        ];
+        $send = fn (array $change) => $this->actingAs($this->admin)->post(route('admin.pooja-availability.store'), array_merge($base, $change));
+
+        $send(['capacity' => 999999])->assertSessionHasErrors('capacity');
+        $send(['slot_duration_minutes' => 1])->assertSessionHasErrors('slot_duration_minutes');
+        $send(['range_end_date' => now()->addYears(3)->toDateString()])->assertSessionHasErrors('range_end_date');
+    }
+
     public function test_dates_follow_india_time_just_after_midnight_ist(): void
     {
         // 00:30 IST on 16 Dec is still 15 Dec in UTC (the app timezone).

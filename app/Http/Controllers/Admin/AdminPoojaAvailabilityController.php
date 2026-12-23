@@ -7,6 +7,7 @@ use App\Models\BookingSlot;
 use App\Http\Controllers\Controller;
 use App\Models\Pooja;
 use App\Models\TemplePoojaSchedule;
+use App\Services\PoojaSlotGenerator;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
@@ -17,8 +18,14 @@ class AdminPoojaAvailabilityController extends Controller
 {
     private string $timezone = 'Asia/Kolkata';
 
+    public function __construct(private readonly PoojaSlotGenerator $slots)
+    {
+    }
+
     public function index(Request $request)
     {
+        $this->slots->topUp();
+
         $poojas = Pooja::query()
             ->where('is_active', true)
             ->where('status', 'active')
@@ -101,8 +108,8 @@ class AdminPoojaAvailabilityController extends Controller
                 'date_format:H:i',
                 'after:start_time'
             ],
-            'slot_duration_minutes' => ['required', 'integer', 'min:1'],
-            'capacity' => ['required', 'integer', 'min:1'],
+            'slot_duration_minutes' => ['required', 'integer', 'min:5', 'max:1440'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
 
@@ -119,11 +126,12 @@ class AdminPoojaAvailabilityController extends Controller
                 'required', 'date', 'after_or_equal:' . Carbon::today($this->timezone)->toDateString()
             ];
             $rules['range_end_date'] = [
-                'required', 'date', 'after_or_equal:range_start_date'
+                'required', 'date', 'after_or_equal:range_start_date',
+                'before_or_equal:' . Carbon::today($this->timezone)->addYear()->toDateString(),
             ];
         } elseif ($request->schedule_type === 'multiple_dates') {
             $rules['schedule_dates'] = [
-                'required', 'array', 'min:1'
+                'required', 'array', 'min:1', 'max:100'
             ];
             $rules['schedule_dates.*'] = [
                 'required', 'date', 'after_or_equal:' . Carbon::today($this->timezone)->toDateString(), 'distinct'
@@ -220,8 +228,8 @@ class AdminPoojaAvailabilityController extends Controller
             'end_time' => [
                 'required', 'date_format:H:i', 'after:start_time'
             ],
-            'slot_duration_minutes' => ['required', 'integer', 'min:1'],
-            'capacity' => ['required', 'integer', 'min:1'],
+            'slot_duration_minutes' => ['required', 'integer', 'min:5', 'max:1440'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
 
@@ -473,63 +481,12 @@ class AdminPoojaAvailabilityController extends Controller
 
     private function nextRecurringDates(int $dayOfWeek): array
     {
-        $dates = [];
-        $start = Carbon::today($this->timezone);
-        $end = $start->copy()->addDays(89);
-
-        foreach (CarbonPeriod::create($start, $end) as $date) {
-            if ($date->dayOfWeek === $dayOfWeek) {
-                $dates[] = $date->toDateString();
-            }
-        }
-
-        return $dates;
+        return $this->slots->recurringDates($dayOfWeek);
     }
 
-    private function generateSlots(
-        TemplePoojaSchedule $schedule,
-        array $dates
-    ): int {
-        $inserted = 0;
-        $duration = (int) $schedule->slot_duration_minutes;
-
-        foreach ($dates as $date) {
-            $start = Carbon::parse(
-                $date . ' ' . $schedule->start_time,
-                $this->timezone
-            );
-
-            $end = Carbon::parse(
-                $date . ' ' . $schedule->end_time,
-                $this->timezone
-            );
-
-            $rows = [];
-
-            while ($start->copy()->addMinutes($duration)->lessThanOrEqualTo($end)) {
-                $slotEnd = $start->copy()->addMinutes($duration);
-
-                $rows[] = [
-                    'temple_pooja_schedule_id' => $schedule->id,
-                    'slot_date' => $date,
-                    'start_time' => $start->format('H:i:s'),
-                    'end_time' => $slotEnd->format('H:i:s'),
-                    'capacity' => $schedule->capacity,
-                    'booked_count' => 0,
-                    'status' => 'available',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-
-                $start = $slotEnd;
-            }
-
-            foreach (array_chunk($rows, 500) as $chunk) {
-                $inserted += DB::table('booking_slots')->insertOrIgnore($chunk);
-            }
-        }
-
-        return $inserted;
+    private function generateSlots(TemplePoojaSchedule $schedule, array $dates): int
+    {
+        return $this->slots->generate($schedule, $dates);
     }
 
     private function assertNoRecurringOverlap(

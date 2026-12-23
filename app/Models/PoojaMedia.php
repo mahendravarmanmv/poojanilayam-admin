@@ -30,6 +30,16 @@ class PoojaMedia extends Model
         'sort_order'  => 'integer',
     ];
 
+    /** Photos uploaded here are in this panel's folder; the sample photos are on the website. */
+    public function getUrlAttribute(): string
+    {
+        $path = ltrim((string) $this->file_path, '/');
+
+        return str_starts_with($path, 'images/poojas/')
+            ? asset($path)
+            : rtrim((string) config('store.frontend_url'), '/') . '/' . $path;
+    }
+
     public function pooja(): BelongsTo
     {
         return $this->belongsTo(Pooja::class, 'pooja_id');

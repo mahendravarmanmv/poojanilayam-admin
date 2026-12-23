@@ -4,7 +4,7 @@
 @php
     $customer = $booking->customerProfile?->user;
     $poojaName = $booking->pooja?->name ?? $booking->templePooja?->name ?? 'Pooja';
-    $statusLabel = fn ($s) => \Illuminate\Support\Str::headline((string) $s);
+    $statusLabel = fn ($s) => \App\Models\Booking::statusLabel($s);
     $statusClass = match ($booking->status) {
         'confirmed', 'assigned' => 'bg-success',
         'in_progress' => 'bg-info text-dark',
@@ -12,7 +12,7 @@
         'cancelled', 'payment_failed' => 'bg-danger',
         default => 'bg-warning text-dark',
     };
-    $payment = $booking->payments->first();
+    $payment = $booking->payments->firstWhere('payment_status', 'paid') ?? $booking->payments->first();
     $taxLines = is_array($booking->tax_details) ? $booking->tax_details : (json_decode((string) $booking->tax_details, true) ?: []);
     $time = fn ($t) => $t ? \Carbon\Carbon::parse($t)->format('h:i A') : null;
     $sankalpam = $booking->sankalpam;
@@ -110,7 +110,7 @@
                         <div class="col-sm-6 col-md-3"><div class="text-muted">Gotram</div><div class="fw-semibold">{{ $sankalpam->gotram ?: 'N/A' }}</div></div>
                         <div class="col-sm-6 col-md-3"><div class="text-muted">Nakshatram</div><div class="fw-semibold">{{ $sankalpam->nakshatram ?: 'N/A' }}</div></div>
                         <div class="col-sm-6 col-md-3"><div class="text-muted">Language</div><div class="fw-semibold">{{ $sankalpam->language?->name ?? 'N/A' }}</div></div>
-                        <div class="col-sm-6 col-md-3"><div class="text-muted">Purpose</div><div class="fw-semibold">{{ $sankalpam->purpose_type ? $statusLabel($sankalpam->purpose_type) : 'N/A' }}</div></div>
+                        <div class="col-sm-6 col-md-3"><div class="text-muted">Purpose</div><div class="fw-semibold">{{ $sankalpam->purpose_type ? \Illuminate\Support\Str::headline($sankalpam->purpose_type) : 'N/A' }}</div></div>
                         @if($sankalpam->purpose_details)
                             <div class="col-12"><div class="text-muted">Purpose details</div><div>{{ $sankalpam->purpose_details }}</div></div>
                         @endif
@@ -123,7 +123,7 @@
                         @forelse($sankalpam->members as $member)
                             <li class="list-group-item d-flex justify-content-between px-0">
                                 <span>{{ $member->name }}</span>
-                                <span class="text-muted">{{ $member->relationship ? $statusLabel($member->relationship) : 'Member' }}</span>
+                                <span class="text-muted">{{ $member->relationship ? \Illuminate\Support\Str::headline($member->relationship) : 'Member' }}</span>
                             </li>
                         @empty
                             <li class="list-group-item px-0 text-muted">No family members added.</li>
@@ -176,7 +176,7 @@
                     <div class="d-flex justify-content-between mb-1"><span>{{ $extra->name }} × {{ $extra->quantity }}</span><span>₹{{ number_format((float) $extra->total_price, 2) }}</span></div>
                 @endforeach
                 @forelse($taxLines as $tax)
-                    <div class="d-flex justify-content-between mb-1 text-muted"><span>{{ $tax['name'] ?? 'Tax' }}@if(isset($tax['rate'])) ({{ rtrim(rtrim(number_format((float) $tax['rate'], 2), '0'), '.') }}%)@endif</span><span>₹{{ number_format((float) ($tax['amount'] ?? 0), 2) }}</span></div>
+                    <div class="d-flex justify-content-between mb-1 text-muted"><span>{{ $tax['name'] ?? 'Tax' }}@php $rate = $tax['percentage'] ?? $tax['rate'] ?? null; @endphp @if($rate !== null)({{ rtrim(rtrim(number_format((float) $rate, 2), '0'), '.') }}%)@endif</span><span>₹{{ number_format((float) ($tax['amount'] ?? 0), 2) }}</span></div>
                 @empty
                     @if((float) $booking->tax_amount > 0)
                         <div class="d-flex justify-content-between mb-1 text-muted"><span>Taxes</span><span>₹{{ number_format((float) $booking->tax_amount, 2) }}</span></div>
@@ -188,7 +188,7 @@
                 <div class="mt-3 p-2 bg-light rounded">
                     @if($payment)
                         <div class="d-flex justify-content-between"><span class="text-muted">Gateway</span><span class="fw-semibold">{{ ucfirst($payment->gateway) }}</span></div>
-                        <div class="d-flex justify-content-between"><span class="text-muted">Status</span><span class="fw-semibold">{{ $statusLabel($payment->payment_status) }}</span></div>
+                        <div class="d-flex justify-content-between"><span class="text-muted">Status</span><span class="fw-semibold">{{ \Illuminate\Support\Str::headline($payment->payment_status) }}</span></div>
                         <div class="d-flex justify-content-between gap-2"><span class="text-muted">Order</span><span class="text-break text-end">{{ $payment->gateway_order_id }}</span></div>
                         @if($payment->gateway_payment_id)
                             <div class="d-flex justify-content-between gap-2"><span class="text-muted">Payment ID</span><span class="text-break text-end">{{ $payment->gateway_payment_id }}</span></div>
@@ -214,14 +214,18 @@
                         @if($currentAssignment->assigned_at) on {{ $currentAssignment->assigned_at->timezone('Asia/Kolkata')->format('d M Y') }}@endif
                     </div>
                 @endif
+                @if(! $canAssign)
+                    <p class="small text-muted mb-0">A priest can be assigned once the booking is confirmed.</p>
+                    @error('pujari_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                @else
                 <form action="{{ route('admin.bookings.assign', $booking) }}" method="POST">
                     @csrf
                     <div class="mb-3">
-                        <label for="pujari_id" class="form-label small fw-semibold">Verified pujari</label>
+                        <label for="pujari_id" class="form-label small fw-semibold">Approved priest</label>
                         <select name="pujari_id" id="pujari_id" class="form-select" required>
                             <option value="">Choose a pujari</option>
                             @foreach($availablePujaris as $pujari)
-                                <option value="{{ $pujari->id }}" @selected($currentAssignment?->pujari_profile_id == $pujari->id)>
+                                <option value="{{ $pujari->id }}" @selected(old('pujari_id', $currentAssignment?->pujari_profile_id) == $pujari->id)>
                                     {{ $pujari->display_name ?? $pujari->user->name ?? 'Pujari #' . $pujari->id }} ({{ $pujari->experience_years ?? 0 }} yrs)
                                 </option>
                             @endforeach
@@ -230,10 +234,12 @@
                     </div>
                     <div class="mb-3">
                         <label for="assign_notes" class="form-label small fw-semibold">Notes for the pujari</label>
-                        <textarea name="notes" id="assign_notes" rows="3" class="form-control" placeholder="Special requirements, directions...">{{ old('notes') }}</textarea>
+                        <textarea name="notes" id="assign_notes" rows="3" class="form-control" maxlength="1000" placeholder="Special requirements, directions...">{{ old('notes', $currentAssignment?->response_remarks) }}</textarea>
+                        <div class="form-text">For your team only. The devotee does not see these notes.</div>
                     </div>
                     <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle me-1"></i> Save Assignment</button>
                 </form>
+                @endif
             </div>
         </div>
 
@@ -247,14 +253,17 @@
                     <div class="mb-3">
                         <label for="status" class="form-label small fw-semibold">New status</label>
                         <select name="status" id="status" class="form-select" required>
+                            <option value="">Now: {{ $statusLabel($booking->status) }}. Change to…</option>
                             @foreach($statuses as $st)
-                                <option value="{{ $st }}" @selected($booking->status === $st)>{{ $statusLabel($st) }}</option>
+                                <option value="{{ $st }}" @selected(old('status') === $st)>{{ $statusLabel($st) }}</option>
                             @endforeach
                         </select>
+                        @error('status')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                     <div class="mb-3">
                         <label for="reason" class="form-label small fw-semibold">Reason</label>
-                        <input type="text" name="reason" id="reason" class="form-control" placeholder="E.g. Customer asked to cancel by phone" required>
+                        <input type="text" name="reason" id="reason" class="form-control" maxlength="500" value="{{ old('reason') }}" placeholder="E.g. Customer asked to cancel by phone" required>
+                        <div class="form-text">The devotee sees this in My Bookings.</div>
                         @error('reason')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                     <button type="submit" class="btn btn-warning w-100 text-dark fw-medium">Update Status</button>

@@ -42,22 +42,22 @@ class AdminPoojaCategoryController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255', 'unique:pooja_categories,name'],
+            'name' => ['required', 'string', 'max:150', Rule::unique('pooja_categories', 'name')->whereNull('deleted_at')],
             'description' => ['nullable', 'string'],
         ]);
 
-        $slug = Str::slug($validated['name']);
+        $slug = Str::slug($validated['name']) ?: 'category';
         $originalSlug = $slug;
         $count = 1;
 
-        while (PoojaCategory::where('slug', $slug)->exists()) {
+        while (PoojaCategory::withTrashed()->where('slug', $slug)->exists()) {
             $slug = $originalSlug . '-' . $count++;
         }
 
         $codeBase = 'CAT-' . strtoupper(str_replace('-', '_', $slug));
         $categoryCode = substr($codeBase, 0, 30);
 
-        while (PoojaCategory::where('category_code', $categoryCode)->exists()) {
+        while (PoojaCategory::withTrashed()->where('category_code', $categoryCode)->exists()) {
             $categoryCode = substr($codeBase, 0, 23) . '_' . rand(100, 999);
         }
 
@@ -92,27 +92,15 @@ class AdminPoojaCategoryController extends Controller
             'name' => [
                 'required',
                 'string',
-                'max:255',
-                Rule::unique('pooja_categories', 'name')->ignore($pooja_category->id),
+                'max:150',
+                Rule::unique('pooja_categories', 'name')->whereNull('deleted_at')->ignore($pooja_category->id),
             ],
             'description' => ['nullable', 'string'],
         ]);
 
-        $slug = Str::slug($validated['name']);
-        $originalSlug = $slug;
-        $count = 1;
-
-        while (
-            PoojaCategory::where('slug', $slug)
-                ->where('id', '!=', $pooja_category->id)
-                ->exists()
-        ) {
-            $slug = $originalSlug . '-' . $count++;
-        }
-
+        // The page address (slug) stays the same on edit, so category links keep working.
         $pooja_category->update([
             'name' => $validated['name'],
-            'slug' => $slug,
             'description' => $validated['description'] ?? null,
         ]);
 

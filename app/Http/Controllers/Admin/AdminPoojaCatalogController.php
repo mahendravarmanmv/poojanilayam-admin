@@ -15,10 +15,18 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 
 class AdminPoojaCatalogController extends Controller
 {
     protected string $uploadPath;
+
+    /** Image files written during this save, removed again if the save fails. */
+    private array $savedFiles = [];
+
+    /** Image files of removed gallery photos, deleted only after a successful save. */
+    private array $filesToDelete = [];
 
     public function __construct()
     {
@@ -37,6 +45,14 @@ class AdminPoojaCatalogController extends Controller
             $query->where('name', 'like', "%{$request->search}%");
         }
 
+        if (in_array($request->input('status'), ['active', 'inactive'], true)) {
+            $query->where('status', $request->input('status'));
+        }
+
+        if ($request->input('filter_type') === 'popular') {
+            $query->where('is_featured', true);
+        }
+
         $poojas = $query->latest()->paginate(15)->withQueryString();
         $categories = PoojaCategory::all();
 
@@ -52,39 +68,11 @@ class AdminPoojaCatalogController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'name'              => ['required', 'string', 'max:200'],
-            'pooja_category_id' => ['required', 'exists:pooja_categories,id'],
-            'short_description' => ['nullable', 'string', 'max:500'],
-            'description'       => ['nullable', 'string'],
-            'duration_minutes'  => ['nullable', 'integer', 'min:1'],
-            'status'            => ['required', 'in:active,inactive'],
-            'is_popular'        => ['nullable', 'boolean'],
-            'significance'      => ['nullable', 'string'],
-            'procedure'         => ['nullable', 'string'],
-            'instructions'      => ['nullable', 'string'],
-            'samagri_list'      => ['nullable', 'array'],
-            'samagri_list.*'    => ['nullable', 'string', 'max:255'],
-            'primary_image'     => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
-            'gallery_images.*'  => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
-            'pricings'          => ['required', 'array', 'min:1'],
-            'pricings.*.title'  => ['required', 'string', 'max:255'],
-            'pricings.*.price'  => ['required', 'numeric', 'min:0'],
-            'pricings.*.special_price' => ['nullable', 'numeric', 'min:0'],
-            'pricings.*.description'   => ['nullable', 'string', 'max:500'],
-            'pricings.*.includes_samagri' => ['nullable', 'boolean'],
-			'god_ids'   => ['nullable', 'array'],
-			'god_ids.*' => ['integer', 'exists:gods,id'],
-        ]);
+        $this->validatePooja($request);
 
-        DB::transaction(function () use ($request) {
+        $this->saveWithFiles(function () use ($request) {
             // Suffix only when this exact slug is taken, so "ganapati-pooja" is not blocked by "ganapati-pooja-special".
-            $baseSlug = Str::slug($request->input('name')) ?: 'pooja';
-            $slug = $baseSlug;
-            $suffix = 1;
-            while (Pooja::withTrashed()->where('slug', $slug)->exists()) {
-                $slug = $baseSlug . '-' . $suffix++;
-            }
+            $slug = $this->uniqueSlug(Pooja::class, $request->input('name'), 'pooja', 200);
 
             // Generate unique pooja_code
             $slugClean = strtoupper(substr(str_replace('-', '', $slug), 0, 12));
@@ -104,7 +92,7 @@ class AdminPoojaCatalogController extends Controller
                 'slug'              => $slug,
                 'short_description' => $request->input('short_description'),
                 'description'       => $request->input('description') ?? $request->input('short_description'),
-                'duration_minutes'  => $request->input('duration_minutes', 60),
+                'duration_minutes'  => $request->input('duration_minutes') ?: 60,
                 'status'            => $request->input('status', 'active'),
                 'is_featured'       => $request->boolean('is_popular'),
                 'is_active'         => $isActive,
@@ -143,30 +131,8 @@ class AdminPoojaCatalogController extends Controller
 
                 $currencyId = $currency ? $currency->id : 1;
 
-                foreach ($request->input('pricings') as $index => $pricingData) {
-                    $rawPrice = $pricingData['price'] ?? 0;
-                    $specialPrice = $pricingData['special_price'] ?? null;
-                    
-                    $discountAmount = 0.00;
-                    if ($specialPrice && $specialPrice < $rawPrice) {
-                        $discountAmount = $rawPrice - $specialPrice;
-                    }
-
-                    $pricingType = !empty($pricingData['title']) 
-                        ? Str::slug($pricingData['title']) 
-                        : ($index === 0 ? 'base' : 'tier_' . ($index + 1));
-
-                    PoojaPricing::create([
-                        'pooja_id'        => $pooja->id,
-                        'currency_id'     => $currencyId,
-                        'pricing_type'    => substr($pricingType, 0, 40),
-                        'amount'          => $rawPrice,
-                        'discount_amount' => $discountAmount,
-						'description'      => $pricingData['description'] ?? null,
-						'includes_samagri' => !empty($pricingData['includes_samagri']),
-                        'is_default'      => $index === 0,
-                        'is_active'       => 1,
-                    ]);
+                foreach (array_values($request->input('pricings')) as $index => $pricingData) {
+                    PoojaPricing::create($this->tierAttributes($pooja, $currencyId, $index, $pricingData));
                 }
             }
 
@@ -175,8 +141,7 @@ class AdminPoojaCatalogController extends Controller
 
             if ($request->hasFile('primary_image')) {
                 $primaryFile = $request->file('primary_image');
-                $filename = 'pooja_' . $pooja->id . '_primary_' . time() . '.' . $primaryFile->getClientOriginalExtension();
-                $primaryFile->move($this->uploadPath, $filename);
+                $filename = $this->storeImage($primaryFile, 'pooja_' . $pooja->id . '_primary_' . time());
 
                 PoojaMedia::create([
                     'pooja_id'    => $pooja->id,
@@ -190,8 +155,7 @@ class AdminPoojaCatalogController extends Controller
 
             if ($request->hasFile('gallery_images')) {
                 foreach ($request->file('gallery_images') as $i => $galleryFile) {
-                    $filename = 'pooja_' . $pooja->id . '_gal_' . time() . '_' . $i . '.' . $galleryFile->getClientOriginalExtension();
-                    $galleryFile->move($this->uploadPath, $filename);
+                    $filename = $this->storeImage($galleryFile, 'pooja_' . $pooja->id . '_gal_' . time() . '_' . $i);
 
                     PoojaMedia::create([
                         'pooja_id'    => $pooja->id,
@@ -211,7 +175,8 @@ class AdminPoojaCatalogController extends Controller
 
     public function edit(Pooja $pooja)
     {
-        $pooja->load(['details', 'pricings', 'media', 'gods', 'requirements']);
+        // The default package comes first: saving makes the first package the default.
+        $pooja->load(['details', 'media', 'gods', 'requirements', 'pricings' => fn ($query) => $query->orderByDesc('is_default')->orderBy('id')]);
         $categories = PoojaCategory::all();
         $gods = God::all();
 
@@ -220,58 +185,20 @@ class AdminPoojaCatalogController extends Controller
 
     public function update(Request $request, Pooja $pooja)
     {
-        $request->validate([
-            'name'              => ['required', 'string', 'max:200'],
-            'pooja_category_id' => ['required', 'exists:pooja_categories,id'],
-            'short_description' => ['nullable', 'string', 'max:500'],
-            'description'       => ['nullable', 'string'],
-            'duration_minutes'  => ['nullable', 'integer', 'min:1'],
-            'status'            => ['required', 'in:active,inactive'],
-            'is_popular'        => ['nullable', 'boolean'],
-            'significance'      => ['nullable', 'string'],
-            'procedure'         => ['nullable', 'string'],
-            'instructions'      => ['nullable', 'string'],
-            'samagri_list'      => ['nullable', 'array'],
-            'samagri_list.*'    => ['nullable', 'string', 'max:255'],
-            'god_ids'           => ['nullable', 'array'],
-            'god_ids.*'         => ['exists:gods,id'],
-            'delete_media_ids'  => ['nullable', 'array'],
-            'delete_media_ids.*'=> ['integer'],
-            'primary_image'     => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
-            'gallery_images.*'  => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
-            'pricings'          => ['required', 'array', 'min:1'],
-            'pricings.*.title'  => ['required', 'string', 'max:255'],
-            'pricings.*.price'  => ['required', 'numeric', 'min:0'],
-            'pricings.*.special_price' => ['nullable', 'numeric', 'min:0'],
-			'pricings.*.description' => ['nullable', 'string', 'max:500'],
-			'pricings.*.includes_samagri' => ['nullable', 'boolean'],
-        ]);
+        $this->validatePooja($request);
 
-        DB::transaction(function () use ($request, $pooja) {
+        $this->saveWithFiles(function () use ($request, $pooja) {
             $isActive = $request->input('status') === 'active';
 			
-			$slug = Str::slug($request->input('name'));
-			$originalSlug = $slug;
-			$count = 1;
-
-			while (
-			Pooja::withTrashed()
-			->where('slug', $slug)
-			->where('id', '!=', $pooja->id)
-			->exists()
-			) {
-			$slug = $originalSlug . '-' . $count;
-			$count++;
-			}
+            // The page address (slug) never changes on edit, so shared and Google links keep working.
 
             // 1. Update Core Pooja
 			$pooja->update([
 				'pooja_category_id' => $request->input('pooja_category_id'),
 				'name'              => $request->input('name'),
-				'slug'              => $slug,
                 'short_description' => $request->input('short_description'),
                 'description'       => $request->input('description') ?? $request->input('short_description'),
-                'duration_minutes'  => $request->input('duration_minutes', 60),
+                'duration_minutes'  => $request->input('duration_minutes') ?: 60,
                 'status'            => $request->input('status', 'active'),
                 'is_featured'       => $request->boolean('is_popular'),
                 'is_active'         => $isActive,
@@ -293,39 +220,20 @@ class AdminPoojaCatalogController extends Controller
                         ?? 1;
                 }
 
-                // Update tiers in place (matched by package name) so their IDs stay stable for
-                // devotees who are part-way through booking; add new ones and remove the rest.
-                $existing = $pooja->pricings()->orderBy('id')->get()->groupBy('pricing_type');
+                // Update tiers in place (matched by their ID, else by package name) so their IDs stay
+                // stable for devotees who are part-way through booking; add new ones and remove the rest.
+                $existing = $pooja->pricings()->orderBy('id')->get()->keyBy('id');
+                $tiers = array_values($request->input('pricings'));
+                $sentIds = array_map('intval', array_filter(array_column($tiers, 'id')));
                 $keptIds = [];
 
-                foreach (array_values($request->input('pricings')) as $index => $pricingData) {
-                    $rawPrice = $pricingData['price'] ?? 0;
-                    $specialPrice = $pricingData['special_price'] ?? null;
-                    $discountAmount = 0.00;
+                foreach ($tiers as $index => $pricingData) {
+                    $attributes = $this->tierAttributes($pooja, $currencyId, $index, $pricingData);
 
-                    if ($specialPrice && $specialPrice < $rawPrice) {
-                        $discountAmount = $rawPrice - $specialPrice;
-                    }
+                    $tier = $existing->get((int) ($pricingData['id'] ?? 0))
+                        ?? $existing->first(fn ($t) => $t->pricing_type === $attributes['pricing_type'] && ! in_array($t->id, $sentIds, true));
 
-                    $pricingType = substr(!empty($pricingData['title'])
-                        ? Str::slug($pricingData['title'])
-                        : ($index === 0 ? 'base' : 'tier_' . ($index + 1)), 0, 40);
-
-                    $attributes = [
-                        'pooja_id'         => $pooja->id,
-                        'currency_id'      => $currencyId,
-                        'pricing_type'     => $pricingType,
-                        'amount'           => $rawPrice,
-                        'discount_amount'  => $discountAmount,
-                        'description'      => $pricingData['description'] ?? null,
-                        'includes_samagri' => !empty($pricingData['includes_samagri']),
-                        'is_default'       => $index === 0,
-                        'is_active'        => 1,
-                    ];
-
-                    $tier = optional($existing->get($pricingType))->first(fn ($t) => !in_array($t->id, $keptIds, true));
-
-                    if ($tier) {
+                    if ($tier && ! in_array($tier->id, $keptIds, true)) {
                         $tier->update($attributes);
                     } else {
                         $tier = PoojaPricing::create($attributes);
@@ -344,10 +252,7 @@ class AdminPoojaCatalogController extends Controller
                     ->get();
 
                 foreach ($mediaToDelete as $media) {
-                    $fullPath = public_path($media->file_path);
-                    if (File::exists($fullPath)) {
-                        File::delete($fullPath);
-                    }
+                    $this->filesToDelete[] = public_path($media->file_path);
                     $media->delete();
                 }
             }
@@ -360,8 +265,7 @@ class AdminPoojaCatalogController extends Controller
                 PoojaMedia::where('pooja_id', $pooja->id)->update(['is_featured' => 0]);
 
                 $primaryFile = $request->file('primary_image');
-                $filename = 'pooja_' . $pooja->id . '_primary_' . time() . '.' . $primaryFile->getClientOriginalExtension();
-                $primaryFile->move($this->uploadPath, $filename);
+                $filename = $this->storeImage($primaryFile, 'pooja_' . $pooja->id . '_primary_' . time());
 
                 PoojaMedia::create([
                     'pooja_id'    => $pooja->id,
@@ -377,8 +281,7 @@ class AdminPoojaCatalogController extends Controller
             if ($request->hasFile('gallery_images')) {
                 $maxSort = PoojaMedia::where('pooja_id', $pooja->id)->max('sort_order') ?? 0;
                 foreach ($request->file('gallery_images') as $i => $galleryFile) {
-                    $filename = 'pooja_' . $pooja->id . '_gal_' . time() . '_' . $i . '.' . $galleryFile->getClientOriginalExtension();
-                    $galleryFile->move($this->uploadPath, $filename);
+                    $filename = $this->storeImage($galleryFile, 'pooja_' . $pooja->id . '_gal_' . time() . '_' . $i);
 
                     PoojaMedia::create([
                         'pooja_id'    => $pooja->id,
@@ -398,15 +301,15 @@ class AdminPoojaCatalogController extends Controller
     public function quickStoreCategory(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255|unique:pooja_categories,name',
+            'name' => ['required', 'string', 'max:150', Rule::unique('pooja_categories', 'name')->whereNull('deleted_at')],
         ]);
 
-        $slug = Str::slug($request->name);
+        $slug = $this->uniqueSlug(PoojaCategory::class, $request->name, 'category', 160);
         $codeBase = 'CAT-' . strtoupper(str_replace('-', '_', $slug));
         $categoryCode = substr($codeBase, 0, 30);
 
-        if (PoojaCategory::where('category_code', $categoryCode)->exists()) {
-            $categoryCode = substr($categoryCode, 0, 24) . '_' . rand(100, 999);
+        while (PoojaCategory::withTrashed()->where('category_code', $categoryCode)->exists()) {
+            $categoryCode = substr($codeBase, 0, 24) . '_' . rand(1000, 9999);
         }
 
         $category = PoojaCategory::create([
@@ -424,26 +327,17 @@ class AdminPoojaCatalogController extends Controller
 	public function quickStoreGod(Request $request)
 	{
     $request->validate([
-        'name'              => ['required', 'string', 'max:255', 'unique:gods,name'],
-        'short_description' => ['nullable', 'string'],
-        'sort_order'        => ['nullable', 'integer', 'min:0'],
+        'name'              => ['required', 'string', 'max:150', Rule::unique('gods', 'name')->whereNull('deleted_at')],
+        'short_description' => ['nullable', 'string', 'max:500'],
+        'sort_order'        => ['nullable', 'integer', 'min:0', 'max:100000'],
     ]);
 
-    $slug = Str::slug($request->name);
-
-    // Generate unique slug
-    $originalSlug = $slug;
-    $count = 1;
-
-    while (God::where('slug', $slug)->exists()) {
-        $slug = $originalSlug . '-' . $count;
-        $count++;
-    }
+    $slug = $this->uniqueSlug(God::class, $request->name, 'deity', 160);
 
     // Generate unique God Code
     $godCode = 'GOD-' . strtoupper(substr(str_replace('-', '', $slug), 0, 10));
 
-    while (God::where('god_code', $godCode)->exists()) {
+    while (God::withTrashed()->where('god_code', $godCode)->exists()) {
         $godCode = 'GOD-' . strtoupper(substr(str_replace('-', '', $slug), 0, 7)) . '-' . rand(100, 999);
     }
 
@@ -466,7 +360,7 @@ class AdminPoojaCatalogController extends Controller
     public function destroy(Pooja $pooja)
     {
         $pooja->delete();
-        return redirect()->route('admin.poojas.index')->with('success', 'Pooja catalog item archived.');
+        return redirect()->route('admin.poojas.index')->with('success', 'Pooja removed from the catalog. Its bookings and reviews are kept.');
     }
 
     public function toggleStatus(Pooja $pooja)
@@ -482,6 +376,110 @@ class AdminPoojaCatalogController extends Controller
             'is_active' => $pooja->is_active,
             'message'   => 'Status updated successfully.',
         ]);
+    }
+
+    /** One set of rules for adding and editing; the limits match the database columns. */
+    private function validatePooja(Request $request): void
+    {
+        $image = ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'];
+
+        $request->validate([
+            'name'              => ['required', 'string', 'max:200'],
+            'pooja_category_id' => ['required', Rule::exists('pooja_categories', 'id')->whereNull('deleted_at')],
+            'short_description' => ['nullable', 'string', 'max:500'],
+            'description'       => ['nullable', 'string', 'max:15000'],
+            'duration_minutes'  => ['nullable', 'integer', 'min:1', 'max:1440'],
+            'status'            => ['required', 'in:active,inactive'],
+            'is_popular'        => ['nullable', 'boolean'],
+            'significance'      => ['nullable', 'string', 'max:15000'],
+            'procedure'         => ['nullable', 'string', 'max:15000'],
+            'instructions'      => ['nullable', 'string', 'max:15000'],
+            'samagri_list'      => ['nullable', 'array'],
+            'samagri_list.*'    => ['nullable', 'string', 'max:200'],
+            'god_ids'           => ['nullable', 'array'],
+            'god_ids.*'         => ['integer', 'exists:gods,id'],
+            'delete_media_ids'  => ['nullable', 'array'],
+            'delete_media_ids.*' => ['integer'],
+            'primary_image'     => $image,
+            'gallery_images'    => ['nullable', 'array', 'max:20'],
+            'gallery_images.*'  => $image,
+            'pricings'          => ['required', 'array', 'min:1'],
+            'pricings.*.id'     => ['nullable', 'integer'],
+            'pricings.*.title'  => ['required', 'string', 'max:40', 'distinct:ignore_case'],
+            'pricings.*.price'  => ['required', 'numeric', 'min:1', 'max:9999999'],
+            'pricings.*.special_price' => ['nullable', 'numeric', 'min:1', 'lt:pricings.*.price'],
+            'pricings.*.description'   => ['nullable', 'string', 'max:500'],
+            'pricings.*.includes_samagri' => ['nullable', 'boolean'],
+        ], [
+            'pricings.*.special_price.lt' => 'The discount price must be lower than the price of the same package.',
+            'pricings.*.title.distinct'   => 'Each package needs its own title.',
+        ], [
+            'pooja_category_id'        => 'category',
+            'pricings.*.title'         => 'package title',
+            'pricings.*.price'         => 'package price',
+            'pricings.*.special_price' => 'discount price',
+            'pricings.*.description'   => 'package description',
+            'samagri_list.*'           => 'samagri item',
+            'gallery_images.*'         => 'gallery image',
+        ]);
+    }
+
+    /** The pooja_pricing columns of one package typed in the form; the first package is the default. */
+    private function tierAttributes(Pooja $pooja, int $currencyId, int $index, array $data): array
+    {
+        $price = (float) $data['price'];
+        $special = (float) ($data['special_price'] ?? 0);
+        $type = substr(Str::slug($data['title']), 0, 40);
+
+        return [
+            'pooja_id'         => $pooja->id,
+            'currency_id'      => $currencyId,
+            'pricing_type'     => $type ?: ($index === 0 ? 'base' : 'package-' . ($index + 1)),
+            'amount'           => $price,
+            'discount_amount'  => $special > 0 && $special < $price ? round($price - $special, 2) : 0,
+            'description'      => $data['description'] ?? null,
+            'includes_samagri' => ! empty($data['includes_samagri']),
+            'is_default'       => $index === 0,
+            'is_active'        => 1,
+        ];
+    }
+
+    /** A page address no other record (also removed ones) uses. */
+    private function uniqueSlug(string $model, string $name, string $fallback, int $max): string
+    {
+        $base = rtrim(substr(Str::slug($name), 0, $max), '-') ?: $fallback;
+        $slug = $base;
+        $suffix = 1;
+
+        while ($model::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = $base . '-' . $suffix++;
+        }
+
+        return $slug;
+    }
+
+    /** Saves in one transaction and keeps the photo files in step with what was really saved. */
+    private function saveWithFiles(callable $save): void
+    {
+        try {
+            DB::transaction($save);
+        } catch (\Throwable $exception) {
+            File::delete($this->savedFiles);
+
+            throw $exception;
+        }
+
+        File::delete($this->filesToDelete);
+    }
+
+    /** The extension comes from the file's real content, never from the name it was uploaded with. */
+    private function storeImage(UploadedFile $file, string $name): string
+    {
+        $filename = $name . '.' . ($file->extension() ?: 'jpg');
+        $file->move($this->uploadPath, $filename);
+        $this->savedFiles[] = $this->uploadPath . DIRECTORY_SEPARATOR . $filename;
+
+        return $filename;
     }
 
     /**

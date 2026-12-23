@@ -41,7 +41,7 @@
                     <div class="card-body">
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Pooja Name <span class="text-danger">*</span></label>
-                            <input type="text" name="name" class="form-control" value="{{ old('name') }}" placeholder="e.g., Sri Satyanarayana Swamy Pooja" required>
+                            <input type="text" name="name" maxlength="200" class="form-control" value="{{ old('name') }}" placeholder="e.g., Sri Satyanarayana Swamy Pooja" required>
                         </div>
 
                         <div class="row g-3 mb-3">
@@ -65,7 +65,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Estimated Duration (Minutes)</label>
-                                <input type="number" name="duration_minutes" class="form-control" value="{{ old('duration_minutes', 90) }}" placeholder="e.g. 90">
+                                <input type="number" name="duration_minutes" class="form-control" min="1" max="1440" value="{{ old('duration_minutes', 90) }}" placeholder="e.g. 90">
                             </div>
                         </div>
 					
@@ -114,7 +114,7 @@
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Short Description</label>
-                            <textarea name="short_description" rows="2" class="form-control" placeholder="Brief summary for listings...">{{ old('short_description') }}</textarea>
+                            <textarea name="short_description" rows="2" maxlength="500" class="form-control" placeholder="Brief summary for listings...">{{ old('short_description') }}</textarea>
                         </div>
 
                         <div class="mb-3">
@@ -189,13 +189,13 @@
                                         </div>
                                         <div class="row g-2 mb-2">
                                             <div class="col-md-6">
-                                                <input type="text" name="pricings[{{ $index }}][title]" class="form-control" value="{{ $pricing['title'] ?? '' }}" placeholder="Package Title (e.g. Standard, Premium)" required>
+                                                <input type="text" name="pricings[{{ $index }}][title]" maxlength="40" class="form-control" value="{{ $pricing['title'] ?? '' }}" placeholder="Package Title (e.g. Standard, Premium)" required>
                                             </div>
                                             <div class="col-md-3">
-                                                <input type="number" step="0.01" name="pricings[{{ $index }}][price]" class="form-control pricing-input-price" value="{{ $pricing['price'] ?? '' }}" placeholder="Price (₹)" required>
+                                                <input type="number" step="0.01" min="1" name="pricings[{{ $index }}][price]" class="form-control pricing-input-price" value="{{ $pricing['price'] ?? '' }}" placeholder="Price (₹)" required>
                                             </div>
                                             <div class="col-md-3">
-                                                <input type="number" step="0.01" name="pricings[{{ $index }}][special_price]" class="form-control" value="{{ $pricing['special_price'] ?? '' }}" placeholder="Discount Price (₹)">
+                                                <input type="number" step="0.01" min="1" name="pricings[{{ $index }}][special_price]" class="form-control" value="{{ $pricing['special_price'] ?? '' }}" placeholder="Discount Price (₹)">
                                             </div>
                                         </div>
                                         <div class="mb-2">
@@ -214,13 +214,13 @@
                                     </div>
                                     <div class="row g-2 mb-2">
                                         <div class="col-md-6">
-                                            <input type="text" name="pricings[0][title]" class="form-control" value="Standard Package" placeholder="Package Title (e.g. Standard)" required>
+                                            <input type="text" name="pricings[0][title]" maxlength="40" class="form-control" value="Standard Package" placeholder="Package Title (e.g. Standard)" required>
                                         </div>
                                         <div class="col-md-3">
-                                            <input type="number" step="0.01" name="pricings[0][price]" class="form-control pricing-input-price" placeholder="Price (₹)" required>
+                                            <input type="number" step="0.01" min="1" name="pricings[0][price]" class="form-control pricing-input-price" placeholder="Price (₹)" required>
                                         </div>
                                         <div class="col-md-3">
-                                            <input type="number" step="0.01" name="pricings[0][special_price]" class="form-control" placeholder="Discount Price (₹)">
+                                            <input type="number" step="0.01" min="1" name="pricings[0][special_price]" class="form-control" placeholder="Discount Price (₹)">
                                         </div>
                                     </div>
                                     <div class="mb-2">
@@ -356,7 +356,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Dynamic Pricing Tiers
     const pricingContainer = document.getElementById('pricing-container');
     const btnAddPricing = document.getElementById('btn-add-pricing');
-    let pricingIndex = {{ old('pricings') && is_array(old('pricings')) ? count(old('pricings')) : 1 }};
+    let pricingIndex = {{ is_array(old('pricings')) && old('pricings') ? max(array_keys(old('pricings'))) + 1 : 1 }};
 
     if (btnAddPricing && pricingContainer) {
         btnAddPricing.addEventListener('click', function () {
@@ -369,13 +369,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
                 <div class="row g-2 mb-2">
                     <div class="col-md-6">
-                        <input type="text" name="pricings[${pricingIndex}][title]" class="form-control" placeholder="Package Title (e.g. Premium)" required>
+                        <input type="text" name="pricings[${pricingIndex}][title]" maxlength="40" class="form-control" placeholder="Package Title (e.g. Premium)" required>
                     </div>
                     <div class="col-md-3">
-                        <input type="number" step="0.01" name="pricings[${pricingIndex}][price]" class="form-control pricing-input-price" placeholder="Price (₹)" required>
+                        <input type="number" step="0.01" min="1" name="pricings[${pricingIndex}][price]" class="form-control pricing-input-price" placeholder="Price (₹)" required>
                     </div>
                     <div class="col-md-3">
-                        <input type="number" step="0.01" name="pricings[${pricingIndex}][special_price]" class="form-control" placeholder="Discount Price (₹)">
+                        <input type="number" step="0.01" min="1" name="pricings[${pricingIndex}][special_price]" class="form-control" placeholder="Discount Price (₹)">
                     </div>
                 </div>
                 <div class="mb-2">

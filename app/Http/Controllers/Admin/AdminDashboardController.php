@@ -9,16 +9,24 @@ use App\Models\PujariProfile;
 use App\Models\AstrologyBooking;
 use App\Models\Donation;
 use App\Models\SupportTicket;
+use App\Services\PoojaSlotGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AdminDashboardController extends Controller
 {
-    public function index()
+    public function index(PoojaSlotGenerator $slots)
     {
+        // Weekly poojas always have dates to book for the next 90 days.
+        try {
+            $slots->topUp();
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+
         $stats = [
             'total_bookings'      => Booking::count(),
-            'pending_bookings'    => Booking::where('status', 'pending')->count(),
+            'pending_bookings'    => Booking::where('status', 'confirmed')->count(),
             'total_orders'        => Order::count(),
             'processing_orders'   => Order::where('status', 'processing')->count(),
             'total_donations'     => Donation::where('status', 'successful')->sum('amount'),
@@ -28,8 +36,8 @@ class AdminDashboardController extends Controller
         ];
 
         $recentBookings = Booking::with([
-            'customerProfile',
-            'templePooja',
+            'customerProfile.user',
+            'pooja',
         ])->latest()->limit(5)->get();
         $recentOrders = Order::with('customerProfile')->latest()->limit(5)->get();
         $pendingTickets = SupportTicket::with('user')->where('status', 'open')->latest()->limit(5)->get();

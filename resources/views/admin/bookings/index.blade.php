@@ -11,13 +11,13 @@
     <div class="card-body">
         <form method="GET" action="{{ route('admin.bookings.index') }}" class="row g-2">
             <div class="col-12 col-md-4">
-                <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Search by booking #, customer, phone...">
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Booking #, pooja, name, phone or email">
             </div>
             <div class="col-6 col-md-3">
                 <select name="status" class="form-select">
                     <option value="">All Statuses</option>
                     @foreach($statuses as $st)
-                        <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ \Illuminate\Support\Str::headline($st) }}</option>
+                        <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ \App\Models\Booking::statusLabel($st) }}</option>
                     @endforeach
                 </select>
             </div>
@@ -47,6 +47,7 @@
                     <th>Type</th>
                     <th>Assigned Pujari</th>
                     <th>Status</th>
+                    <th>Amount</th>
                     <th>Scheduled For</th>
                     <th class="text-end">Actions</th>
                 </tr>
@@ -67,7 +68,7 @@
                     <td><span class="badge bg-secondary">{{ ($booking->service_mode ?? "offline") === "online" ? "Online" : "In person" }}</span></td>
 					<td>
 					@php
-					$assignment = $booking->assignments->first();
+					$assignment = $booking->assignments->sortByDesc('id')->first();
 					@endphp
 
 					@if($assignment?->pujariProfile)
@@ -82,8 +83,19 @@
 					</span>
 					@endif
 					</td>
-                    <td><span class="badge bg-light text-dark border">{{ \Illuminate\Support\Str::headline($booking->status) }}</span></td>
-                    <td>{{ $booking->booking_date ? \Carbon\Carbon::parse($booking->booking_date)->format('d M Y') : 'TBD' }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ \App\Models\Booking::statusLabel($booking->status) }}</span></td>
+                    <td class="text-nowrap">
+                        <div class="fw-semibold">₹{{ number_format((float) $booking->total_amount, 2) }}</div>
+                        @if($booking->payments->contains('payment_status', 'paid'))
+                            <div class="small text-success">Paid</div>
+                        @else
+                            <div class="small text-muted">Not paid</div>
+                        @endif
+                    </td>
+                    <td class="text-nowrap">
+                        {{ $booking->booking_date ? $booking->booking_date->format('d M Y') : 'TBD' }}
+                        @if($booking->start_time)<div class="small text-muted">{{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }}</div>@endif
+                    </td>
                     <td class="text-end">
                         <a href="{{ route('admin.bookings.show', $booking) }}" class="btn btn-sm btn-outline-primary">
                             Manage <i class="bi bi-arrow-right"></i>
@@ -91,7 +103,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="8" class="text-center py-4 text-muted">No bookings found matching criteria.</td></tr>
+                <tr><td colspan="9" class="text-center py-4 text-muted">No bookings found matching criteria.</td></tr>
                 @endforelse
             </tbody>
         </table>

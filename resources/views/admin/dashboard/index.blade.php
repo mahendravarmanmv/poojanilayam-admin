@@ -112,10 +112,10 @@
                     <tbody>
                         @forelse($recentBookings as $b)
                         <tr>
-                            <td class="ps-4 fw-semibold small text-nowrap">{{ $b->booking_number ?? '#BK-'.$b->id }}</td>
-                            <td class="d-none d-sm-table-cell text-nowrap">{{ $b->user->name ?? 'Guest' }}</td>
-                            <td>{{ $b->pooja->name ?? 'Custom Service' }}</td>
-                            <td><span class="badge rounded-pill bg-{{ $statusTone($b->status) }}-subtle text-{{ $statusTone($b->status) }}-emphasis">{{ ucfirst($b->status) }}</span></td>
+                            <td class="ps-4 fw-semibold small text-nowrap">{{ $b->booking_id ?: '#BK-'.$b->id }}</td>
+                            <td class="d-none d-sm-table-cell text-nowrap">{{ $b->devotee_name ?: ($b->customerProfile?->user?->name ?? 'Guest') }}</td>
+                            <td>{{ $b->pooja?->name ?? 'Pooja' }}</td>
+                            <td><span class="badge rounded-pill bg-{{ $statusTone($b->status) }}-subtle text-{{ $statusTone($b->status) }}-emphasis">{{ \App\Models\Booking::statusLabel($b->status) }}</span></td>
                             <td class="pe-4 text-end"><a href="{{ route('admin.bookings.show', $b) }}" class="btn btn-sm btn-light border" aria-label="View booking"><i class="bi bi-eye"></i></a></td>
                         </tr>
                         @empty

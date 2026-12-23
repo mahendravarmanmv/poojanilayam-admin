@@ -90,6 +90,9 @@ class PoojaBookingAdminTest extends TestCase
             ->assertSee('Annadanam')
             ->assertSee('₹4,839.00')
             ->assertSee('POOJA_TEST_1');
+
+        // The dashboard shows the same booking with its devotee and pooja.
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Sync Test Homam')->assertSee('Ravi Devotee');
     }
 
     public function test_bookings_can_be_searched_by_devotee_mobile(): void
@@ -109,7 +112,7 @@ class PoojaBookingAdminTest extends TestCase
         ]);
         $pujariId = DB::table('pujari_profiles')->insertGetId([
             'user_id' => $pujariUser->id, 'pujari_number' => 'PJR-' . Str::upper(Str::random(6)), 'display_name' => 'Pandit Test',
-            'verification_status' => 'verified', 'created_at' => now(), 'updated_at' => now(),
+            'verification_status' => 'approved', 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
         $this->actingAs($this->admin)
@@ -127,6 +130,104 @@ class PoojaBookingAdminTest extends TestCase
         $this->assertSame('cancelled', $booking->status);
         $this->assertNotNull($booking->cancelled_at);
         $this->assertSame(2, DB::table('booking_status_histories')->where('booking_id', $this->bookingId)->count());
+    }
+
+    private function slot(int $capacity, int $booked): int
+    {
+        $scheduleId = DB::table('temple_pooja_schedules')->insertGetId([
+            'pooja_id' => $this->poojaId, 'schedule_type' => 'specific', 'schedule_date' => now()->addDays(3)->toDateString(),
+            'start_time' => '09:00:00', 'end_time' => '10:30:00', 'slot_duration_minutes' => 90, 'capacity' => $capacity,
+            'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $slotId = DB::table('booking_slots')->insertGetId([
+            'temple_pooja_schedule_id' => $scheduleId, 'slot_date' => now()->addDays(3)->toDateString(), 'start_time' => '09:00:00',
+            'end_time' => '10:30:00', 'capacity' => $capacity, 'booked_count' => $booked, 'status' => 'available', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('bookings')->where('id', $this->bookingId)->update(['booking_slot_id' => $slotId]);
+
+        return $slotId;
+    }
+
+    private function changeStatus(string $status)
+    {
+        return $this->actingAs($this->admin)->post(route('admin.bookings.status', $this->bookingId), ['status' => $status, 'reason' => 'Asked by phone']);
+    }
+
+    public function test_status_changes_keep_the_slot_places_right(): void
+    {
+        $slotId = $this->slot(1, 1);
+        $booked = fn () => (int) DB::table('booking_slots')->where('id', $slotId)->value('booked_count');
+
+        $this->changeStatus('in_progress')->assertSessionHasNoErrors();
+        $this->assertSame(1, $booked());
+
+        $this->changeStatus('cancelled')->assertSessionHasNoErrors();
+        $this->assertSame(0, $booked());
+
+        $this->changeStatus('confirmed')->assertSessionHasNoErrors();
+        $this->assertSame(1, $booked());
+        $this->assertNull(DB::table('bookings')->where('id', $this->bookingId)->value('cancelled_at'));
+
+        // Someone else took the place meanwhile: confirming still works, with a clear note.
+        $this->changeStatus('cancelled');
+        DB::table('booking_slots')->where('id', $slotId)->update(['booked_count' => 1]);
+        $this->changeStatus('confirmed')->assertSessionHas('success', fn ($message) => str_contains($message, 'already full'));
+        $this->assertSame(2, $booked());
+    }
+
+    public function test_confirming_an_unpaid_booking_takes_a_place_and_ends_the_hold(): void
+    {
+        $slotId = $this->slot(2, 0);
+        DB::table('bookings')->where('id', $this->bookingId)->update(['status' => 'pending_payment']);
+        $lockId = DB::table('booking_slot_locks')->insertGetId([
+            'booking_slot_id' => $slotId, 'booking_id' => $this->bookingId, 'lock_token' => (string) Str::uuid(),
+            'locked_at' => now(), 'expires_at' => now()->addMinutes(20), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->changeStatus('completed')->assertSessionHasErrors('status');
+        $this->changeStatus('confirmed')->assertSessionHasNoErrors();
+
+        $this->assertSame(1, (int) DB::table('booking_slots')->where('id', $slotId)->value('booked_count'));
+        $this->assertNotNull(DB::table('booking_slot_locks')->where('id', $lockId)->value('released_at'));
+    }
+
+    public function test_only_approved_priests_are_offered_and_only_for_confirmed_bookings(): void
+    {
+        $make = function (string $name, string $status): int {
+            $user = User::query()->forceCreate([
+                'name' => $name, 'email' => Str::lower(Str::random(10)) . '@example.test', 'password' => bcrypt(Str::random(20)), 'status' => 'active',
+            ]);
+
+            return DB::table('pujari_profiles')->insertGetId([
+                'user_id' => $user->id, 'pujari_number' => 'PJR-' . Str::upper(Str::random(6)), 'display_name' => $name,
+                'verification_status' => $status, 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        };
+        $approved = $make('Approved Pandit', 'approved');
+        $pending = $make('Waiting Pandit', 'pending');
+
+        $this->actingAs($this->admin)->get(route('admin.bookings.show', $this->bookingId))
+            ->assertOk()->assertSee('Approved Pandit')->assertDontSee('Waiting Pandit');
+
+        $this->post(route('admin.bookings.assign', $this->bookingId), ['pujari_id' => $pending])->assertSessionHasErrors('pujari_id');
+
+        DB::table('bookings')->where('id', $this->bookingId)->update(['status' => 'pending_payment']);
+        $this->post(route('admin.bookings.assign', $this->bookingId), ['pujari_id' => $approved])->assertSessionHasErrors('pujari_id');
+
+        // The private note never reaches the history the devotee reads.
+        DB::table('bookings')->where('id', $this->bookingId)->update(['status' => 'confirmed']);
+        $this->post(route('admin.bookings.assign', $this->bookingId), ['pujari_id' => $approved, 'notes' => 'Private note'])->assertSessionHasNoErrors();
+        $this->assertSame('Priest assigned: Approved Pandit.', DB::table('booking_status_histories')->where('booking_id', $this->bookingId)->latest('id')->value('remarks'));
+    }
+
+    public function test_bookings_list_shows_amount_and_finds_by_pooja_even_after_it_is_removed(): void
+    {
+        Pooja::query()->findOrFail($this->poojaId)->delete();
+
+        $this->actingAs($this->admin)->get(route('admin.bookings.index', ['search' => '9876501234']))
+            ->assertOk()->assertSee('Sync Test Homam')->assertSee('₹4,839.00')->assertSee('09:00 AM')->assertSee('Payment failed');
+
+        $this->get(route('admin.bookings.index', ['search' => 'Sync Test Homam']))->assertOk()->assertSee('Ravi Devotee');
     }
 
     public function test_editing_a_pooja_keeps_package_ids(): void

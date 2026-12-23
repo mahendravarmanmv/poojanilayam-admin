@@ -88,14 +88,14 @@
 
                 <div class="col-md-4">
                     <label class="form-label">Slot Duration (Minutes)</label>
-                    <input type="number" name="slot_duration_minutes" min="1"
+                    <input type="number" name="slot_duration_minutes" min="5" max="1440"
                            class="form-control"
                            value="{{ old('slot_duration_minutes', $schedule->slot_duration_minutes) }}" required>
                 </div>
 
                 <div class="col-md-4">
                     <label class="form-label">Capacity per Slot</label>
-                    <input type="number" name="capacity" min="1"
+                    <input type="number" name="capacity" min="1" max="1000"
                            class="form-control"
                            value="{{ old('capacity', $schedule->capacity) }}" required>
                 </div>

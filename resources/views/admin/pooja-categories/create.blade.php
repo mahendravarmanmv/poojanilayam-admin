@@ -38,6 +38,7 @@
 
                         <input type="text"
                                name="name"
+                               maxlength="150"
                                class="form-control @error('name') is-invalid @enderror"
                                value="{{ old('name') }}"
                                placeholder="e.g., Ganesh Pooja"

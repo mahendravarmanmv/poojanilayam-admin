@@ -44,7 +44,8 @@
                     <div class="card-body">
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Pooja Name <span class="text-danger">*</span></label>
-                            <input type="text" name="name" class="form-control" value="{{ old('name', $pooja->name) }}" required>
+                            <input type="text" name="name" maxlength="200" class="form-control" value="{{ old('name', $pooja->name) }}" required>
+                            <div class="form-text">The page address stays /poojas/{{ $pooja->slug }} so shared links keep working.</div>
                         </div>
 
                         <div class="row g-3 mb-3">
@@ -66,7 +67,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Estimated Duration (Minutes)</label>
-                                <input type="number" name="duration_minutes" class="form-control" min="15" step="5" value="{{ old('duration_minutes', $pooja->duration_minutes ?? 60) }}">
+                                <input type="number" name="duration_minutes" class="form-control" min="1" max="1440" value="{{ old('duration_minutes', $pooja->duration_minutes ?? 60) }}">
                             </div>
                         </div>
 
@@ -83,7 +84,7 @@
 						</div>
                             <div id="gods-checkbox-container" class="row g-2 border rounded-3 p-2 bg-body-tertiary">
                                 @php
-                                    $selectedGodIds = old('god_ids',$pooja->gods->pluck('id')->toArray());
+                                    $selectedGodIds = $errors->any() ? old('god_ids', []) : $pooja->gods->pluck('id')->toArray();
                                 @endphp
                                 @forelse ($gods as $god)
                                     <div class="col-md-4 col-sm-6">
@@ -102,7 +103,7 @@
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Short Description</label>
-                            <textarea name="short_description" rows="2" class="form-control" placeholder="Brief tagline or overview...">{{ old('short_description', $pooja->short_description) }}</textarea>
+                            <textarea name="short_description" rows="2" maxlength="500" class="form-control" placeholder="Brief tagline or overview...">{{ old('short_description', $pooja->short_description) }}</textarea>
                         </div>
 
                         <div class="mb-3">
@@ -180,7 +181,7 @@
                             if (!is_array($pricingItems)) {$pricingItems = [];
                                 foreach ($pooja->pricings as $p) {$pricingItems[] = [
                                         'id'            => $p->id,
-                                        'title'         => $p->pricing_type ?? 'Standard Package',
+                                        'title'         => in_array(strtolower((string) $p->pricing_type), ['', 'base', 'default'], true) ? 'Standard' : \Illuminate\Support\Str::headline($p->pricing_type),
                                         'price'         => $p->amount,
                                         'special_price' => ($p->discount_amount > 0) ? ($p->amount -$p->discount_amount) : '',
                                         'description'   => $p->description,
@@ -200,13 +201,13 @@
                                         </div>
                                         <div class="row g-2 mb-2">
                                             <div class="col-md-6">
-                                                <input type="text" name="pricings[{{ $index }}][title]" class="form-control" value="{{ $pricing['title'] ?? '' }}" placeholder="Package Title (e.g. Standard, Premium)" required>
+                                                <input type="text" name="pricings[{{ $index }}][title]" maxlength="40" class="form-control" value="{{ $pricing['title'] ?? '' }}" placeholder="Package Title (e.g. Standard, Premium)" required>
                                             </div>
                                             <div class="col-md-3">
-                                                <input type="number" step="0.01" name="pricings[{{ $index }}][price]" class="form-control pricing-input-price" value="{{ $pricing['price'] ?? '' }}" placeholder="Price (₹)" required>
+                                                <input type="number" step="0.01" min="1" name="pricings[{{ $index }}][price]" class="form-control pricing-input-price" value="{{ $pricing['price'] ?? '' }}" placeholder="Price (₹)" required>
                                             </div>
                                             <div class="col-md-3">
-                                                <input type="number" step="0.01" name="pricings[{{ $index }}][special_price]" class="form-control" value="{{ $pricing['special_price'] ?? '' }}" placeholder="Discount Price (₹)">
+                                                <input type="number" step="0.01" min="1" name="pricings[{{ $index }}][special_price]" class="form-control" value="{{ $pricing['special_price'] ?? '' }}" placeholder="Discount Price (₹)">
                                             </div>
                                         </div>
                                         <div class="mb-2">
@@ -225,13 +226,13 @@
                                     </div>
                                     <div class="row g-2 mb-2">
                                         <div class="col-md-6">
-                                            <input type="text" name="pricings[0][title]" class="form-control" value="Standard Package" placeholder="Package Title (e.g. Standard)" required>
+                                            <input type="text" name="pricings[0][title]" maxlength="40" class="form-control" value="Standard Package" placeholder="Package Title (e.g. Standard)" required>
                                         </div>
                                         <div class="col-md-3">
-                                            <input type="number" step="0.01" name="pricings[0][price]" class="form-control pricing-input-price" placeholder="Price (₹)" required>
+                                            <input type="number" step="0.01" min="1" name="pricings[0][price]" class="form-control pricing-input-price" placeholder="Price (₹)" required>
                                         </div>
                                         <div class="col-md-3">
-                                            <input type="number" step="0.01" name="pricings[0][special_price]" class="form-control" placeholder="Discount Price (₹)">
+                                            <input type="number" step="0.01" min="1" name="pricings[0][special_price]" class="form-control" placeholder="Discount Price (₹)">
                                         </div>
                                     </div>
                                     <div class="mb-2">
@@ -264,7 +265,7 @@
                             </select>
                         </div>
                         <div class="form-check form-switch mb-0">
-                            <input class="form-check-input" type="checkbox" name="is_popular" value="1" id="is_popular" {{ old('is_popular', $pooja->is_featured) ? 'checked' : '' }}>
+                            <input class="form-check-input" type="checkbox" name="is_popular" value="1" id="is_popular" {{ ($errors->any() ? old('is_popular') : $pooja->is_featured) ? 'checked' : '' }}>
                             <label class="form-check-label" for="is_popular">Mark as Featured / Popular</label>
                         </div>
                     </div>
@@ -281,7 +282,7 @@
                         @endphp
                         @if ($primaryMedia &&$primaryMedia->file_path)
                             <div class="mb-3">
-                                <img src="/{{ ltrim($primaryMedia->file_path, '/') }}" alt="{{ $pooja->name }}" class="img-fluid rounded-3 border shadow-sm object-fit-cover" width="320" height="180">
+                                <img src="{{ $primaryMedia->url }}" alt="{{ $pooja->name }}" class="img-fluid rounded-3 border shadow-sm object-fit-cover" width="320" height="180">
                             </div>
                         @else
                             <div class="p-3 bg-light rounded border mb-3 text-muted small">
@@ -289,7 +290,7 @@
                             </div>
                         @endif
                         <input type="file" name="primary_image" class="form-control" id="primary_image" accept="image/*">
-                        <div class="form-text small">Uploading a new file will replace the current cover image.</div>
+                        <div class="form-text small">A new file becomes the cover image. The old one moves to the gallery below, where you can delete it.</div>
                     </div>
                 </div>
 
@@ -307,7 +308,7 @@
                             <div class="row g-2 mb-3">
                                 @foreach ($galleryMediaList as $mediaItem)
                                     <div class="col-4 position-relative">
-                                        <div class="ratio ratio-1x1"><img src="/{{ ltrim($mediaItem->file_path, '/') }}" alt="Gallery" class="rounded border object-fit-cover w-100 h-100"></div>
+                                        <div class="ratio ratio-1x1"><img src="{{ $mediaItem->url }}" alt="Gallery" class="rounded border object-fit-cover w-100 h-100"></div>
                                         <div class="form-check position-absolute top-0 end-0 p-1 me-1">
                                             <input class="form-check-input bg-danger border-danger" type="checkbox" name="delete_media_ids[]" value="{{ $mediaItem->id }}" title="Check to delete">
                                         </div>
@@ -403,7 +404,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Dynamic Pricing Tiers
     const pricingContainer = document.getElementById('pricing-container');
     const btnAddPricing = document.getElementById('btn-add-pricing');
-    let pricingIndex = @json(max(count($pricingItems), 1));
+    let pricingIndex = {{ $pricingItems ? max(array_keys($pricingItems)) + 1 : 1 }};
 
     if (btnAddPricing && pricingContainer) {
         btnAddPricing.addEventListener('click', function () {
@@ -417,13 +418,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
                 <div class="row g-2 mb-2">
                     <div class="col-md-6">
-                        <input type="text" name="pricings[${pricingIndex}][title]" class="form-control" placeholder="Package Title (e.g., Premium)" required>
+                        <input type="text" name="pricings[${pricingIndex}][title]" maxlength="40" class="form-control" placeholder="Package Title (e.g., Premium)" required>
                     </div>
                     <div class="col-md-3">
-                        <input type="number" step="0.01" name="pricings[${pricingIndex}][price]" class="form-control pricing-input-price" placeholder="Price (₹)" required>
+                        <input type="number" step="0.01" min="1" name="pricings[${pricingIndex}][price]" class="form-control pricing-input-price" placeholder="Price (₹)" required>
                     </div>
                     <div class="col-md-3">
-                        <input type="number" step="0.01" name="pricings[${pricingIndex}][special_price]" class="form-control" placeholder="Discount Price (₹)">
+                        <input type="number" step="0.01" min="1" name="pricings[${pricingIndex}][special_price]" class="form-control" placeholder="Discount Price (₹)">
                     </div>
                 </div>
                 <div class="mb-2">

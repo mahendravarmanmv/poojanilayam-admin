@@ -45,7 +45,6 @@
                     <select name="filter_type" class="form-select">
                         <option value="">All Types</option>
                         <option value="popular" {{ request('filter_type') == 'popular' ? 'selected' : '' }}>Popular</option>
-                        <option value="temple" {{ request('filter_type') == 'temple' ? 'selected' : '' }}>Temple Poojas</option>
                     </select>
                 </div>
 
@@ -89,11 +88,11 @@
                             <!-- Replace Image cell (lines 98-109) -->
 <td class="ps-4">
     @if($pooja->primaryMedia && $pooja->primaryMedia->file_path)
-        <img src="{{ asset($pooja->primaryMedia->file_path) }}" 
+        <img src="{{ $pooja->primaryMedia->url }}" 
              alt="{{ $pooja->name }}" 
              class="rounded object-fit-cover shadow-sm border" 
              width="50" height="50"
-             onerror="this.onerror=null; this.src='https://placehold.co/50x50?text=No+Img';">
+             loading="lazy" onerror="this.classList.add('d-none')">
     @else
         <div class="rounded bg-light border d-inline-flex align-items-center justify-content-center text-muted p-3 lh-1">
             <i class="bi bi-image"></i>
@@ -117,11 +116,11 @@
                                     @endphp
                                     <div>
                                         <span class="fw-bold text-success">
-                                            ₹{{ number_format($baseAmount, 2) }}
+                                            ₹{{ number_format($finalSpecial ?? $baseAmount, 2) }}
                                         </span>
                                         @if($finalSpecial)
                                             <span class="text-decoration-line-through text-muted small ms-1">
-                                                ₹{{ number_format($finalSpecial, 2) }}
+                                                ₹{{ number_format($baseAmount, 2) }}
                                             </span>
                                         @endif
                                     </div>
@@ -219,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 function confirmDelete(id, name) {
-    if (confirm(`Are you sure you want to permanently delete "${name}"? This action removes all pricing tiers, media, and details.`)) {
+    if (confirm(`Remove "${name}" from the catalog? It disappears from the website. Its bookings and reviews are kept.`)) {
         document.getElementById(`delete-form-${id}`).submit();
     }
 }

@@ -54,6 +54,26 @@ class Booking extends Model
         ];
     }
 
+    /** Every status a pooja booking can have, with its name in the admin panel. */
+    public const STATUS_LABELS = [
+        'pending_payment' => 'Pending payment',
+        'payment_failed' => 'Payment failed',
+        'payment_received_pending_resolution' => 'Paid, slot not available',
+        'confirmed' => 'Confirmed',
+        'assigned' => 'Priest assigned',
+        'in_progress' => 'In progress',
+        'completed' => 'Completed',
+        'cancelled' => 'Cancelled',
+    ];
+
+    /** Statuses in which a booking takes one place of its time slot. */
+    public const SLOT_STATUSES = ['confirmed', 'assigned', 'in_progress', 'completed'];
+
+    public static function statusLabel(?string $status): string
+    {
+        return self::STATUS_LABELS[$status] ?? \Illuminate\Support\Str::headline((string) $status);
+    }
+
     public function customerProfile(): BelongsTo
     {
         return $this->belongsTo(CustomerProfile::class);
@@ -61,7 +81,8 @@ class Booking extends Model
 
     public function pooja(): BelongsTo
     {
-        return $this->belongsTo(Pooja::class);
+        // Includes a pooja archived later, so its bookings keep the name.
+        return $this->belongsTo(Pooja::class)->withTrashed();
     }
 
     public function poojaPricing(): BelongsTo

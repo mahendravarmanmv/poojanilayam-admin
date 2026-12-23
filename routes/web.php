@@ -107,7 +107,7 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
 	Route::patch('cancellations/{cancellation}/refunded', [\App\Http\Controllers\Admin\AdminCancellationController::class, 'markRefunded'])->name('cancellations.refunded');
    
 	// Pooja Catalog Management
-    Route::resource('poojas', AdminPoojaCatalogController::class);
+    Route::resource('poojas', AdminPoojaCatalogController::class)->except('show');
 	Route::resource('pooja-categories',AdminPoojaCategoryController::class)->except(['show']);
 	// Pooja Deity Management
 	Route::resource('gods', AdminGodController::class)->except(['show']);

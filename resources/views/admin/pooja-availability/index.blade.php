@@ -185,13 +185,13 @@
                 <div class="col-md-3">
                     <label class="form-label">Slot Duration (Minutes) <span class="text-danger">*</span></label>
                     <input type="number" class="form-control" name="slot_duration_minutes"
-                           min="1" value="{{ old('slot_duration_minutes', 60) }}" required>
+                           min="5" max="1440" value="{{ old('slot_duration_minutes', 60) }}" required>
                 </div>
 
                 <div class="col-md-3">
                     <label class="form-label">Capacity per Slot <span class="text-danger">*</span></label>
                     <input type="number" class="form-control" name="capacity"
-                           min="1" value="{{ old('capacity', 1) }}" required>
+                           min="1" max="1000" value="{{ old('capacity', 1) }}" required>
                 </div>
 
                 <div class="col-md-12">

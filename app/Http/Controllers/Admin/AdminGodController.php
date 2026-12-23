@@ -43,10 +43,10 @@ class AdminGodController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255', 'unique:gods,name'],
+            'name' => ['required', 'string', 'max:150', Rule::unique('gods', 'name')->whereNull('deleted_at')],
             'short_description' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'is_featured' => ['nullable', 'boolean'],
             'is_active' => ['required', 'boolean'],
         ]);
@@ -95,21 +95,19 @@ class AdminGodController extends Controller
             'name' => [
                 'required',
                 'string',
-                'max:255',
-                Rule::unique('gods', 'name')->ignore($god->id),
+                'max:150',
+                Rule::unique('gods', 'name')->whereNull('deleted_at')->ignore($god->id),
             ],
             'short_description' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'is_featured' => ['nullable', 'boolean'],
             'is_active' => ['required', 'boolean'],
         ]);
 
-        $slug = $this->generateUniqueSlug($validated['name'], $god->id);
-
         $god->update([
+            // The slug stays the same on edit, so links keep working.
             'name' => $validated['name'],
-            'slug' => $slug,
             'short_description' => $validated['short_description'] ?? null,
             'description' => $validated['description'] ?? null,
             'sort_order' => $validated['sort_order'] ?? 0,
@@ -148,7 +146,7 @@ class AdminGodController extends Controller
      */
     private function generateUniqueSlug(string $name, ?int $ignoreId = null): string
     {
-        $originalSlug = Str::slug($name);
+        $originalSlug = Str::slug($name) ?: 'deity';
         $slug = $originalSlug;
         $counter = 1;
 
