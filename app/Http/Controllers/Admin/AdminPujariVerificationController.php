@@ -73,6 +73,20 @@ class AdminPujariVerificationController extends Controller
         }
     }
 
+    /** Whether the website shows this priest (same rule as the website's PriestController). */
+    private function isLive(PujariProfile $pujari): bool
+    {
+        return $pujari->is_active && $pujari->verification_status === 'approved' && $pujari->profile_status !== 'incomplete';
+    }
+
+    /** A priest who goes live without any timings gets the usual 6 AM to 8 PM week, so devotees can book. */
+    private function openCalendarOnGoLive(PujariProfile $pujari, bool $wasLive): void
+    {
+        if (! $wasLive && $this->isLive($pujari) && ! $pujari->availabilities()->exists()) {
+            $this->syncDefaultAvailability($pujari->id, true);
+        }
+    }
+
     public function index(Request $request): View
     {
         $query = PujariProfile::with(['user.profile', 'experiences', 'languages.language']);
@@ -83,6 +97,7 @@ class AdminPujariVerificationController extends Controller
                   ->orWhere('pujari_number', 'like', "%{$search}%")
                   ->orWhereHas('user', function ($uq) use ($search) {
                       $uq->where('name', 'like', "%{$search}%")
+                         ->orWhere('mobile', 'like', "%{$search}%")
                          ->orWhere('email', 'like', "%{$search}%");
                   });
             });
@@ -202,6 +217,8 @@ class AdminPujariVerificationController extends Controller
             'user.profile',
             'experiences',
             'languages.language',
+            'services',
+            'verifications.reviewer',
             'templeAssignments.temple',
             'availabilities'
         ])->findOrFail($id);
@@ -304,7 +321,9 @@ class AdminPujariVerificationController extends Controller
                 'verification_status' => $validated['verification_status'],
             ];          
 
+            $wasLive = $this->isLive($pujari);
             $pujari->update($pujariData);
+            $this->openCalendarOnGoLive($pujari, $wasLive);
 
             // Specialization
             if (!empty($validated['specialization'])) {
@@ -343,17 +362,43 @@ class AdminPujariVerificationController extends Controller
 
     public function updateVerification(Request $request, $id): RedirectResponse
     {
-        $request->validate([
+        $data = $request->validate([
             'verification_status' => 'required|in:pending,approved,rejected',
+            'remarks' => 'nullable|required_if:verification_status,rejected|string|max:2000',
+        ], [
+            'remarks.required_if' => 'Please write why this priest is rejected.',
         ]);
 
         $pujari = PujariProfile::findOrFail($id);
-        $pujari->update([
-            'verification_status' => $request->input('verification_status'),
-            'profile_status' => 'active',
-        ]);
+        $status = $data['verification_status'];
 
-        return back()->with('success', 'Priest status updated to ' . ucfirst($request->input('verification_status')));
+        DB::transaction(function () use ($pujari, $status, $data) {
+            $wasLive = $this->isLive($pujari);
+
+            $changes = ['verification_status' => $status, 'profile_status' => 'active'];
+            if ($status === 'approved') {
+                // Approving puts the priest on the website; the edit page can still switch them off.
+                $changes += ['is_active' => true, 'approved_at' => now(), 'approved_by' => auth()->id()];
+            }
+            $pujari->update($changes);
+
+            $this->openCalendarOnGoLive($pujari, $wasLive);
+
+            // Keep who decided, when and why. A website registration already has an open record.
+            $record = $pujari->verifications()->whereNull('reviewed_at')->latest('id')->first() ?? $pujari->verifications()->make();
+            $record->fill([
+                'status' => $status,
+                'reviewed_at' => now(),
+                'reviewed_by' => auth()->id(),
+                'remarks' => $data['remarks'] ?? null,
+            ])->save();
+        });
+
+        return back()->with('success', match ($status) {
+            'approved' => 'Priest approved. The profile is now live on the website.',
+            'rejected' => 'Priest rejected. The profile stays hidden from the website.',
+            default => 'Priest moved back to pending. The profile is hidden from the website.',
+        });
     }
 
     public function destroy($id): RedirectResponse
@@ -381,6 +426,10 @@ class AdminPujariVerificationController extends Controller
                 $profile->delete();
             }
             if ($user) {
+                // A registration that was never approved: free its email and mobile, so the priest can register again.
+                if ($pujari->verification_status !== 'approved' && ! $pujari->approved_at) {
+                    $user->forceFill(['email' => null, 'mobile' => null])->save();
+                }
                 $user->delete();
             }
         });

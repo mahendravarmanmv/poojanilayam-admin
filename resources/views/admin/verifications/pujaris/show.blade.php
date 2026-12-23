@@ -7,11 +7,13 @@
         <a href="{{ route('admin.verifications.pujaris.index') }}" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left"></i> Back to Verification List</a>
         <h1 class="h3 fw-bold mb-0">Dossier: {{ $pujari->user->name ?? 'Pujari #'.$pujari->id }}</h1>
     </div>
-    <span class="badge text-bg-primary fs-6 px-3 py-2">{{ ucfirst($pujari->verification_status) }}</span>
+    <span class="badge {{ ['approved' => 'text-bg-success', 'rejected' => 'text-bg-danger'][$pujari->verification_status] ?? 'text-bg-warning' }} fs-6 px-3 py-2">{{ ucfirst($pujari->verification_status) }}</span>
 </div>
 
 <div class="row g-4">
     <div class="col-12 col-lg-8">
+        @include('admin.verifications.pujaris._registration')
+
         <!-- Profile & Languages -->
         <div class="card border-0 shadow-sm rounded-4 mb-4">
             <div class="card-header bg-body py-3">
@@ -31,7 +33,7 @@
                         <label class="text-muted small">Spoken Languages & Ritual Dialects</label>
                         <div>
                             @forelse($pujari->languages as $lang)
-                                <span class="badge bg-light text-dark border me-1">{{ $lang->language_name ?? $lang->name }}</span>
+                                <span class="badge bg-light text-dark border me-1">{{ $lang->language?->name }}</span>
                             @empty
                                 <span class="text-muted small">No languages indicated.</span>
                             @endforelse
@@ -346,18 +348,26 @@
                     @csrf
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Decision</label>
-                        <select name="status" class="form-select" required>
-                            @foreach(['pending', 'verified', 'rejected', 'suspended'] as $st)
-                                <option value="{{ $st }}" {{ $pujari->verification_status === $st ? 'selected' : '' }}>{{ ucfirst($st) }}</option>
+                        <select name="verification_status" class="form-select @error('verification_status') is-invalid @enderror" required>
+                            @foreach(['approved' => 'Approve (show on website)', 'rejected' => 'Reject', 'pending' => 'Keep pending'] as $st => $label)
+                                <option value="{{ $st }}" @selected(old('verification_status', $pujari->verification_status) === $st)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Audit Remarks / Justification</label>
-                        <textarea name="remarks" rows="4" class="form-control" placeholder="E.g., Government documents and certificates verified over phone interview." required></textarea>
+                        <label class="form-label small fw-semibold" for="decisionRemarks">Remarks <span class="fw-normal text-body-secondary">(needed when you reject)</span></label>
+                        <textarea name="remarks" id="decisionRemarks" rows="4" maxlength="2000" class="form-control @error('remarks') is-invalid @enderror" placeholder="E.g., Details and ID checked on a phone call.">{{ old('remarks') }}</textarea>
+                        @error('remarks')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2 me-1"></i> Submit Decision</button>
                 </form>
+                @foreach ($pujari->verifications->whereNotNull('reviewed_at')->sortByDesc('reviewed_at')->take(5) as $decision)
+                    <div class="border-top pt-2 mt-3 small">
+                        <span class="fw-semibold">{{ ucfirst($decision->status) }}</span>
+                        <span class="text-body-secondary">{{ $decision->reviewed_at->timezone('Asia/Kolkata')->format('d M Y, g:i A') }}{{ $decision->reviewer ? ' by ' . $decision->reviewer->name : '' }}</span>
+                        @if ($decision->remarks)<div class="text-break">{{ $decision->remarks }}</div>@endif
+                    </div>
+                @endforeach
             </div>
         </div>
     </div>

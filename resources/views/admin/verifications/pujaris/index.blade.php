@@ -9,6 +9,20 @@
     </a>
 </div>
 
+<!-- Link priests use to register themselves on the website -->
+@php $joinUrl = rtrim((string) config('store.frontend_url'), '/') . '/join-as-priest'; @endphp
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body">
+        <label for="priestJoinLink" class="form-label fw-semibold mb-1">Priest registration link</label>
+        <p class="small text-body-secondary mb-2">Send this link to a priest. They fill in their details and appear here as Pending until you approve them.</p>
+        <div class="input-group">
+            <input type="text" id="priestJoinLink" class="form-control" value="{{ $joinUrl }}" readonly>
+            <button type="button" class="btn btn-outline-primary" id="priestJoinCopy"><i class="bi bi-clipboard me-1"></i><span>Copy</span></button>
+            <a href="https://wa.me/?text={{ rawurlencode('Namaste. Please register as a priest on Pooja Go here: ' . $joinUrl) }}" target="_blank" rel="noopener" class="btn btn-outline-success"><i class="bi bi-whatsapp"></i><span class="d-none d-sm-inline ms-1">WhatsApp</span></a>
+        </div>
+    </div>
+</div>
+
 <!-- Search & Status Filter -->
 <div class="card border-0 shadow-sm rounded-4 mb-4">
     <div class="card-body">
@@ -19,7 +33,7 @@
             <div class="col-md-4">
                 <select name="status" class="form-select">
                     <option value="">All Verification Statuses</option>
-                    @foreach(['pending', 'verified', 'rejected', 'suspended'] as $st)
+                    @foreach(['pending', 'approved', 'rejected'] as $st)
                         <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ ucfirst($st) }}</option>
                     @endforeach
                 </select>
@@ -52,9 +66,14 @@
                     <td>{{ $p->user->email ?? 'N/A' }}</td>
                     <td>{{ $p->experience_years ?? 0 }} Years</td>
                     <td>
-                        <span class="badge {{ $p->verification_status === 'verified' ? 'bg-success' : ($p->verification_status === 'pending' ? 'bg-warning text-dark' : 'bg-danger') }}">
+                        <span class="badge {{ $p->verification_status === 'approved' ? 'bg-success' : ($p->verification_status === 'pending' ? 'bg-warning text-dark' : 'bg-danger') }}">
                             {{ ucfirst($p->verification_status) }}
                         </span>
+                        @if ($p->profile_status === 'submitted')
+                            <span class="d-block small text-body-secondary mt-1">From website</span>
+                        @elseif ($p->verification_status === 'approved' && ! $p->is_active)
+                            <span class="d-block small text-body-secondary mt-1">Switched off</span>
+                        @endif
                     </td>
                     <td class="text-end">
                         <a href="{{ route('admin.verifications.pujaris.show', $p) }}" class="btn btn-sm btn-outline-info me-1" title="View Dossier">
@@ -94,3 +113,19 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.getElementById('priestJoinCopy').addEventListener('click', function () {
+        const field = document.getElementById('priestJoinLink');
+        const label = this.querySelector('span');
+        const done = () => { label.textContent = 'Copied'; setTimeout(() => { label.textContent = 'Copy'; }, 2000); };
+        field.select();
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(field.value).then(done, () => {});
+        } else if (document.execCommand('copy')) {
+            done();
+        }
+    });
+</script>
+@endpush
