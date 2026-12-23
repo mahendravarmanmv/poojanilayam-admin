@@ -8,6 +8,7 @@ use App\Models\InventoryLocation;
 use App\Models\InventoryTransaction;
 use App\Models\Product;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -81,12 +82,18 @@ trait ManagesStoreProducts
             'currency_id' => $currency->id,
             'amount' => $data['sale_price'],
             'compare_at_amount' => null,
-            'effective_from' => $data['sale_starts_at'] ?? null,
-            'effective_until' => $data['sale_ends_at'] ?? null,
+            'effective_from' => $this->saleTimeToUtc($data['sale_starts_at'] ?? null),
+            'effective_until' => $this->saleTimeToUtc($data['sale_ends_at'] ?? null),
             'is_default' => false,
             'active' => true,
         ];
         $sale ? $sale->update($attributes) : $product->prices()->create($attributes + ['pricing_type' => 'sale']);
+    }
+
+    /** Sale times are typed in India time and stored in UTC like every other timestamp. */
+    private function saleTimeToUtc(?string $value): ?Carbon
+    {
+        return $value === null || $value === '' ? null : Carbon::parse($value, 'Asia/Kolkata')->utc();
     }
 
     private function productAttributes(array $data, ?Product $product = null): array

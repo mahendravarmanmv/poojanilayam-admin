@@ -74,13 +74,13 @@
     </div>
     <div class="col-md-4">
         <label class="form-label fw-semibold" for="sale_starts_at">Sale starts</label>
-        <input id="sale_starts_at" type="datetime-local" name="sale_starts_at" class="form-control @error('sale_starts_at') is-invalid @enderror" value="{{ old('sale_starts_at', $salePrice?->active ? $salePrice->effective_from?->format('Y-m-d\TH:i') : null) }}">
+        <input id="sale_starts_at" type="datetime-local" name="sale_starts_at" class="form-control @error('sale_starts_at') is-invalid @enderror" value="{{ old('sale_starts_at', $salePrice?->active ? $salePrice->effective_from?->timezone('Asia/Kolkata')->format('Y-m-d\TH:i') : null) }}">
         @error('sale_starts_at')<div class="invalid-feedback">{{ $message }}</div>@enderror
         <div class="form-text">Empty means it starts now.</div>
     </div>
     <div class="col-md-4">
         <label class="form-label fw-semibold" for="sale_ends_at">Sale ends</label>
-        <input id="sale_ends_at" type="datetime-local" name="sale_ends_at" class="form-control @error('sale_ends_at') is-invalid @enderror" value="{{ old('sale_ends_at', $salePrice?->active ? $salePrice->effective_until?->format('Y-m-d\TH:i') : null) }}">
+        <input id="sale_ends_at" type="datetime-local" name="sale_ends_at" class="form-control @error('sale_ends_at') is-invalid @enderror" value="{{ old('sale_ends_at', $salePrice?->active ? $salePrice->effective_until?->timezone('Asia/Kolkata')->format('Y-m-d\TH:i') : null) }}">
         @error('sale_ends_at')<div class="invalid-feedback">{{ $message }}</div>@enderror
         @if($salePrice?->active && $salePrice->effective_until && $salePrice->effective_until->isPast())<div class="form-text text-danger">This sale has ended.</div>@else<div class="form-text">Empty means no end date.</div>@endif
     </div>

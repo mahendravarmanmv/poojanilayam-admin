@@ -20,7 +20,7 @@
         </a>
         <h1 class="h3 fw-bold mb-1">Order {{ $order->order_id }}</h1>
         <div class="small text-muted">Reference: {{ $order->reference_id }}</div>
-        <div class="small text-muted">Placed {{ optional($order->placed_at ?? $order->created_at)->format('d M Y, h:i A') }}</div>
+        <div class="small text-muted">Placed {{ optional($order->placed_at ?? $order->created_at)->timezone('Asia/Kolkata')?->format('d M Y, h:i A') }}</div>
     </div>
     <div class="text-end">
         <span class="badge {{ $currentStatus === 'cancelled' ? 'text-bg-danger' : ($currentStatus === 'awaiting_payment' ? 'text-bg-warning' : 'text-bg-primary') }} fs-6">{{ $statusLabels[$currentStatus] ?? ucfirst($currentStatus) }}</span>
@@ -42,7 +42,7 @@
 
 @if ($unpaidOnline && $currentStatus === 'awaiting_payment')
     <div class="alert alert-warning">
-        <i class="bi bi-hourglass-split me-1"></i> The customer has not paid yet. Stock is held{{ $order->payment_due_at ? ' until ' . $order->payment_due_at->format('d M Y, h:i A') : '' }}; after that the order is cancelled automatically. Do not pack or ship it.
+        <i class="bi bi-hourglass-split me-1"></i> The customer has not paid yet. Stock is held{{ $order->payment_due_at ? ' until ' . $order->payment_due_at->timezone('Asia/Kolkata')->format('d M Y, h:i A') : '' }}; after that the order is cancelled automatically. Do not pack or ship it.
     </div>
 @elseif ($currentStatus === 'cancelled' && $order->payment_status === 'paid' && in_array($order->payment_method, ['payu', 'cashfree'], true))
     <div class="alert alert-danger">
@@ -124,7 +124,7 @@
                     <div class="border-bottom pb-3 mb-3">
                         <div class="d-flex justify-content-between gap-2">
                             <strong>{{ $history->from_status ? ($statusLabels[$history->from_status] ?? ucfirst($history->from_status)) : 'Created' }} → {{ $statusLabels[$history->to_status] ?? ucfirst($history->to_status) }}</strong>
-                            <small class="text-muted">{{ optional($history->changed_at)->format('d M Y, h:i A') }}</small>
+                            <small class="text-muted">{{ optional($history->changed_at)->timezone('Asia/Kolkata')?->format('d M Y, h:i A') }}</small>
                         </div>
                         @if ($history->remarks)<div class="small text-muted mt-1">{{ $history->remarks }}</div>@endif
                         <small class="text-muted">By: {{ $history->changedBy?->name ?? ucfirst($history->source ?: 'system') }}</small>
@@ -158,7 +158,7 @@
                 @foreach ($order->payments as $payment)
                     <div class="border rounded p-2 mb-2">
                         <div class="d-flex justify-content-between"><code>{{ $payment->gateway_reference ?: $payment->payment_id }}</code><span class="badge text-bg-light border text-dark">{{ ucfirst($payment->status) }}</span></div>
-                        <div class="text-muted">{{ $order->currency_code }} {{ number_format((float) $payment->amount, 2) }}@if ($payment->paid_at) · paid {{ $payment->paid_at->format('d M Y, h:i A') }}@endif</div>
+                        <div class="text-muted">{{ $order->currency_code }} {{ number_format((float) $payment->amount, 2) }}@if ($payment->paid_at) · paid {{ $payment->paid_at->timezone('Asia/Kolkata')->format('d M Y, h:i A') }}@endif</div>
                         @if ($payment->failure_reason)<div class="text-danger">{{ $payment->failure_reason }}</div>@endif
                     </div>
                 @endforeach

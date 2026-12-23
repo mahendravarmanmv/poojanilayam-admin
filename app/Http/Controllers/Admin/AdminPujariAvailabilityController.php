@@ -86,7 +86,7 @@ class AdminPujariAvailabilityController extends Controller
                 'nullable',
                 'required_if:availability_type,specific',
                 'date',
-                'after_or_equal:today',
+                'after_or_equal:' . today('Asia/Kolkata')->toDateString(),
             ],
 
             'day_of_week' => [

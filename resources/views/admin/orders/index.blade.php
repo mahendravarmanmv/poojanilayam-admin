@@ -140,7 +140,7 @@
                             <span class="badge {{ $paymentBadge }}">{{ $paymentLabels[$order->payment_status] ?? ucfirst($order->payment_status ?? 'pending') }}</span>
                             @if ($order->payment_method)<small class="d-block text-muted">{{ $methodLabels[$order->payment_method] ?? $order->payment_method }}</small>@endif
                         </td>
-                        <td>{{ optional($order->placed_at ?? $order->created_at)->format('d M Y, h:i A') }}</td>
+                        <td>{{ optional($order->placed_at ?? $order->created_at)->timezone('Asia/Kolkata')?->format('d M Y, h:i A') }}</td>
                         <td class="text-end">
                             <a href="{{ route('admin.orders.show', $order) }}" class="btn btn-sm btn-outline-primary">
                                 Manage <i class="bi bi-arrow-right"></i>

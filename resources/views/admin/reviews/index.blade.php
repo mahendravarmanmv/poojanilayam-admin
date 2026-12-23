@@ -133,7 +133,7 @@
                             </td>
 
                             <td class="text-nowrap">
-                                {{ $review->submitted_at?->format('d M Y, h:i A') ?? $review->created_at?->format('d M Y, h:i A') ?? '—' }}
+                                {{ $review->submitted_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? $review->created_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}
                             </td>
 
                             <td class="text-end">

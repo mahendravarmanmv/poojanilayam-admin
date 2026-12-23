@@ -48,7 +48,7 @@
                     <input type="date"
                            name="availability_date"
                            class="form-control"
-                           min="{{ date('Y-m-d') }}">
+                           min="{{ today('Asia/Kolkata')->toDateString() }}">
                 </div>
 
                 <div class="col-md-4 d-none" id="recurringDayField">

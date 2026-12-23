@@ -23,6 +23,9 @@ class AdminHoroscopeController extends Controller
 
     private const SHORT_FIELDS = ['lucky_number', 'lucky_color', 'lucky_time'];
 
+    /** Horoscope dates are India dates. */
+    private const TIMEZONE = 'Asia/Kolkata';
+
     public function index(Request $request): View
     {
         $filters = $request->validate([
@@ -30,8 +33,8 @@ class AdminHoroscopeController extends Controller
         ]);
 
         $month = isset($filters['month'])
-            ? Carbon::createFromFormat('Y-m', $filters['month'])->startOfMonth()
-            : today()->startOfMonth();
+            ? Carbon::createFromFormat('!Y-m', $filters['month'], self::TIMEZONE)->startOfMonth()
+            : today(self::TIMEZONE)->startOfMonth();
 
         $signCount = ZodiacSign::query()->active()->count();
 
@@ -52,7 +55,7 @@ class AdminHoroscopeController extends Controller
             ]);
 
         $upcomingMissing = collect(range(0, 6))
-            ->map(fn (int $i) => today()->addDays($i))
+            ->map(fn (int $i) => today(self::TIMEZONE)->addDays($i))
             ->filter(fn (Carbon $day) => DailyHoroscope::query()->published()->whereDate('horoscope_date', $day)->count() < $signCount)
             ->values();
 
@@ -199,7 +202,7 @@ class AdminHoroscopeController extends Controller
         abort_unless(checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]), 404);
 
         try {
-            return Carbon::createFromFormat('!Y-m-d', $date);
+            return Carbon::createFromFormat('!Y-m-d', $date, self::TIMEZONE);
         } catch (\Throwable) {
             abort(404);
         }

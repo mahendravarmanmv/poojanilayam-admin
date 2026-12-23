@@ -88,7 +88,7 @@
                             <label class="form-label small fw-semibold">Select Date</label>
                             <input type="date" name="availability_date"
                                    class="form-control"
-                                   min="{{ date('Y-m-d') }}">
+                                   min="{{ today('Asia/Kolkata')->toDateString() }}">
                         </div>
 
                         <div class="col-md-6">
@@ -249,7 +249,7 @@
                                                    name="availability_date"
                                                    class="form-control"
                                                    value="{{ $availability->availability_date?->format('Y-m-d') }}"
-                                                   min="{{ date('Y-m-d') }}">
+                                                   min="{{ today('Asia/Kolkata')->toDateString() }}">
                                         </div>
 
                                         <div class="col-md-6">

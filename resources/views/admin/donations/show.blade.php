@@ -33,8 +33,8 @@
                     <dt class="col-sm-4 text-muted">Purpose</dt><dd class="col-sm-8">{{ $donation->purpose ?: '—' }}</dd>
                     <dt class="col-sm-4 text-muted">Donor Message</dt><dd class="col-sm-8">{{ $donation->donor_message ?: '—' }}</dd>
                     <dt class="col-sm-4 text-muted">Payment Reference</dt><dd class="col-sm-8">{{ $donation->payment_reference ?: '—' }}</dd>
-                    <dt class="col-sm-4 text-muted">Paid At</dt><dd class="col-sm-8">{{ $donation->paid_at?->format('d M Y, h:i A') ?? '—' }}</dd>
-                    <dt class="col-sm-4 text-muted">Created At</dt><dd class="col-sm-8">{{ $donation->created_at?->format('d M Y, h:i A') ?? '—' }}</dd>
+                    <dt class="col-sm-4 text-muted">Paid At</dt><dd class="col-sm-8">{{ $donation->paid_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</dd>
+                    <dt class="col-sm-4 text-muted">Created At</dt><dd class="col-sm-8">{{ $donation->created_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</dd>
                 </dl></div>
             </div>
 
@@ -52,7 +52,7 @@
                             <td>{{ $payment->paymentMethod() ? strtoupper(str_replace('_', ' ', $payment->paymentMethod())) : '—' }}</td>
                             <td class="text-end text-nowrap">{{ $payment->currency }} {{ number_format((float) $payment->amount, 2) }}</td>
                             <td><span class="badge text-bg-{{ $paymentClass }}">{{ ucfirst($payment->payment_status) }}</span></td>
-                            <td class="text-nowrap">{{ $payment->paid_at?->format('d M Y, h:i A') ?? '—' }}</td>
+                            <td class="text-nowrap">{{ $payment->paid_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</td>
                         </tr>
                     @empty <tr><td colspan="7" class="text-center text-muted py-4">No payment attempts recorded.</td></tr> @endforelse
                     </tbody>
@@ -69,7 +69,7 @@
                             <td>{{ $history->from_status ? ucfirst($history->from_status) : '—' }}</td>
                             <td>{{ ucfirst($history->to_status) }}</td><td>{{ $history->source ?: '—' }}</td>
                             <td>{{ $history->changedBy?->name ?? 'System' }}</td>
-                            <td class="text-nowrap">{{ $history->changed_at?->format('d M Y, h:i A') ?? '—' }}</td>
+                            <td class="text-nowrap">{{ $history->changed_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</td>
                             <td>{{ $history->remarks ?: '—' }}</td>
                         </tr>
                     @empty <tr><td colspan="6" class="text-center text-muted py-4">No status history recorded.</td></tr> @endforelse
@@ -101,7 +101,7 @@
                         <dl class="row mb-0">
                             <dt class="col-5 text-muted">Receipt No.</dt><dd class="col-7">{{ $donation->receipt->receipt_number }}</dd>
                             <dt class="col-5 text-muted">Status</dt><dd class="col-7">{{ ucfirst($donation->receipt->status) }}</dd>
-                            <dt class="col-5 text-muted">Issued At</dt><dd class="col-7">{{ $donation->receipt->issued_at?->format('d M Y, h:i A') ?? '—' }}</dd>
+                            <dt class="col-5 text-muted">Issued At</dt><dd class="col-7">{{ $donation->receipt->issued_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</dd>
                         </dl>
                         @if ($donation->receipt->file_url)
                             <a class="btn btn-outline-primary w-100 mt-3" href="{{ $donation->receipt->file_url }}" target="_blank" rel="noopener">Open Receipt</a>

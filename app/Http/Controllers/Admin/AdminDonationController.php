@@ -7,6 +7,7 @@ use App\Models\Donation;
 use App\Models\DonationType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class AdminDonationController extends Controller
@@ -40,11 +41,11 @@ class AdminDonationController extends Controller
         }
 
         if (! empty($filters['from'])) {
-            $query->whereDate('created_at', '>=', $filters['from']);
+            $query->where('created_at', '>=', $this->indiaDay($filters['from']));
         }
 
         if (! empty($filters['to'])) {
-            $query->whereDate('created_at', '<=', $filters['to']);
+            $query->where('created_at', '<', $this->indiaDay($filters['to'], 1));
         }
 
         if (! empty($filters['q'])) {
@@ -91,5 +92,11 @@ class AdminDonationController extends Controller
         ]);
 
         return view('admin.donations.show', compact('donation'));
+    }
+
+    /** Start of an India calendar day (plus $addDays) in UTC, the way timestamps are stored. */
+    private function indiaDay(string $date, int $addDays = 0): Carbon
+    {
+        return Carbon::parse($date, 'Asia/Kolkata')->startOfDay()->addDays($addDays)->utc();
     }
 }

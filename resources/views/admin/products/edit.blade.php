@@ -25,7 +25,7 @@
             <tbody>
             @forelse($stockHistory as $entry)
                 <tr>
-                    <td class="ps-3 small text-nowrap">{{ $entry->created_at?->format('d M Y, h:i A') }}</td>
+                    <td class="ps-3 small text-nowrap">{{ $entry->created_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') }}</td>
                     <td><span class="badge bg-light text-dark border">{{ \Illuminate\Support\Str::headline($entry->transaction_type) }}</span></td>
                     <td class="fw-semibold {{ $entry->quantity_change < 0 ? 'text-danger' : 'text-success' }}">{{ $entry->quantity_change > 0 ? '+' : '' }}{{ $entry->quantity_change }}</td>
                     <td class="small">{{ $entry->quantity_before }} → {{ $entry->quantity_after }}</td>

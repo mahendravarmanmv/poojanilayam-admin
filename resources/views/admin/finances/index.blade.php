@@ -29,7 +29,7 @@
                     <td>{{ $p->user->name ?? 'Vendor / Pujari' }}</td>
                     <td class="fw-bold text-success">₹{{ number_format($p->amount, 2) }}</td>
                     <td><span class="badge bg-secondary">{{ ucfirst($p->status) }}</span></td>
-                    <td>{{ $p->processed_at ? $p->processed_at->format('d M Y') : 'Pending Bank Transfer' }}</td>
+                    <td>{{ $p->processed_at ? $p->processed_at->timezone('Asia/Kolkata')->format('d M Y') : 'Pending Bank Transfer' }}</td>
                     <td class="text-end">
                         @if($p->status !== 'completed')
                         <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#payoutModal{{ $p->id }}">

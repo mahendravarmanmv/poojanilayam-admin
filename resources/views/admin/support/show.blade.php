@@ -22,7 +22,7 @@
                         <span class="fw-bold small {{ $msg->is_admin ? 'text-primary' : 'text-dark' }}">
                             {{ $msg->is_admin ? 'Admin Support Agent' : ($msg->user->name ?? 'Customer') }}
                         </span>
-                        <span class="text-muted small ms-3">{{ $msg->created_at->format('d M, h:i A') }}</span>
+                        <span class="text-muted small ms-3">{{ $msg->created_at->timezone('Asia/Kolkata')->format('d M, h:i A') }}</span>
                     </div>
                     <div class="text-secondary small">{{ $msg->message }}</div>
                 </div>

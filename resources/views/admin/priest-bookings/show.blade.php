@@ -271,7 +271,7 @@
 
                                     <td>
                                         {{ $payment->paid_at
-                                            ? \Carbon\Carbon::parse($payment->paid_at)->format('d M Y, h:i A')
+                                            ? \Carbon\Carbon::parse($payment->paid_at)->timezone('Asia/Kolkata')->format('d M Y, h:i A')
                                             : 'N/A' }}
                                     </td>
 
@@ -401,7 +401,7 @@
                     <label class="text-muted small">Booking Created</label>
                     <div class="fw-semibold">
                         {{ $priestBooking->created_at
-                            ? $priestBooking->created_at->format('d M Y, h:i A')
+                            ? $priestBooking->created_at->timezone('Asia/Kolkata')->format('d M Y, h:i A')
                             : 'N/A' }}
                     </div>
                 </div>
@@ -410,7 +410,7 @@
                     <label class="text-muted small">Last Updated</label>
                     <div class="fw-semibold">
                         {{ $priestBooking->updated_at
-                            ? $priestBooking->updated_at->format('d M Y, h:i A')
+                            ? $priestBooking->updated_at->timezone('Asia/Kolkata')->format('d M Y, h:i A')
                             : 'N/A' }}
                     </div>
                 </div>
@@ -419,7 +419,7 @@
                     <div>
                         <label class="text-muted small">Payment Expiry</label>
                         <div class="fw-semibold">
-                            {{ $priestBooking->payment_expires_at->format('d M Y, h:i A') }}
+                            {{ $priestBooking->payment_expires_at->timezone('Asia/Kolkata')->format('d M Y, h:i A') }}
                         </div>
                     </div>
                 @endif

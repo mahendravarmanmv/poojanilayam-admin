@@ -97,14 +97,14 @@
                 <div class="col-md-6">
                     <label class="text-muted small">Submitted At</label>
                     <div>
-                        {{ $review->submitted_at?->format('d M Y, h:i A') ?? $review->created_at?->format('d M Y, h:i A') ?? '—' }}
+                        {{ $review->submitted_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? $review->created_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}
                     </div>
                 </div>
 
                 <div class="col-md-6">
                     <label class="text-muted small">Published At</label>
                     <div>
-                        {{ $review->published_at?->format('d M Y, h:i A') ?? 'Not published' }}
+                        {{ $review->published_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? 'Not published' }}
                     </div>
                 </div>
             </div>

@@ -10,7 +10,7 @@
             <p class="text-muted mb-0">Write the horoscope for each date. Published entries show on the website's Astrology page for that date.</p>
         </div>
         <form method="GET" action="" class="d-flex gap-2" onsubmit="if(this.date.value){window.location='{{ url('admin/horoscopes') }}/'+this.date.value+'/edit';} return false;">
-            <input type="date" name="date" class="form-control" value="{{ today()->toDateString() }}" required aria-label="Date to write">
+            <input type="date" name="date" class="form-control" value="{{ today('Asia/Kolkata')->toDateString() }}" required aria-label="Date to write">
             <button class="btn btn-primary text-nowrap"><i class="bi bi-pencil-square me-1"></i> Write for date</button>
         </form>
     </div>
@@ -70,7 +70,7 @@
                                 <span class="badge text-bg-light border text-muted">Not written</span>
                             @endif
                         </td>
-                        <td><small class="text-muted">{{ $row['last_updated']?->format('d M Y, h:i A') ?? '—' }}</small></td>
+                        <td><small class="text-muted">{{ $row['last_updated']?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</small></td>
                         <td class="text-end text-nowrap">
                             <a href="{{ route('admin.horoscopes.edit', $date->toDateString()) }}" class="btn btn-sm {{ $row['total'] ? 'btn-outline-primary' : 'btn-primary' }}">
                                 {{ $row['total'] ? 'Edit' : 'Write' }}

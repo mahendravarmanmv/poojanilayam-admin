@@ -138,7 +138,7 @@
                                 <small class="d-block text-muted">{{ $donation->receipt->receipt_number }}</small>
                             @else <span class="text-muted">Not issued</span> @endif
                         </td>
-                        <td class="text-nowrap">{{ $donation->created_at?->format('d M Y, h:i A') ?? '—' }}</td>
+                        <td class="text-nowrap">{{ $donation->created_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</td>
                         <td class="text-end"><a href="{{ route('admin.donations.show', $donation) }}" class="btn btn-sm btn-outline-primary">View</a></td>
                     </tr>
                 @empty
