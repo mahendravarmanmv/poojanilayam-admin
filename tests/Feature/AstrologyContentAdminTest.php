@@ -65,7 +65,7 @@ class AstrologyContentAdminTest extends TestCase
             ->assertOk()->assertSee('March 2031')->assertSee('14 Mar 2031');
 
         $this->actingAs($this->admin)->get(route('admin.horoscopes.edit', $this->date))
-            ->assertOk()->assertSee('Horoscope for 14 March 2031')->assertSee('Aries')->assertSee('Pisces');
+            ->assertOk()->assertSee('14 March 2031')->assertSee('Aries')->assertSee('Pisces');
 
         $this->actingAs($this->admin)->get(route('admin.zodiac-signs.index'))
             ->assertOk()->assertSee('Mesha')->assertSee('Meena');

@@ -6,12 +6,12 @@
     $pageIsPublic = $pujari->is_active && $pujari->verification_status === 'approved' && $pujari->profile_status !== 'incomplete';
 @endphp
 <div class="card border-0 shadow-sm rounded-4 mt-4" id="personal-page">
-    <div class="card-header bg-body py-3">
-        <h6 class="fw-bold mb-0"><i class="bi bi-globe2 me-2 text-primary"></i>Personal Page</h6>
+    <div class="card-header">
+        <h2 class="h5 mb-0"><i class="bi bi-globe2 me-2 text-primary"></i>Personal Page</h2>
     </div>
     <div class="card-body">
         @if (! $pageHandle)
-            <p class="text-muted small mb-0">The priest gets a personal page to share as soon as they are approved.</p>
+            <p class="text-body-secondary small mb-0">The priest gets a personal page to share as soon as they are approved.</p>
         @else
             @if ($pageIsPublic)
                 <a href="{{ $pageUrl }}" target="_blank" rel="noopener" class="fw-semibold text-break d-block mb-3">{{ preg_replace('#^https?://#', '', $pageUrl) }}</a>
@@ -20,13 +20,13 @@
                     <a href="https://wa.me/?text={{ rawurlencode('Namaste! This is your personal page on PoojaGo. Share it with your devotees: ' . $pageUrl) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success"><i class="bi bi-whatsapp me-1"></i>Send to priest</a>
                 </div>
             @else
-                <p class="small text-muted">Hidden for now: the page opens only while the priest is active and approved.</p>
+                <p class="small text-body-secondary">Hidden for now: the page opens only while the priest is active and approved.</p>
             @endif
 
             <form action="{{ route('admin.verifications.pujaris.page.update', $pujari) }}" method="POST">
                 @csrf
                 @method('PUT')
-                <label for="pageHandle" class="form-label small fw-semibold">Change the address</label>
+                <label for="pageHandle" class="form-label">Change the address</label>
                 <div class="input-group has-validation">
                     <span class="input-group-text">/</span>
                     <input type="text" id="pageHandle" name="handle" value="{{ old('handle', $pageHandle) }}" maxlength="60" required

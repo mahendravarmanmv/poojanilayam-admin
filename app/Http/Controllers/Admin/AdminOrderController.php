@@ -95,14 +95,15 @@ class AdminOrderController extends Controller
     {
         $validated = $request->validate([
             'delivery_partner_id' => [
-                'required',
+                'nullable',
                 'integer',
                 'exists:delivery_partner_profiles,id',
             ],
             'tracking_number' => ['required', 'string', 'max:191'],
             'shipping_notes' => ['nullable', 'string', 'max:1000'],
-            'carrier_name' => ['nullable', 'string', 'max:191'],
-        ]);
+            // Without a delivery partner profile the courier's name is what the customer sees
+            'carrier_name' => ['nullable', 'required_without:delivery_partner_id', 'string', 'max:191'],
+        ], ['carrier_name.required_without' => 'Write the courier name, or choose a delivery partner.']);
 
         DB::transaction(function () use ($order, $validated, $request) {
             $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
@@ -115,11 +116,12 @@ class AdminOrderController extends Controller
 
             $this->ensurePaidBeforeFulfilment($lockedOrder);
 
-            $partner = DeliveryPartnerProfile::query()
+            $partner = empty($validated['delivery_partner_id']) ? null : DeliveryPartnerProfile::query()
                 ->whereKey($validated['delivery_partner_id'])
                 ->where('status', 'active')
                 ->where('verification_status', 'verified')
                 ->firstOrFail();
+            $carrier = ($validated['carrier_name'] ?? null) ?: $partner->display_name;
 
             $address = $lockedOrder->addresses()->where('address_type', 'shipping')->first();
             if (! $address) {
@@ -139,7 +141,7 @@ class AdminOrderController extends Controller
                     'order_id' => $lockedOrder->id,
                     'shipment_id' => 'SHP-' . strtoupper(Str::random(16)),
                     'status' => 'shipped',
-                    'carrier_name' => $validated['carrier_name'] ?: $partner->display_name,
+                    'carrier_name' => $carrier,
                     'tracking_number' => $validated['tracking_number'],
                     'shipping_method' => 'standard',
                     'recipient_name' => $address->name,
@@ -158,21 +160,23 @@ class AdminOrderController extends Controller
             } else {
                 $shipment->update([
                     'status' => 'shipped',
-                    'carrier_name' => $validated['carrier_name'] ?: $partner->display_name,
+                    'carrier_name' => $carrier,
                     'tracking_number' => $validated['tracking_number'],
                     'shipped_at' => now(),
                     'delivery_notes' => $validated['shipping_notes'] ?? $shipment->delivery_notes,
                 ]);
             }
 
-            $shipment->deliveryPartnerAssignments()->updateOrCreate(
-                ['delivery_partner_profile_id' => $partner->id],
-                [
-                    'status' => 'assigned',
-                    'assigned_at' => now(),
-                    'remarks' => $validated['shipping_notes'] ?? null,
-                ]
-            );
+            if ($partner) {
+                $shipment->deliveryPartnerAssignments()->updateOrCreate(
+                    ['delivery_partner_profile_id' => $partner->id],
+                    [
+                        'status' => 'assigned',
+                        'assigned_at' => now(),
+                        'remarks' => $validated['shipping_notes'] ?? null,
+                    ]
+                );
+            }
 
             ShipmentTrackingEvent::create([
                 'shipment_id' => $shipment->id,
@@ -197,7 +201,7 @@ class AdminOrderController extends Controller
                 'from_status' => $oldStatus,
                 'to_status' => 'dispatched',
                 'source' => 'admin',
-                'remarks' => 'Dispatched via ' . $partner->display_name . '. Tracking: ' . $validated['tracking_number']
+                'remarks' => 'Dispatched via ' . ($partner->display_name ?? $carrier) . '. Tracking: ' . $validated['tracking_number']
                     . (filled($validated['shipping_notes'] ?? null) ? ' — ' . $validated['shipping_notes'] : ''),
                 'changed_at' => now(),
             ]);
@@ -248,7 +252,7 @@ class AdminOrderController extends Controller
 
             if ($newStatus === 'dispatched' && ! $lockedOrder->shipments()->where('status', 'shipped')->exists()) {
                 throw ValidationException::withMessages([
-                    'status' => 'Use the Dispatch form to record a carrier, tracking number and delivery partner before marking the order dispatched.',
+                    'status' => 'Use the Dispatch form to record the courier and tracking number before marking the order dispatched.',
                 ]);
             }
 

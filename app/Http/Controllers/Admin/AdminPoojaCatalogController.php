@@ -36,6 +36,11 @@ class AdminPoojaCatalogController extends Controller
     public function index(Request $request)
     {
         $query = Pooja::with(['category', 'gods', 'primaryMedia', 'pricings']);
+        $archived = $request->input('status') === 'archived';
+
+        if ($archived) {
+            $query->onlyTrashed();
+        }
 
         if ($request->filled('category_id')) {
             $query->where('pooja_category_id', $request->category_id);
@@ -56,7 +61,9 @@ class AdminPoojaCatalogController extends Controller
         $poojas = $query->latest()->paginate(15)->withQueryString();
         $categories = PoojaCategory::all();
 
-        return view('admin.poojas.index', compact('poojas', 'categories'));
+        return view('admin.poojas.index', compact('poojas', 'categories', 'archived') + [
+            'archivedCount' => Pooja::onlyTrashed()->count(),
+        ]);
     }
 
     public function create()
@@ -360,7 +367,17 @@ class AdminPoojaCatalogController extends Controller
     public function destroy(Pooja $pooja)
     {
         $pooja->delete();
-        return redirect()->route('admin.poojas.index')->with('success', 'Pooja removed from the catalog. Its bookings and reviews are kept.');
+        return redirect()->route('admin.poojas.index')->with('success', 'Pooja archived and removed from the website. Its bookings and reviews are kept. You can bring it back from the Archived list.');
+    }
+
+    /** Brings an archived pooja back, hidden until it is switched on. */
+    public function restore(int $pooja)
+    {
+        $archived = Pooja::onlyTrashed()->findOrFail($pooja);
+        $archived->forceFill(['is_active' => false, 'status' => 'inactive'])->restore();
+
+        return redirect()->route('admin.poojas.edit', $archived)
+            ->with('success', '"' . $archived->name . '" is back. Check the details, set the status to Active and save to show it on the website.');
     }
 
     public function toggleStatus(Pooja $pooja)

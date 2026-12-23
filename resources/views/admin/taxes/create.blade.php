@@ -5,10 +5,7 @@
 
 @section('content')
 
-<div class="mb-4">
-    <h3 class="mb-1">Add New Tax</h3>
-    <p class="text-muted mb-0">Create a tax and assign it to applicable modules.</p>
-</div>
+<x-page-head title="Add tax" text="Choose the percentage and where it applies." :back="route('admin.taxes.index')" back-text="Back to taxes" />
 
 <div class="card border-0 shadow-sm rounded-4">
     <div class="card-body p-4">

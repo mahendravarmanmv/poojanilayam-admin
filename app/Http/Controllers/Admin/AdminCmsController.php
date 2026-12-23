@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\CmsBanner;
 use App\Models\CmsFaq;
 use App\Models\CmsPage;
-use App\Models\Blog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -30,11 +29,5 @@ class AdminCmsController extends Controller
 
         CmsBanner::create($validated);
         return back()->with('success', 'Banner created.');
-    }
-
-    public function blogs()
-    {
-        $blogs = Blog::with(['category', 'tags'])->latest()->paginate(15);
-        return view('admin.cms.blogs', compact('blogs'));
     }
 }

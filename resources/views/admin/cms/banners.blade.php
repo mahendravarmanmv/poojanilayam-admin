@@ -2,16 +2,14 @@
 @section('title', 'CMS Banners')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 fw-bold mb-0">Frontend Hero & Promotional Banners</h1>
-</div>
+<x-page-head title="Banners" text="Banner pictures of the website." />
 
 <div class="row g-4">
     <div class="col-12 col-lg-8">
         <div class="card border-0 shadow-sm rounded-4">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+                    <thead>
                         <tr>
                             <th>Title</th>
                             <th>Image</th>
@@ -23,37 +21,35 @@
                         <tr>
                             <td class="fw-bold">{{ $b->title }}</td>
                             <td><a href="{{ $b->image_url }}" target="_blank" class="small text-break">{{ $b->image_url }}</a></td>
-                            <td><span class="badge {{ $b->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $b->is_active ? 'Active' : 'Disabled' }}</span></td>
+                            <td><span class="badge {{ $b->is_active ? 'bg-success' : 'bg-secondary' }} rounded-pill">{{ $b->is_active ? 'Active' : 'Disabled' }}</span></td>
                         </tr>
                         @empty
-                        <tr><td colspan="3" class="text-center py-4 text-muted">No banners created yet.</td></tr>
+                        <tr><td colspan="3" class="text-center py-4 text-body-secondary">No banners created yet.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-            <div class="card-footer bg-body py-3">
-                {{ $banners->links() }}
-            </div>
+            @if ($banners->hasPages())<div class="card-footer">{{ $banners->links() }}</div>@endif
         </div>
     </div>
     <div class="col-12 col-lg-4">
         <div class="card border-0 shadow-sm rounded-4">
-            <div class="card-header bg-body py-3">
-                <h6 class="fw-bold mb-0">Create Banner</h6>
+            <div class="card-header">
+                <h2 class="h5 mb-0">Create Banner</h2>
             </div>
             <div class="card-body">
                 <form action="{{ route('admin.cms.banners.store') }}" method="POST">
                     @csrf
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Banner Title</label>
+                        <label class="form-label">Banner Title</label>
                         <input type="text" name="title" class="form-control" required placeholder="E.g., Diwali Festive Pooja Booking">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Image URL / Path</label>
+                        <label class="form-label">Image URL / Path</label>
                         <input type="text" name="image_url" class="form-control" required placeholder="https://... or /storage/banners/...">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Link URL</label>
+                        <label class="form-label">Link URL</label>
                         <input type="text" name="link_url" class="form-control" placeholder="/poojas/special-diwali">
                     </div>
                     <div class="form-check form-switch mb-3">

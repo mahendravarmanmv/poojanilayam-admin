@@ -5,14 +5,11 @@
     $rows = array_values($rows ?: [['id' => null, 'name' => '', 'description' => '', 'price' => '', 'is_active' => true]]);
 @endphp
 
-@if ($errors->any())
-    <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-@endif
 
 <div class="row g-4">
     <div class="col-12 col-xl-4">
         <div class="card border-0 shadow-sm rounded-4">
-            <div class="card-header bg-body py-3"><h2 class="h6 fw-bold mb-0">Group</h2></div>
+            <div class="card-header"><h2 class="h6 fw-bold mb-0">Group</h2></div>
             <div class="card-body">
                 <div class="mb-3">
                     <label for="pooja_id" class="form-label">Pooja</label>
@@ -31,7 +28,7 @@
                     @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="mb-3">
-                    <label for="description" class="form-label">Note <span class="text-muted">(optional)</span></label>
+                    <label for="description" class="form-label">Note <span class="text-body-secondary">(optional)</span></label>
                     <textarea name="description" id="description" rows="2" maxlength="1000" class="form-control @error('description') is-invalid @enderror">{{ old('description', $addon->description) }}</textarea>
                     @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
@@ -54,7 +51,7 @@
 
     <div class="col-12 col-xl-8">
         <div class="card border-0 shadow-sm rounded-4">
-            <div class="card-header bg-body py-3 d-flex justify-content-between align-items-center gap-2">
+            <div class="card-header d-flex justify-content-between align-items-center gap-2">
                 <h2 class="h6 fw-bold mb-0">Items devotees can add</h2>
                 <button type="button" class="btn btn-sm btn-outline-primary" id="addAddonItem"><i class="bi bi-plus-lg me-1"></i> Add item</button>
             </div>
@@ -63,16 +60,16 @@
                 <div id="addonItems" class="vstack gap-3">
                     @foreach ($rows as $i => $row)
                         @php $used = ! empty($row['id']) && in_array((int) $row['id'], $usedOptionIds ?? [], true); @endphp
-                        <div class="border rounded-3 p-3 bg-light-subtle" data-addon-item>
+                        <div class="border rounded-3 p-3 bg-body-tertiary" data-addon-item>
                             <input type="hidden" name="options[{{ $i }}][id]" value="{{ $row['id'] ?? '' }}">
                             <div class="row g-2">
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label small mb-1" for="opt_name_{{ $i }}">Item name</label>
+                                    <label class="form-label mb-1" for="opt_name_{{ $i }}">Item name</label>
                                     <input type="text" id="opt_name_{{ $i }}" name="options[{{ $i }}][name]" maxlength="150" class="form-control @error("options.$i.name") is-invalid @enderror" value="{{ $row['name'] ?? '' }}" placeholder="e.g. Annadanam for 10 people">
                                     @error("options.$i.name")<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <label class="form-label small mb-1" for="opt_price_{{ $i }}">Price (₹)</label>
+                                    <label class="form-label mb-1" for="opt_price_{{ $i }}">Price (₹)</label>
                                     <input type="number" id="opt_price_{{ $i }}" name="options[{{ $i }}][price]" min="0" step="0.01" class="form-control @error("options.$i.price") is-invalid @enderror" value="{{ $row['price'] ?? '' }}" placeholder="0.00">
                                     @error("options.$i.price")<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
@@ -85,17 +82,17 @@
                                     <button type="button" class="btn btn-sm btn-outline-danger mb-1" data-remove-item aria-label="Remove item" title="{{ $used ? 'Used in bookings: it will be hidden, not deleted' : 'Remove item' }}"><i class="bi bi-trash"></i></button>
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label small mb-1" for="opt_desc_{{ $i }}">Short description <span class="text-muted">(optional)</span></label>
+                                    <label class="form-label mb-1" for="opt_desc_{{ $i }}">Short description <span class="text-body-secondary">(optional)</span></label>
                                     <input type="text" id="opt_desc_{{ $i }}" name="options[{{ $i }}][description]" maxlength="500" class="form-control @error("options.$i.description") is-invalid @enderror" value="{{ $row['description'] ?? '' }}" placeholder="Shown under the item on the booking page">
                                 </div>
                                 @if ($used)
-                                    <div class="col-12"><small class="text-muted"><i class="bi bi-info-circle me-1"></i>Already booked by devotees: removing it hides it instead of deleting it.</small></div>
+                                    <div class="col-12"><small class="text-body-secondary"><i class="bi bi-info-circle me-1"></i>Already booked by devotees: removing it hides it instead of deleting it.</small></div>
                                 @endif
                             </div>
                         </div>
                     @endforeach
                 </div>
-                <p class="small text-muted mb-0 mt-3">Devotees can pick any of the shown items and a quantity for each. Items appear in this order.</p>
+                <p class="small text-body-secondary mb-0 mt-3">Devotees can pick any of the shown items and a quantity for each. Items appear in this order.</p>
             </div>
         </div>
     </div>
@@ -107,15 +104,15 @@
 </div>
 
 <template id="addonItemTemplate">
-    <div class="border rounded-3 p-3 bg-light-subtle" data-addon-item>
+    <div class="border rounded-3 p-3 bg-body-tertiary" data-addon-item>
         <input type="hidden" name="options[__i__][id]" value="">
         <div class="row g-2">
             <div class="col-12 col-md-6">
-                <label class="form-label small mb-1" for="opt_name___i__">Item name</label>
+                <label class="form-label mb-1" for="opt_name___i__">Item name</label>
                 <input type="text" id="opt_name___i__" name="options[__i__][name]" maxlength="150" class="form-control" placeholder="e.g. Annadanam for 10 people">
             </div>
             <div class="col-6 col-md-3">
-                <label class="form-label small mb-1" for="opt_price___i__">Price (₹)</label>
+                <label class="form-label mb-1" for="opt_price___i__">Price (₹)</label>
                 <input type="number" id="opt_price___i__" name="options[__i__][price]" min="0" step="0.01" class="form-control" placeholder="0.00">
             </div>
             <div class="col-6 col-md-3 d-flex align-items-end justify-content-between gap-2">
@@ -127,7 +124,7 @@
                 <button type="button" class="btn btn-sm btn-outline-danger mb-1" data-remove-item aria-label="Remove item" title="Remove item"><i class="bi bi-trash"></i></button>
             </div>
             <div class="col-12">
-                <label class="form-label small mb-1" for="opt_desc___i__">Short description <span class="text-muted">(optional)</span></label>
+                <label class="form-label mb-1" for="opt_desc___i__">Short description <span class="text-body-secondary">(optional)</span></label>
                 <input type="text" id="opt_desc___i__" name="options[__i__][description]" maxlength="500" class="form-control" placeholder="Shown under the item on the booking page">
             </div>
         </div>

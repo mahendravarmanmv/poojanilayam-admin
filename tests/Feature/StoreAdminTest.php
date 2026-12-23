@@ -77,6 +77,63 @@ class StoreAdminTest extends TestCase
         ], $overrides);
     }
 
+    public function test_an_archived_product_can_be_found_and_restored(): void
+    {
+        $this->actingAs($this->admin);
+        $data = $this->productPayload($this->category());
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::query()->where('sku', $data['sku'])->firstOrFail();
+        $this->delete(route('admin.products.destroy', $product));
+
+        $this->get(route('admin.products.index', ['search' => $data['sku']]))->assertOk()->assertDontSee($data['name']);
+        $this->get(route('admin.products.index', ['search' => $data['sku'], 'status' => 'archived']))->assertOk()
+            ->assertSee($data['name'])->assertSee(route('admin.products.restore', $product->id));
+
+        $this->patch(route('admin.products.restore', $product->id))->assertRedirect(route('admin.products.edit', $product));
+        $product->refresh();
+        $this->assertNull($product->deleted_at);
+        $this->assertFalse((bool) $product->active, 'A restored product stays hidden until the admin switches it on.');
+        $this->assertSame(10, (int) $product->inventories()->sum('quantity_available'));
+        $this->get(route('admin.products.edit', $product))->assertOk();
+        // Nothing left to restore.
+        $this->patch(route('admin.products.restore', $product->id))->assertNotFound();
+    }
+
+    public function test_only_an_archived_product_without_orders_can_be_deleted_forever(): void
+    {
+        $this->actingAs($this->admin);
+        $data = $this->productPayload($this->category());
+        $this->post(route('admin.products.store'), $data + ['images' => [UploadedFile::fake()->image('diya.jpg', 60, 60)]])->assertSessionHasNoErrors();
+        $product = Product::query()->where('sku', $data['sku'])->firstOrFail();
+        $file = $this->imageRoot . '/' . $product->images()->value('file_path');
+        $this->assertFileExists($file);
+        $forever = route('admin.products.force-destroy', $product->id);
+        $archive = route('admin.products.index', ['search' => $data['sku'], 'status' => 'archived']);
+
+        // A product still in the shop has to be archived first.
+        $this->delete($forever)->assertNotFound();
+        $this->delete(route('admin.products.destroy', $product));
+        $this->get($archive)->assertOk()->assertSee($forever);
+
+        $order = $this->order('cod', 'delivered', 'paid');
+        $item = \App\Models\OrderItem::query()->forceCreate(['order_id' => $order->id, 'product_id' => $product->id, 'product_name' => $data['name'], 'product_sku' => $data['sku'],
+            'quantity' => 1, 'unit_price' => 500, 'line_total' => 500]);
+        $this->get($archive)->assertOk()->assertSee('Kept because it is in 1 past order.')->assertDontSee($forever);
+        $this->delete($forever)->assertSessionHasErrors('product');
+        $this->assertSame($product->id, (int) $item->fresh()->product_id);
+        $this->assertFileExists($file);
+
+        $item->delete();
+        $cart = \App\Models\Cart::query()->forceCreate(['user_id' => $this->admin->id, 'cart_token' => Str::random(40), 'currency_code' => 'INR', 'status' => 'active']);
+        \App\Models\CartItem::query()->forceCreate(['cart_id' => $cart->id, 'product_id' => $product->id, 'product_name' => $data['name'], 'sku' => $data['sku'], 'quantity' => 1, 'unit_price' => 500, 'line_total' => 500]);
+        $this->delete($forever)->assertSessionHasNoErrors()->assertRedirect(route('admin.products.index', ['status' => 'archived']));
+        $this->assertNull(Product::withTrashed()->find($product->id));
+        $this->assertSame(0, Inventory::query()->where('product_id', $product->id)->count());
+        $this->assertSame(0, \App\Models\CartItem::query()->where('product_id', $product->id)->count());
+        $this->assertFileDoesNotExist($file);
+        $this->delete($forever)->assertNotFound();
+    }
+
     public function test_guests_cannot_open_store_admin_pages(): void
     {
         $this->get(route('admin.store-settings.edit'))->assertRedirect(route('admin.login'));

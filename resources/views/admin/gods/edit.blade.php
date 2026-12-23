@@ -4,24 +4,14 @@
 @section('title', 'Edit Pooja Deity')
 
 @section('content')
-<div class="container-fluid px-4 py-4">
+<div>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h3 fw-bold mb-0">Edit Pooja Deity</h1>
-            <p class="text-muted small mb-0">Update existing deity information.</p>
-        </div>
-
-        <a href="{{ route('admin.gods.index') }}"
-           class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i> Back to Deities
-        </a>
-    </div>
+    <x-page-head :title="$god->name" text="Deity" :back="route('admin.gods.index')" back-text="Back to deities" />
 
     <div class="card border-0 shadow-sm rounded-4">
 
-        <div class="card-header bg-body py-3">
-            <h5 class="mb-0">Deity Information</h5>
+        <div class="card-header">
+            <h2 class="h5 mb-0">Deity Information</h2>
         </div>
 
         <div class="card-body">
@@ -33,7 +23,7 @@
                 <div class="row g-3">
 
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold">
+                        <label class="form-label">
                             Deity Name <span class="text-danger">*</span>
                         </label>
 
@@ -50,7 +40,7 @@
                     </div>
 
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold">Short Description</label>
+                        <label class="form-label">Short Description</label>
 
                         <textarea name="short_description"
                                   rows="2"
@@ -63,7 +53,7 @@
                     </div>
 
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold">Description</label>
+                        <label class="form-label">Description</label>
 
                         <textarea name="description"
                                   rows="4"
@@ -75,7 +65,7 @@
                     </div>
 
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Sort Order</label>
+                        <label class="form-label">Sort Order</label>
 
                         <input type="number"
                                name="sort_order"
@@ -89,7 +79,7 @@
                     </div>
 
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold d-block">Featured</label>
+                        <label class="form-label d-block">Featured</label>
 
                         <input type="hidden" name="is_featured" value="0">
 
@@ -108,7 +98,7 @@
                     </div>
 
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold d-block">Status</label>
+                        <label class="form-label d-block">Status</label>
 
                         <input type="hidden" name="is_active" value="0">
 
@@ -131,14 +121,14 @@
                     </div>
 
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold">Deity Code</label>
+                        <label class="form-label">Deity Code</label>
 
                         <input type="text"
-                               class="form-control bg-light"
+                               class="form-control bg-body-tertiary"
                                value="{{ $god->god_code }}"
                                readonly>
 
-                        <small class="text-muted">
+                        <small class="text-body-secondary">
                             Deity code cannot be changed.
                         </small>
                     </div>

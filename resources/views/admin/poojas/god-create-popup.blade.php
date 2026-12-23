@@ -8,7 +8,7 @@
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="quick_god_name">Deity Name <span class="text-danger">*</span></label>
+                    <label class="form-label" for="quick_god_name">Deity Name <span class="text-danger">*</span></label>
                     <input type="text" id="quick_god_name" class="form-control" placeholder="e.g., Lord Ganesha" autocomplete="off">
 					<div id="quick_god_error" class="text-danger small mt-2 d-none"></div>
                 </div>
@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const container = document.getElementById('gods-checkbox-container');
 
         // Remove "No deities available" message if present
-        const emptyMessage = container.querySelector('.text-muted');
+        const emptyMessage = container.querySelector('.text-body-secondary');
         if (emptyMessage) {
             emptyMessage.remove();
         }

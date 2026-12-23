@@ -4,7 +4,7 @@ import laravel from 'laravel-vite-plugin';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/scss/admin.scss'],
+            input: ['resources/scss/admin.scss', 'resources/js/admin.js'],
             refresh: true,
         }),
     ],

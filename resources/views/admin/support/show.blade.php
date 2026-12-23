@@ -1,54 +1,66 @@
 @extends('admin.layouts.app')
-@section('title', 'Ticket #' . $ticket->id)
+@section('title', 'Ticket ' . $ticket->ticket_id)
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <a href="{{ route('admin.support.index') }}" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left"></i> Back to Tickets</a>
-        <h1 class="h3 fw-bold mb-0">Ticket #TCK-{{ $ticket->id }} - {{ $ticket->subject ?? 'Inquiry' }}</h1>
-    </div>
-    <span class="badge text-bg-primary fs-6 px-3 py-2">{{ ucfirst($ticket->status) }}</span>
-</div>
+@php
+    $customer = $ticket->customerProfile?->user;
+    $loose = $ticket->attachments->whereNull('support_ticket_message_id');
+@endphp
+<x-page-head :title="$ticket->subject" :text="'Ticket ' . $ticket->ticket_id" :back="route('admin.support.index')" back-text="All tickets">
+    <x-slot:badge><x-status :value="$ticket->status" :tone="$ticket->status === 'open' ? 'warning' : ($ticket->status === 'closed' ? 'secondary' : null)">{{ $statuses[$ticket->status] ?? ucfirst($ticket->status) }}</x-status></x-slot:badge>
+</x-page-head>
 
-<div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-body py-3">
-        <h6 class="fw-bold mb-0">Conversation Thread</h6>
-    </div>
-    <div class="card-body p-4">
-        <div class="d-flex flex-column gap-3">
-            @forelse($ticket->messages as $msg)
-                <div class="p-3 rounded-3 {{ $msg->is_admin ? 'bg-primary-subtle ms-auto' : 'bg-light me-auto' }} col-10 col-lg-8">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="fw-bold small {{ $msg->is_admin ? 'text-primary' : 'text-dark' }}">
-                            {{ $msg->is_admin ? 'Admin Support Agent' : ($msg->user->name ?? 'Customer') }}
-                        </span>
-                        <span class="text-muted small ms-3">{{ $msg->created_at->timezone('Asia/Kolkata')->format('d M, h:i A') }}</span>
+<div class="row g-3">
+    <div class="col-12 col-lg-8 d-flex flex-column gap-3">
+        <x-panel title="Conversation">
+            <div class="d-flex flex-column gap-3">
+                @if ($ticket->description && $ticket->messages->first()?->message !== $ticket->description)
+                    <div class="bg-body-tertiary rounded-4 p-3 me-lg-5"><div class="small text-body-secondary mb-1"><strong class="text-body">{{ $customer?->name ?? 'Customer' }}</strong> <x-time :at="$ticket->created_at" /></div><div class="text-break">{!! nl2br(e($ticket->description)) !!}</div></div>
+                @endif
+                @foreach ($ticket->messages as $message)
+                    @php $ours = $message->sender_type === 'admin'; @endphp
+                    <div class="rounded-4 p-3 {{ $message->is_internal ? 'bg-warning-subtle ms-lg-5' : ($ours ? 'bg-primary-subtle ms-lg-5' : 'bg-body-tertiary me-lg-5') }}">
+                        <div class="small text-body-secondary mb-1"><strong class="text-body">{{ $message->user?->name ?? ($ours ? 'Our team' : 'Customer') }}</strong> <x-time :at="$message->sent_at ?? $message->created_at" />@if ($message->is_internal) <span class="fw-semibold text-warning-emphasis"><i class="bi bi-lock-fill"></i> Private note</span>@endif</div>
+                        <div class="text-break">{!! nl2br(e($message->message)) !!}</div>
+                        @include('admin.support._files', ['list' => $ticket->attachments->where('support_ticket_message_id', $message->id)])
                     </div>
-                    <div class="text-secondary small">{{ $msg->message }}</div>
+                @endforeach
+                @if ($loose->isNotEmpty())<div><div class="small fw-semibold">Files sent with the ticket</div>@include('admin.support._files', ['list' => $loose])</div>@endif
+            </div>
+        </x-panel>
+        <x-panel title="Reply">
+            <form action="{{ route('admin.support.reply', $ticket) }}" method="POST">
+                @csrf
+                <label class="visually-hidden" for="message">Message</label>
+                <textarea name="message" id="message" rows="4" maxlength="5000" class="form-control mb-3 @error('message') is-invalid @enderror" placeholder="Write to the customer">{{ old('message') }}</textarea>
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <div class="d-flex align-items-center gap-2"><label class="text-nowrap" for="status">Status</label><select name="status" id="status" class="form-select">@foreach ($statuses as $key => $label)<option value="{{ $key }}" @selected(old('status', $ticket->status === 'open' ? 'in_progress' : $ticket->status) === $key)>{{ $label }}</option>@endforeach</select></div>
+                    <div class="form-check mb-0"><input type="checkbox" class="form-check-input" name="is_internal" id="is_internal" value="1" @checked(old('is_internal'))><label class="form-check-label" for="is_internal">Private note, hidden from the customer</label></div>
+                    <button type="submit" class="btn btn-primary ms-sm-auto"><i class="bi bi-send me-1"></i> Send</button>
                 </div>
-            @empty
-                <p class="text-muted small mb-0">No replies yet.</p>
-            @endforelse
-        </div>
+            </form>
+        </x-panel>
     </div>
-    <div class="card-footer bg-body p-3">
-        <form action="{{ route('admin.support.reply', $ticket) }}" method="POST">
-            @csrf
-            <div class="mb-3">
-                <textarea name="message" rows="3" class="form-control" placeholder="Write response to customer..." required></textarea>
+    <div class="col-12 col-lg-4 d-flex flex-column gap-3">
+        <x-panel title="Customer">
+            <div class="row g-3">
+                <x-detail class="col-12" label="Name">@if ($customer)<a href="{{ route('admin.customers.show', $customer->id) }}">{{ $customer->name }}</a>@else-@endif</x-detail>
+                <x-detail class="col-12" label="Email" :value="$customer?->email" />
+                <x-detail class="col-6" label="Phone" :value="$customer?->mobile" />
+                <x-detail class="col-6" label="Raised"><x-time :at="$ticket->created_at" format="d M Y" /></x-detail>
+                <x-detail class="col-6" label="Type" :value="$ticket->category->name" />
+                <x-detail class="col-6" label="Priority" :value="$ticket->priority->name" />
             </div>
-            <div class="d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-2">
-                    <label class="small fw-semibold text-muted">Update Status:</label>
-                    <select name="status" class="form-select form-select-sm w-auto">
-                        <option value="in_progress">In Progress</option>
-                        <option value="resolved">Resolved</option>
-                        <option value="closed">Closed</option>
-                    </select>
-                </div>
-                <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i> Send Reply</button>
-            </div>
-        </form>
+        </x-panel>
+        @if ($ticket->statusHistories->isNotEmpty())
+            <x-panel title="History">
+                <ul class="list-unstyled pg-timeline mb-0">
+                    @foreach ($ticket->statusHistories as $step)
+                        <li><div class="fw-semibold">{{ $statuses[$step->to_status] ?? \Illuminate\Support\Str::headline($step->to_status) }}</div><div class="small text-body-secondary"><x-time :at="$step->changed_at" />{{ $step->changedBy ? ', ' . $step->changedBy->name : '' }}</div></li>
+                    @endforeach
+                </ul>
+            </x-panel>
+        @endif
     </div>
 </div>
 @endsection

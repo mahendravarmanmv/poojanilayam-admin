@@ -1,226 +1,103 @@
 @extends('admin.layouts.app')
-
-@section('title', 'Pooja Catalog Management')
+@section('title', 'Poojas')
 
 @section('content')
-<div class="container-fluid px-4 py-4">
-    <!-- Header -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-        <div>
-            <h1 class="h3 fw-bold mb-0">Pooja Catalog</h1>
-            <p class="text-muted small mb-0">Manage temple rituals, community ceremonies, pricing, and samagri requirements.</p>
-        </div>
-        <a href="{{ route('admin.poojas.create') }}" class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-sm">
-            <i class="bi bi-plus-lg"></i>
-            <span>Add New Pooja</span>
-        </a>
-    </div>
+<x-page-head title="Poojas" text="Every pooja customers can book on the website, with its prices.">
+    <a href="{{ route('admin.poojas.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add pooja</a>
+</x-page-head>
 
-   
+<ul class="nav nav-pills gap-1 mb-3">
+    <li class="nav-item"><a class="nav-link {{ $archived ? '' : 'active' }}" href="{{ route('admin.poojas.index') }}" @if (! $archived) aria-current="page" @endif>All poojas</a></li>
+    <li class="nav-item"><a class="nav-link {{ $archived ? 'active' : '' }}" href="{{ route('admin.poojas.index', ['status' => 'archived']) }}" @if ($archived) aria-current="page" @endif><i class="bi bi-archive me-1"></i> Archived <span class="badge rounded-pill {{ $archived ? 'text-bg-light' : 'bg-secondary-subtle text-secondary-emphasis' }} ms-1">{{ $archivedCount }}</span></a></li>
+</ul>
 
-    <!-- Filter Card -->
-    <div class="card border-0 shadow-sm rounded-4 mb-4">
-        <div class="card-body">
-            <form action="{{ route('admin.poojas.index') }}" method="GET" class="row g-3">
-                <div class="col-12 col-md-6 col-xl">
-                    <div class="input-group">
-                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
-                        <input type="text" name="search" class="form-control border-start-0 ps-0" 
-                               placeholder="Search pooja name..." value="{{ request('search') }}">
-                    </div>
-                </div>
-
-                <div class="col-12 col-md-6 col-xl-3">
-                    <select name="category_id" class="form-select">
-                        <option value="">All Categories</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category->id }}" {{ request('category_id') == $category->id ? 'selected' : '' }}>
-                                {{ $category->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="col-6 col-md-4 col-xl-2">
-                    <select name="filter_type" class="form-select">
-                        <option value="">All Types</option>
-                        <option value="popular" {{ request('filter_type') == 'popular' ? 'selected' : '' }}>Popular</option>
-                    </select>
-                </div>
-
-                <div class="col-6 col-md-4 col-xl-2">
-                    <select name="status" class="form-select">
-                        <option value="">All Statuses</option>
-                        <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active</option>
-                        <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>Inactive</option>
-                    </select>
-                </div>
-
-                <div class="col-12 col-md-4 col-xl-auto d-flex gap-2">
-                    <button type="submit" class="btn btn-secondary w-100" title="Apply Filters">Filter</button>
-                    @if(request()->hasAny(['search', 'category_id', 'status', 'filter_type']))
-                        <a href="{{ route('admin.poojas.index') }}" class="btn btn-outline-light text-dark border" title="Reset Filters">
-                            <i class="bi bi-arrow-counterclockwise"></i>
-                        </a>
-                    @endif
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Data Table Card -->
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light text-uppercase fs-7 text-muted">
+<div class="card border-0 shadow-sm">
+    <form action="{{ route('admin.poojas.index') }}" method="GET" class="card-body row g-2">
+        @if ($archived)<input type="hidden" name="status" value="archived">@endif
+        <div class="col-12 col-xl"><input type="search" name="search" class="form-control" placeholder="Search pooja name" aria-label="Search pooja name" value="{{ request('search') }}"></div>
+        <div class="col-12 col-sm-4 col-xl-3"><select name="category_id" class="form-select" aria-label="Category" data-auto-submit><option value="">All categories</option>@foreach ($categories as $category)<option value="{{ $category->id }}" @selected((string) request('category_id') === (string) $category->id)>{{ $category->name }}</option>@endforeach</select></div>
+        <div class="col-6 col-sm-4 col-xl-2"><select name="filter_type" class="form-select" aria-label="Type" data-auto-submit><option value="">All types</option><option value="popular" @selected(request('filter_type') === 'popular')>Popular</option></select></div>
+        @unless ($archived)
+            <div class="col-6 col-sm-4 col-xl-2"><select name="status" class="form-select" aria-label="Status" data-auto-submit><option value="">All statuses</option><option value="active" @selected(request('status') === 'active')>Active</option><option value="inactive" @selected(request('status') === 'inactive')>Inactive</option></select></div>
+        @endunless
+        <div class="col-12 col-xl-auto d-flex gap-2"><button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-search"></i> Search</button>@if (request()->hasAny(['search', 'category_id', 'filter_type']) || (! $archived && request('status')))<a href="{{ route('admin.poojas.index', $archived ? ['status' => 'archived'] : []) }}" class="btn btn-light">Clear</a>@endif</div>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Pooja</th><th>Category</th><th>Price</th><th>Packages</th><th>{{ $archived ? 'Archived on' : 'On the website' }}</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @forelse ($poojas as $pooja)
+                    @php
+                        $tier = $pooja->pricings->firstWhere('is_default', true) ?? $pooja->pricings->first();
+                        $amount = $tier ? (float) ($tier->amount ?? $tier->price ?? 0) : null;
+                        $discount = $tier ? (float) ($tier->discount_amount ?? 0) : 0;
+                    @endphp
                     <tr>
-                        <th scope="col" class="ps-4">Image</th>
-                        <th scope="col">Name & Category</th>
-                        <th scope="col">Pricing Tiers</th>
-                        <th scope="col">Tags</th>
-                        <th scope="col">Status</th>
-                        <th scope="col" class="text-end pe-4">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($poojas as $pooja)
-                        <tr>
-                            <!-- Replace Image cell (lines 98-109) -->
-<td class="ps-4">
-    @if($pooja->primaryMedia && $pooja->primaryMedia->file_path)
-        <img src="{{ $pooja->primaryMedia->url }}" 
-             alt="{{ $pooja->name }}" 
-             class="rounded object-fit-cover shadow-sm border" 
-             width="50" height="50"
-             loading="lazy" onerror="this.classList.add('d-none')">
-    @else
-        <div class="rounded bg-light border d-inline-flex align-items-center justify-content-center text-muted p-3 lh-1">
-            <i class="bi bi-image"></i>
-        </div>
-    @endif
-</td>
-                            <td>
-                                <div class="fw-semibold text-dark">{{ $pooja->name }}</div>
-                                <div class="text-muted small">
-                                    <i class="bi bi-tag me-1"></i>{{ $pooja->category->name ?? 'Uncategorized' }}
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <x-thumb :src="$pooja->primaryMedia?->file_path ? $pooja->primaryMedia->url : null" :alt="$pooja->name" icon="flower1" />
+                                <div>
+                                    @if ($archived)<span class="fw-semibold">{{ $pooja->name }}</span>@else<a href="{{ route('admin.poojas.edit', $pooja) }}" class="fw-semibold text-body">{{ $pooja->name }}</a>@endif
+                                    @if ($pooja->is_featured)<div class="small text-warning-emphasis"><i class="bi bi-star-fill me-1"></i>Popular</div>@endif
                                 </div>
-                            </td>
-                            <td>
-                                @if($pooja->pricings->isNotEmpty())
-                                    @php
-                                        $firstTier = $pooja->pricings->firstWhere('is_default', true) ?? $pooja->pricings->first();
-                                        $baseAmount = $firstTier ? ($firstTier->amount ?? $firstTier->price ?? 0) : 0;
-                                        $discountAmount = $firstTier ? ($firstTier->discount_amount ?? 0) : 0;
-                                        $finalSpecial = ($discountAmount > 0) ? ($baseAmount - $discountAmount) : null;
-                                        $tierCount = $pooja->pricings->count();
-                                    @endphp
-                                    <div>
-                                        <span class="fw-bold text-success">
-                                            ₹{{ number_format($finalSpecial ?? $baseAmount, 2) }}
-                                        </span>
-                                        @if($finalSpecial)
-                                            <span class="text-decoration-line-through text-muted small ms-1">
-                                                ₹{{ number_format($baseAmount, 2) }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <span class="badge bg-light text-secondary border">
-                                        {{ $tierCount }} {{ Str::plural('package', $tierCount) }}
-                                    </span>
-                                @else
-                                    <span class="text-muted small">No pricing set</span>
-                                @endif
-                            </td>
-                          
-<td>
-    @if($pooja->is_featured)
-        <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>Popular</span>
-    @else
-        <span class="text-muted small">—</span>
-    @endif
-</td>
-                            <td>
+                            </div>
+                        </td>
+                        <td>{{ $pooja->category->name ?? 'Uncategorized' }}</td>
+                        <td>
+                            @if ($amount !== null)
+                                <div><span class="fw-semibold text-nowrap">₹{{ number_format($amount - $discount, 2) }}</span>@if ($discount > 0)<s class="d-block small text-body-secondary">₹{{ number_format($amount, 2) }}</s>@endif</div>
+                            @else
+                                <x-status tone="warning">No price</x-status>
+                            @endif
+                        </td>
+                        <td>{{ $pooja->pricings->count() }}</td>
+                        <td>
+                            @if ($archived)
+                                <span class="text-nowrap">{{ $pooja->deleted_at->timezone('Asia/Kolkata')->format('d M Y') }}</span>
+                            @else
                                 <div class="form-check form-switch mb-0">
-                                    <input class="form-check-input status-toggle" type="checkbox" role="switch"
-                                           data-url="{{ route('admin.poojas.toggle-status', $pooja) }}"
-                                           {{ $pooja->status === 'active' ? 'checked' : '' }}>
-                                    <label class="form-check-label small ms-1 status-label">
-                                        {{ ucfirst($pooja->status) }}
-                                    </label>
+                                    <input class="form-check-input status-toggle" type="checkbox" role="switch" id="show-{{ $pooja->id }}" data-url="{{ route('admin.poojas.toggle-status', $pooja) }}" @checked($pooja->status === 'active')>
+                                    <label class="form-check-label small status-label" for="show-{{ $pooja->id }}">{{ ucfirst($pooja->status) }}</label>
                                 </div>
-                            </td>
-                            <td class="text-end pe-4">
-                                <div class="d-inline-flex gap-1">
-                                    <a href="{{ route('admin.poojas.edit', $pooja) }}" class="btn btn-sm btn-outline-primary" title="Edit">
-                                        <i class="bi bi-pencil-square"></i>
-                                    </a>
-                                    <button type="button" class="btn btn-sm btn-outline-danger" 
-                                            onclick="confirmDelete('{{ $pooja->id }}', '{{ addslashes($pooja->name) }}')" title="Delete">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </div>
-                                <form id="delete-form-{{ $pooja->id }}" action="{{ route('admin.poojas.destroy', $pooja) }}" method="POST" class="d-none">
-                                    @csrf
-                                    @method('DELETE')
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="text-center py-5 text-muted">
-                                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
-                                No Poojas found matching your selection.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if($poojas->hasPages())
-            <div class="card-footer bg-body border-0 py-3">
-                {{ $poojas->links() }}
-            </div>
-        @endif
+                            @endif
+                        </td>
+                        <td>
+                            <div class="d-flex justify-content-end gap-2">
+                                @if ($archived)
+                                    <form action="{{ route('admin.poojas.restore', $pooja->id) }}" method="POST">@csrf @method('PATCH')<button type="submit" class="btn btn-sm btn-primary text-nowrap" aria-label="Restore {{ $pooja->name }}"><i class="bi bi-arrow-counterclockwise me-1"></i> Restore</button></form>
+                                @else
+                                    <a href="{{ route('admin.poojas.edit', $pooja) }}" class="btn btn-sm btn-outline-primary text-nowrap" aria-label="Edit {{ $pooja->name }}"><i class="bi bi-pencil me-1"></i> Edit</a>
+                                    <form action="{{ route('admin.poojas.destroy', $pooja) }}" method="POST" data-confirm="Archive {{ $pooja->name }}? It leaves the website. Its bookings and reviews are kept, and you can bring it back from the Archived list." data-confirm-yes="Archive">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Archive {{ $pooja->name }}" title="Archive"><i class="bi bi-archive"></i></button></form>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6">@if ($archived)<x-empty icon="archive" title="No archived poojas">Poojas you archive are kept here, ready to restore.</x-empty>@else<x-empty icon="flower1" title="No poojas found">Change the search, or add a pooja.</x-empty>@endif</td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
+    @if ($poojas->hasPages())<div class="card-footer">{{ $poojas->links() }}</div>@endif
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    // Status AJAX Switcher
-    document.querySelectorAll('.status-toggle').forEach(function (toggle) {
-        toggle.addEventListener('change', function () {
-            const url = this.getAttribute('data-url');
-            const label = this.closest('.form-check').querySelector('.status-label');
-            const isChecked = this.checked;
-
-            fetch(url, {
-                method: 'PATCH',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                }
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    label.textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
-                } else {
-                    this.checked = !isChecked;
-                }
-            })
-            .catch(() => {
-                this.checked = !isChecked;
-                alert('Could not update status. Please try again.');
-            });
-        });
-    });
-});
-
-function confirmDelete(id, name) {
-    if (confirm(`Remove "${name}" from the catalog? It disappears from the website. Its bookings and reviews are kept.`)) {
-        document.getElementById(`delete-form-${id}`).submit();
-    }
-}
-</script>
 @endsection
+
+@push('scripts')
+<script>
+document.querySelectorAll('.status-toggle').forEach((toggle) => toggle.addEventListener('change', async () => {
+    const label = toggle.closest('.form-check').querySelector('.status-label');
+    const wanted = toggle.checked;
+    toggle.disabled = true;
+    try {
+        const response = await fetch(toggle.dataset.url, { method: 'PATCH', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, 'Accept': 'application/json' } });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error('not saved');
+        label.textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+    } catch {
+        toggle.checked = !wanted;
+        label.textContent = 'Not saved, try again';
+    }
+    toggle.disabled = false;
+}));
+</script>
+@endpush

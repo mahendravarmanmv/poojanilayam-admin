@@ -1,11 +1,38 @@
 @extends('admin.layouts.app')
-@section('title', 'Product Categories')
+@section('title', 'Product categories')
+
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2"><div><h1 class="h3 fw-bold mb-1">Store Product Categories</h1><p class="text-muted mb-0">Categories shown in Store filters.</p></div><a href="{{ route('admin.product-categories.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add Category</a></div>
-@if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-<div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body"><form method="GET" class="d-flex gap-2"><input type="search" name="search" class="form-control" value="{{ request('search') }}" placeholder="Search category name or code"><button class="btn btn-primary">Search</button><a href="{{ route('admin.product-categories.index') }}" class="btn btn-outline-secondary">Clear</a></form></div></div>
-<div class="card border-0 shadow-sm rounded-4"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th>Category</th><th>Code</th><th>Parent</th><th>Products</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
-@forelse($categories as $category)<tr><td><div class="fw-semibold">{{ $category->name }}</div><small class="text-muted">/{{ $category->slug }}</small></td><td><code>{{ $category->category_code }}</code></td><td>{{ $category->parent?->name ?? '—' }}</td><td>{{ $category->products_count }}</td><td><span class="badge {{ $category->active ? 'bg-success' : 'bg-secondary' }}">{{ $category->active ? 'Active' : 'Inactive' }}</span></td><td class="text-end text-nowrap"><a href="{{ route('admin.product-categories.edit', $category) }}" class="btn btn-sm btn-outline-primary">Edit</a><form action="{{ route('admin.product-categories.destroy', $category) }}" method="POST" class="d-inline" onsubmit="return confirm('Archive this category?');">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger">Archive</button></form></td></tr>
-@empty<tr><td colspan="6" class="text-center text-muted py-4">No product categories found.</td></tr>@endforelse
-</tbody></table></div><div class="card-footer bg-body">{{ $categories->links() }}</div></div>
+<x-page-head title="Product categories" text="Shown in the store's filters.">
+    <a href="{{ route('admin.product-categories.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add category</a>
+</x-page-head>
+<div class="card border-0 shadow-sm">
+    <x-filters :action="route('admin.product-categories.index')">
+        <div class="col-12 col-xl"><input type="search" name="search" class="form-control" value="{{ request('search') }}" placeholder="Search category name or code" aria-label="Search category name or code"></div>
+    </x-filters>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Category</th><th>Code</th><th>Inside</th><th>Products</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @forelse ($categories as $category)
+                    <tr>
+                        <td><div><a href="{{ route('admin.product-categories.edit', $category) }}" class="fw-semibold text-body">{{ $category->name }}</a><div class="small text-body-secondary text-break">{{ $category->slug }}</div></div></td>
+                        <td class="small text-body-secondary">{{ $category->category_code }}</td>
+                        <td>{{ $category->parent?->name ?? '-' }}</td>
+                        <td>{{ $category->products_count }}</td>
+                        <td><x-status :value="$category->active ? 'active' : 'inactive'" /></td>
+                        <td>
+                            <div class="d-flex justify-content-end gap-2">
+                                <a href="{{ route('admin.product-categories.edit', $category) }}" class="btn btn-sm btn-outline-primary text-nowrap" aria-label="Edit {{ $category->name }}"><i class="bi bi-pencil me-1"></i> Edit</a>
+                                <form action="{{ route('admin.product-categories.destroy', $category) }}" method="POST" data-confirm="Archive the category {{ $category->name }}?" data-confirm-yes="Archive">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Archive {{ $category->name }}" title="Archive"><i class="bi bi-archive"></i></button></form>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6"><x-empty icon="tags" title="No product categories found">Change the search, or add a category.</x-empty></td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    @if ($categories->hasPages())<div class="card-footer">{{ $categories->links() }}</div>@endif
+</div>
 @endsection

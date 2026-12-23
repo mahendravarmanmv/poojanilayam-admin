@@ -1,98 +1,47 @@
 @extends('admin.layouts.app')
-@section('title', 'Pooja Add-ons')
+@section('title', 'Pooja add-ons')
 
 @section('content')
-<div class="container-fluid py-3">
-    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
-        <div>
-            <h1 class="h3 fw-bold mb-1">Pooja Add-ons</h1>
-            <p class="text-muted mb-0">Extra sevas devotees can add while booking a pooja, such as Annadanam or prasadam delivery. Prices are added to the booking total, and pooja taxes apply.</p>
-        </div>
-        <a href="{{ route('admin.pooja-addons.create', array_filter(['pooja_id' => request('pooja_id')])) }}" class="btn btn-primary text-nowrap">
-            <i class="bi bi-plus-lg me-1"></i> Add Add-ons
-        </a>
-    </div>
-
-    @if ($errors->any())
-        <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-    @endif
-
-    <form method="GET" action="{{ route('admin.pooja-addons.index') }}" class="card card-body border-0 shadow-sm rounded-4 mb-4">
-        <div class="row g-2 align-items-center">
-            <div class="col-12 col-lg-4">
-                <input type="search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search add-on or pooja name" aria-label="Search">
-            </div>
-            <div class="col-12 col-md-5 col-lg-3">
-                <select name="pooja_id" class="form-select" aria-label="Pooja">
-                    <option value="">All poojas</option>
-                    @foreach ($poojas as $pooja)
-                        <option value="{{ $pooja->id }}" @selected((string) request('pooja_id') === (string) $pooja->id)>{{ $pooja->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-8 col-md-3 col-lg-2">
-                <select name="status" class="form-select" aria-label="Status">
-                    <option value="">All statuses</option>
-                    <option value="active" @selected(request('status') === 'active')>Shown</option>
-                    <option value="inactive" @selected(request('status') === 'inactive')>Hidden</option>
-                </select>
-            </div>
-            <div class="col-4 col-md-2 col-lg-2"><button class="btn btn-primary w-100">Filter</button></div>
-            <div class="col-12 col-md-2 col-lg-1"><a href="{{ route('admin.pooja-addons.index') }}" class="btn btn-outline-secondary w-100">Clear</a></div>
-        </div>
-    </form>
-
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr><th>Pooja</th><th>Add-on group</th><th>Items &amp; prices</th><th class="text-center">Order</th><th>Status</th><th class="text-end">Actions</th></tr>
-                </thead>
-                <tbody>
+<x-page-head title="Pooja add-ons" text="Extra sevas devotees can add while booking, such as Annadanam or prasadam delivery. Pooja taxes apply.">
+    <a href="{{ route('admin.pooja-addons.create', array_filter(['pooja_id' => request('pooja_id')])) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add add-ons</a>
+</x-page-head>
+<div class="card border-0 shadow-sm">
+    <x-filters :action="route('admin.pooja-addons.index')" :fields="['q', 'pooja_id', 'status']">
+        <div class="col-12 col-xl"><input type="search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search add-on or pooja name" aria-label="Search add-on or pooja name"></div>
+        <div class="col-12 col-sm-8 col-xl-4"><select name="pooja_id" class="form-select" aria-label="Pooja" data-auto-submit><option value="">All poojas</option>@foreach ($poojas as $pooja)<option value="{{ $pooja->id }}" @selected((string) request('pooja_id') === (string) $pooja->id)>{{ $pooja->name }}</option>@endforeach</select></div>
+        <div class="col-12 col-sm-4 col-xl-2"><select name="status" class="form-select" aria-label="Status" data-auto-submit><option value="">All statuses</option><option value="active" @selected(request('status') === 'active')>Shown</option><option value="inactive" @selected(request('status') === 'inactive')>Hidden</option></select></div>
+    </x-filters>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Pooja</th><th>Items and prices</th><th>Order</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
                 @forelse ($addons as $addon)
                     <tr>
-                        <td class="fw-semibold">{{ $addon->pooja?->name ?? 'Deleted pooja' }}</td>
+                        <td><div><span class="fw-semibold">{{ $addon->pooja?->name ?? 'Deleted pooja' }}</span><div class="small text-body-secondary">{{ $addon->name }}{{ $addon->description ? ', ' . \Illuminate\Support\Str::limit($addon->description, 80) : '' }}</div></div></td>
                         <td>
-                            <div class="fw-semibold">{{ $addon->name }}</div>
-                            @if ($addon->description)<small class="text-muted">{{ \Illuminate\Support\Str::limit($addon->description, 80) }}</small>@endif
+                            <div>
+                                <ul class="list-unstyled small mb-0">
+                                    @foreach ($addon->options as $option)<li class="{{ $option->is_active ? '' : 'text-body-secondary text-decoration-line-through' }}">{{ $option->name }} <span class="fw-semibold">₹{{ number_format((float) $option->price, 2) }}</span></li>@endforeach
+                                </ul>
+                                @if ($addon->active_options_count < $addon->options->count())<div class="small text-body-secondary">{{ $addon->active_options_count }} of {{ $addon->options->count() }} shown</div>@endif
+                            </div>
                         </td>
+                        <td>{{ $addon->sort_order }}</td>
+                        <td><x-status :tone="$addon->is_active ? 'success' : 'secondary'">{{ $addon->is_active ? 'Shown' : 'Hidden' }}</x-status></td>
                         <td>
-                            <ul class="list-unstyled small mb-0">
-                                @foreach ($addon->options as $option)
-                                    <li class="{{ $option->is_active ? '' : 'text-muted text-decoration-line-through' }}">
-                                        {{ $option->name }} <span class="fw-semibold">₹{{ number_format((float) $option->price, 2) }}</span>
-                                    </li>
-                                @endforeach
-                            </ul>
-                            <small class="text-muted">{{ $addon->active_options_count }} of {{ $addon->options->count() }} shown</small>
-                        </td>
-                        <td class="text-center">{{ $addon->sort_order }}</td>
-                        <td>
-                            <span class="badge text-bg-{{ $addon->is_active ? 'success' : 'secondary' }}">{{ $addon->is_active ? 'Shown' : 'Hidden' }}</span>
-                        </td>
-                        <td class="text-end text-nowrap">
-                            <a href="{{ route('admin.pooja-addons.edit', $addon) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                            <form method="POST" action="{{ route('admin.pooja-addons.toggle-status', $addon) }}" class="d-inline">
-                                @csrf
-                                @method('PATCH')
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">{{ $addon->is_active ? 'Hide' : 'Show' }}</button>
-                            </form>
-                            <form method="POST" action="{{ route('admin.pooja-addons.destroy', $addon) }}" class="d-inline" onsubmit="return confirm('Delete these add-ons? Past bookings keep their add-on details.');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                            </form>
+                            <div class="d-flex justify-content-end gap-2">
+                                <a href="{{ route('admin.pooja-addons.edit', $addon) }}" class="btn btn-sm btn-outline-primary text-nowrap" aria-label="Edit {{ $addon->name }}"><i class="bi bi-pencil me-1"></i> Edit</a>
+                                <form method="POST" action="{{ route('admin.pooja-addons.toggle-status', $addon) }}">@csrf @method('PATCH')<button type="submit" class="btn btn-sm btn-outline-secondary">{{ $addon->is_active ? 'Hide' : 'Show' }}</button></form>
+                                <form method="POST" action="{{ route('admin.pooja-addons.destroy', $addon) }}" data-confirm="Delete these add-ons? Past bookings keep their add-on details." data-confirm-yes="Delete">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete {{ $addon->name }}" title="Delete"><i class="bi bi-trash"></i></button></form>
+                            </div>
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted py-5">No add-ons yet. Use <strong>Add Add-ons</strong> to offer extra sevas on a pooja's booking page.</td></tr>
+                    <tr><td colspan="5"><x-empty icon="plus-square" title="No add-ons found">Add add-ons to offer extra sevas on a pooja's booking page.</x-empty></td></tr>
                 @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if ($addons->hasPages())
-            <div class="card-footer bg-body py-3">{{ $addons->links() }}</div>
-        @endif
+            </tbody>
+        </table>
     </div>
+    @if ($addons->hasPages())<div class="card-footer">{{ $addons->links() }}</div>@endif
 </div>
 @endsection

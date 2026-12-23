@@ -1,6 +1,6 @@
 {{-- Website visitors (Google Analytics). Loaded into the dashboard by its script. --}}
 @if (!$configured)
-    <div class="card border-0 shadow-sm rounded-4">
+    <div class="card border-0 shadow-sm ">
         <div class="card-body p-4 d-flex align-items-start gap-3">
             <span class="d-inline-flex rounded-3 bg-warning-subtle text-gold-emphasis p-2 fs-5 lh-1"><i class="bi bi-plug"></i></span>
             <div>
@@ -10,7 +10,7 @@
         </div>
     </div>
 @elseif (!$report)
-    <div class="alert alert-warning border-0 shadow-sm rounded-4 mb-0" role="alert">
+    <div class="alert alert-warning border-0 shadow-sm  mb-0" role="alert">
         <i class="bi bi-exclamation-triangle-fill me-2"></i>Visitor numbers could not be loaded from Google. Please try again in a minute. If this continues, check the property ID, the key file and its Viewer access in Google Analytics.
     </div>
 @else
@@ -36,9 +36,9 @@
 
     <div class="row g-3 mb-3">
         <div class="col-12 col-xl">
-            <div class="card border-0 shadow-sm rounded-4 h-100 bg-primary text-white">
+            <div class="card border-0 shadow-sm h-100 pg-peacock text-white">
                 <div class="card-body p-3">
-                    <div class="small fw-semibold text-uppercase text-white-50"><i class="bi bi-broadcast me-1"></i>Online now</div>
+                    <div class="small fw-semibold text-white-50"><i class="bi bi-broadcast me-1"></i>Online now</div>
                     <div class="fs-2 fw-bold lh-sm my-1 text-gold" data-online-now>{{ $online ? number_format($online['now']) : '-' }}</div>
                     <div class="small text-white-50"><span data-online-half-hour>{{ $online ? number_format($online['half_hour']) : '-' }}</span> in the last 30 min</div>
                 </div>
@@ -46,9 +46,9 @@
         </div>
         @foreach ($tiles as [$label, $total, $icon])
             <div class="col-6 col-md-3 col-xl">
-                <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card border-0 shadow-sm h-100">
                     <div class="card-body p-3">
-                        <div class="small fw-semibold text-uppercase text-body-secondary"><i class="bi bi-{{ $icon }} me-1"></i>{{ $label }}</div>
+                        <div class="small fw-semibold text-body-secondary"><i class="bi bi-{{ $icon }} me-1"></i>{{ $label }}</div>
                         <div class="fs-2 fw-bold lh-sm my-1">{{ number_format($total['visitors']) }}</div>
                         <div class="small text-body-secondary">{{ number_format($total['views']) }} page views</div>
                     </div>
@@ -57,7 +57,7 @@
         @endforeach
     </div>
 
-    <div class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card border-0 shadow-sm  mb-3">
         <div class="card-body p-3 p-md-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h3 class="h6 fw-bold mb-0">Visitors over time</h3>
@@ -80,13 +80,13 @@
                             <span>{{ $caption }}</span><span>Highest: {{ number_format($highest) }}</span>
                         </div>
                         {{-- Bars are sized with SVG attributes, so no chart library or custom CSS is needed. --}}
-                        <svg width="100%" height="160" class="d-block text-primary" role="img" aria-label="{{ $caption }}">
+                        <svg width="100%" height="160" class="pg-chart d-block text-primary" role="img" aria-label="{{ $caption }}">
                             <line x1="0" y1="1" x2="100%" y2="1" stroke="currentColor" stroke-opacity=".12" />
                             <line x1="0" y1="50%" x2="100%" y2="50%" stroke="currentColor" stroke-opacity=".12" />
                             @foreach ($points as $point)
                                 @php $height = $point['visitors'] > 0 ? max(2, $point['visitors'] / $highest * 99) : 0; @endphp
                                 <rect x="{{ round(($loop->index + .15) * $slot, 3) }}%" y="{{ round(100 - $height, 2) }}%" width="{{ round($slot * .7, 3) }}%" height="{{ round($height, 2) }}%" rx="3" fill="currentColor" />
-                                <rect x="{{ round($loop->index * $slot, 3) }}%" y="0" width="{{ round($slot, 3) }}%" height="100%" fill="transparent" data-bs-toggle="tooltip" data-bs-title="{{ $point['label'] }}: {{ number_format($point['visitors']) }} {{ $point['visitors'] === 1 ? 'visitor' : 'visitors' }}" />
+                                <rect x="{{ round($loop->index * $slot, 3) }}%" y="0" width="{{ round($slot, 3) }}%" height="100%" fill="transparent" class="pg-band" data-tip="{{ json_encode(['title' => $point['label'], 'rows' => [['', $point['visitors'] === 1 ? 'visitor' : 'visitors', number_format($point['visitors'])]]]) }}" />
                             @endforeach
                             <line x1="0" y1="159.5" x2="100%" y2="159.5" stroke="currentColor" stroke-opacity=".35" />
                         </svg>
@@ -98,7 +98,7 @@
                         <details class="small mt-2">
                             <summary class="text-body-secondary">Show as a table</summary>
                             <div class="table-responsive mt-2">
-                                <table class="table table-sm mb-0">
+                                <table class="table table-sm table-keep mb-0">
                                     <thead class="table-light"><tr><th scope="col">{{ $unit }}</th><th scope="col" class="text-end">Visitors</th></tr></thead>
                                     <tbody>
                                         @foreach (array_reverse($points) as $point)
@@ -118,7 +118,7 @@
         @foreach ($lists as [$title, $icon, $items, $unit])
             @php $largest = max(1, 0, ...array_column($items, 'value')); @endphp
             <div class="col-12 col-md-6 col-xxl-3">
-                <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card border-0 shadow-sm h-100">
                     <div class="card-body p-3 p-md-4">
                         <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
                             <h3 class="h6 fw-bold mb-0"><i class="bi bi-{{ $icon }} text-primary me-2"></i>{{ $title }}</h3>

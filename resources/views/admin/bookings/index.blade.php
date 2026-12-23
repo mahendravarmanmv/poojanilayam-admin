@@ -1,115 +1,40 @@
 @extends('admin.layouts.app')
-@section('title', 'Pooja Bookings')
+@section('title', 'Pooja bookings')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 fw-bold mb-0">Pooja Bookings Directory</h1>
-</div>
+<x-page-head title="Pooja bookings" text="Poojas booked on the website, newest first." />
 
-<!-- Filters -->
-<div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-body">
-        <form method="GET" action="{{ route('admin.bookings.index') }}" class="row g-2">
-            <div class="col-12 col-md-4">
-                <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Booking #, pooja, name, phone or email">
-            </div>
-            <div class="col-6 col-md-3">
-                <select name="status" class="form-select">
-                    <option value="">All Statuses</option>
-                    @foreach($statuses as $st)
-                        <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ \App\Models\Booking::statusLabel($st) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-6 col-md-3">
-                <select name="type" class="form-select">
-                    <option value="">All Modes</option>
-                    <option value="offline" {{ request('type') === 'offline' ? 'selected' : '' }}>In person</option>
-                    <option value="online" {{ request('type') === 'online' ? 'selected' : '' }}>Online</option>
-                </select>
-            </div>
-            <div class="col-12 col-md-2">
-                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-filter me-1"></i> Filter</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Bookings List -->
-<div class="card border-0 shadow-sm rounded-4">
+<div class="card border-0 shadow-sm">
+    <x-filters :action="route('admin.bookings.index')" :fields="['search', 'status', 'type']">
+        <div class="col-12 col-xl"><input type="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Booking number, pooja, name, phone or email" aria-label="Search bookings"></div>
+        <div class="col-6 col-xl-3"><select name="status" class="form-select" aria-label="Status" data-auto-submit><option value="">All statuses</option>@foreach ($statuses as $st)<option value="{{ $st }}" @selected(request('status') === $st)>{{ \App\Models\Booking::statusLabel($st) }}</option>@endforeach</select></div>
+        <div class="col-6 col-xl-2"><select name="type" class="form-select" aria-label="How" data-auto-submit><option value="">In person and online</option><option value="offline" @selected(request('type') === 'offline')>In person</option><option value="online" @selected(request('type') === 'online')>Online</option></select></div>
+    </x-filters>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Booking #</th>
-                    <th>Customer</th>
-                    <th>Pooja Name</th>
-                    <th>Type</th>
-                    <th>Assigned Pujari</th>
-                    <th>Status</th>
-                    <th>Amount</th>
-                    <th>Scheduled For</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
+            <thead><tr><th>Booking</th><th>Devotee</th><th>Pooja</th><th>Date and time</th><th>Priest</th><th class="text-end">Amount</th><th>Status</th><th class="text-end d-none d-xxl-table-cell">Details</th></tr></thead>
             <tbody>
-                @forelse($bookings as $booking)
-                <tr>
-                    <td class="fw-bold">{{ $booking->booking_id ?? '#BK-'.$booking->id }}</td>
-                    <td>
-					<div class="fw-semibold">
-					{{ $booking->devotee_name ?: ($booking->customerProfile?->user?->name ?? 'Guest User') }}
-					</div>
-					<div class="text-muted small">
-					{{ $booking->devotee_phone ?: ($booking->customerProfile?->user?->mobile ?? 'N/A') }}
-					</div>
-                    </td>
-                    <td>{{ $booking->pooja?->name ?? $booking->templePooja?->name ?? 'Pooja' }}@if($booking->package_name)<div class="text-muted small">{{ $booking->package_name }}</div>@endif</td>
-                    <td><span class="badge bg-secondary">{{ ($booking->service_mode ?? "offline") === "online" ? "Online" : "In person" }}</span></td>
-					<td>
-					@php
-					$assignment = $booking->assignments->sortByDesc('id')->first();
-					@endphp
-
-					@if($assignment?->pujariProfile)
-					<span class="text-success fw-medium">
-					<i class="bi bi-person-check me-1"></i>
-					{{ $assignment->pujariProfile->display_name ?? $assignment->pujariProfile->user?->name ?? 'Assigned' }}
-					</span>
-					@else
-					<span class="text-danger small">
-					<i class="bi bi-exclamation-triangle me-1"></i>
-					Unassigned
-					</span>
-					@endif
-					</td>
-                    <td><span class="badge bg-light text-dark border">{{ \App\Models\Booking::statusLabel($booking->status) }}</span></td>
-                    <td class="text-nowrap">
-                        <div class="fw-semibold">₹{{ number_format((float) $booking->total_amount, 2) }}</div>
-                        @if($booking->payments->contains('payment_status', 'paid'))
-                            <div class="small text-success">Paid</div>
-                        @else
-                            <div class="small text-muted">Not paid</div>
-                        @endif
-                    </td>
-                    <td class="text-nowrap">
-                        {{ $booking->booking_date ? $booking->booking_date->format('d M Y') : 'TBD' }}
-                        @if($booking->start_time)<div class="small text-muted">{{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }}</div>@endif
-                    </td>
-                    <td class="text-end">
-                        <a href="{{ route('admin.bookings.show', $booking) }}" class="btn btn-sm btn-outline-primary">
-                            Manage <i class="bi bi-arrow-right"></i>
-                        </a>
-                    </td>
-                </tr>
+                @forelse ($bookings as $booking)
+                    @php
+                        $priest = $booking->assignments->sortByDesc('id')->first()?->pujariProfile;
+                        $open = in_array($booking->status, ['confirmed', 'assigned', 'in_progress'], true);
+                    @endphp
+                    <tr>
+                        <td><a href="{{ route('admin.bookings.show', $booking) }}" class="fw-semibold text-body text-nowrap">{{ $booking->booking_id ?? '#' . $booking->id }}<span class="d-block small fw-normal text-body-secondary">{{ ($booking->service_mode ?? 'offline') === 'online' ? 'Online' : 'In person' }}</span></a></td>
+                        <td><div>{{ $booking->devotee_name ?: ($booking->customerProfile?->user?->name ?? 'Guest') }}<div class="small text-body-secondary">{{ $booking->devotee_phone ?: $booking->customerProfile?->user?->mobile }}</div></div></td>
+                        <td><div>{{ $booking->pooja?->name ?? $booking->templePooja?->name ?? 'Pooja' }}@if ($booking->package_name)<div class="small text-body-secondary">{{ $booking->package_name }}</div>@endif</div></td>
+                        <td><div class="text-nowrap">{{ $booking->booking_date?->format('d M Y') ?? 'Not set' }}@if ($booking->start_time)<div class="small text-body-secondary">{{ \Illuminate\Support\Carbon::parse($booking->start_time)->format('h:i A') }}</div>@endif</div></td>
+                        <td>@if ($priest){{ $priest->display_name ?? $priest->user?->name ?? 'Assigned' }}@elseif ($open)<x-status tone="warning">No priest yet</x-status>@else<span class="text-body-secondary">-</span>@endif</td>
+                        <td class="text-end"><div class="text-nowrap"><span class="fw-semibold">₹{{ number_format((float) $booking->total_amount, 2) }}</span><div class="small {{ $booking->payments->contains('payment_status', 'paid') ? 'text-success-emphasis' : 'text-body-secondary' }}">{{ $booking->payments->contains('payment_status', 'paid') ? 'Paid' : 'Not paid' }}</div></div></td>
+                        <td><x-status :value="$booking->status">{{ \App\Models\Booking::statusLabel($booking->status) }}</x-status></td>
+                        <td class="text-end d-none d-xxl-table-cell"><a href="{{ route('admin.bookings.show', $booking) }}" class="btn btn-sm btn-outline-primary" aria-label="Open booking {{ $booking->booking_id }}">Open</a></td>
+                    </tr>
                 @empty
-                <tr><td colspan="9" class="text-center py-4 text-muted">No bookings found matching criteria.</td></tr>
+                    <tr><td colspan="8"><x-empty icon="calendar2-heart" title="No bookings found">Change the search, or wait for the next booking.</x-empty></td></tr>
                 @endforelse
             </tbody>
         </table>
     </div>
-    <div class="card-footer bg-body py-3">
-        {{ $bookings->links() }}
-    </div>
+    @if ($bookings->hasPages())<div class="card-footer">{{ $bookings->links() }}</div>@endif
 </div>
 @endsection

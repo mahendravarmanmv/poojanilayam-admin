@@ -73,7 +73,7 @@
 <hr class="my-4">
 
 <h5 class="mb-2">Module Assignments</h5>
-<p class="text-muted small">
+<p class="text-body-secondary small">
     Select the modules where this tax should be available.
     You can enable or disable it separately for each selected module.
 </p>

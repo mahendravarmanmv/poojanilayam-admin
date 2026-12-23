@@ -4,28 +4,8 @@
 @section('title', 'Edit Pooja Availability')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="mb-1">Edit Availability</h2>
-        <p class="text-muted mb-0">
-            Update the schedule for {{ $schedule->pooja?->name }}.
-        </p>
-    </div>
+<x-page-head title="Edit schedule" :text="$schedule->pooja?->name" :back="route('admin.pooja-availability.index')" back-text="Back to pooja availability" />
 
-    <a href="{{ route('admin.pooja-availability.index') }}" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Back
-    </a>
-</div>
-
-@if($errors->any())
-    <div class="alert alert-danger">
-        <ul class="mb-0">
-            @foreach($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
 
 <div class="card border-0 shadow-sm rounded-4">
     <div class="card-body">

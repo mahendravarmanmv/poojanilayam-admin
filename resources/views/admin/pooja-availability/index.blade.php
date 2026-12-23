@@ -4,82 +4,23 @@
 @section('title', 'Pooja Availability')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="mb-1">Pooja Availability</h2>
-        <p class="text-muted mb-0">Manage Pooja booking schedules and time slots.</p>
-    </div>
+<x-page-head title="Pooja availability" text="Booking schedules and time slots of each pooja." />
+
+
+
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl"><x-tile label="Active schedules" :value="$activeSchedulesCount" icon="calendar-check" /></div>
+    <div class="col-6 col-xl"><x-tile label="Slots made" :value="number_format($slotSummary['total'])" icon="grid" /></div>
+    <div class="col-6 col-xl"><x-tile label="Available" :value="number_format($slotSummary['available'])" icon="check2-circle" tone="success" /></div>
+    <div class="col-6 col-xl"><x-tile label="Fully booked" :value="number_format($slotSummary['fully_booked'])" icon="person-fill" tone="warning" /></div>
+    <div class="col-12 col-xl"><x-tile label="Blocked" :value="number_format($slotSummary['blocked'])" icon="slash-circle" tone="danger" /></div>
 </div>
-
-@if(session('success'))
-    <div class="alert alert-success">{{ session('success') }}</div>
-@endif
-
-@if($errors->any())
-    <div class="alert alert-danger">
-        <ul class="mb-0">
-            @foreach($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
-
-<div class="row g-3 mb-4">
-
-    <div class="col-md-4 col-xl">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-body">
-                <small class="text-muted">Active Schedules</small>
-                <h3 class="mb-0 mt-2">{{ $activeSchedulesCount }}</h3>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4 col-xl">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-body">
-                <small class="text-muted">Generated Slots</small>
-                <h3 class="mb-0 mt-2">{{ $slotSummary['total'] }}</h3>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4 col-xl">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-body">
-                <small class="text-muted">Slots Marked Available</small>
-                <h3 class="mb-0 mt-2 text-success">{{ $slotSummary['available'] }}</h3>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4 col-xl">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-body">
-                <small class="text-muted">Fully Booked Slots</small>
-                <h3 class="mb-0 mt-2 text-warning">{{ $slotSummary['fully_booked'] }}</h3>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4 col-xl">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-body">
-                <small class="text-muted">Blocked Slots</small>
-                <h3 class="mb-0 mt-2 text-danger">{{ $slotSummary['blocked'] }}</h3>
-            </div>
-        </div>
-    </div>
-
-</div>
-
 
 {{-- Add Availability --}}
 <div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-body py-3">
-        <h5 class="mb-0">Add Availability Schedule</h5>
+    <div class="card-header">
+        <h2 class="h5 mb-0"><i class="bi bi-plus-circle text-primary me-2"></i>Add a schedule</h2>
     </div>
 
     <div class="card-body">
@@ -90,7 +31,7 @@
                 <div class="col-md-4">
                     <label class="form-label">Select Pooja <span class="text-danger">*</span></label>
                     <select class="form-select" name="pooja_id" required>
-                        <option value="">-- Select Pooja --</option>
+                        <option value="">Choose a pooja</option>
                         @foreach($poojas as $pooja)
                             <option value="{{ $pooja->id }}"
                                 {{ old('pooja_id') == $pooja->id ? 'selected' : '' }}>
@@ -202,7 +143,7 @@
 
             <div class="mt-4">
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-plus-circle me-1"></i>Add Availability
+                    Add schedule
                 </button>
             </div>
         </form>
@@ -210,147 +151,46 @@
 </div>
 
 {{-- Existing Schedules --}}
-<div class="card border-0 shadow-sm rounded-4">
-    <div class="card-header bg-body py-3">
-        <h5 class="mb-0">Availability Schedules</h5>
-    </div>
-
-    <div class="card-body">
-        <form method="GET" action="{{ route('admin.pooja-availability.index') }}" class="row g-3 mb-4">
-            <div class="col-md-4">
-                <select name="pooja_id" class="form-select">
-                    <option value="">All Poojas</option>
-                    @foreach($poojas as $pooja)
-                        <option value="{{ $pooja->id }}"
-                            {{ request('pooja_id') == $pooja->id ? 'selected' : '' }}>
-                            {{ $pooja->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-3">
-                <select name="status" class="form-select">
-                    <option value="">All Statuses</option>
-                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
-                    <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
-                </select>
-            </div>
-            <div class="col-auto">
-                <button class="btn btn-primary">Filter</button>
-                <a href="{{ route('admin.pooja-availability.index') }}" class="btn btn-outline-secondary">Reset</a>
-            </div>
-        </form>
-
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover align-middle">
-                <thead class="table-light">
+<x-panel title="Schedules" icon="calendar3" flush>
+    <div class="border-top"><x-filters :action="route('admin.pooja-availability.index')" :fields="['pooja_id', 'status']">
+        <div class="col-12 col-sm-8 col-xl"><select name="pooja_id" class="form-select" aria-label="Pooja" data-auto-submit><option value="">All poojas</option>@foreach ($poojas as $pooja)<option value="{{ $pooja->id }}" @selected(request('pooja_id') == $pooja->id)>{{ $pooja->name }}</option>@endforeach</select></div>
+        <div class="col-12 col-sm-4 col-xl-3"><select name="status" class="form-select" aria-label="Status" data-auto-submit><option value="">All statuses</option><option value="active" @selected(request('status') === 'active')>Active</option><option value="inactive" @selected(request('status') === 'inactive')>Inactive</option></select></div>
+    </x-filters></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Pooja</th><th>When</th><th>Each slot</th><th>Slots</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @forelse ($schedules as $schedule)
+                    @php $when = $schedule->schedule_type === 'recurring' ? 'Every ' . (['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][$schedule->day_of_week] ?? 'week') : ($schedule->schedule_date?->format('D, d M Y') ?? '-'); @endphp
                     <tr>
-                        <th>#</th>
-                        <th>Pooja</th>
-                        <th>Schedule</th>
-                        <th>Date / Day</th>
-                        <th>Time</th>
-                        <th>Duration</th>
-                        <th>Capacity</th>
-                        <th>Generated Slots</th>
-                        <th>Status</th>
-                        <th class="text-center">Actions</th>
+                        <td class="fw-semibold">{{ $schedule->pooja?->name ?? 'Deleted pooja' }}</td>
+                        <td><div><span class="text-nowrap">{{ $when }}</span><div class="small text-body-secondary text-nowrap">{{ \Illuminate\Support\Carbon::parse($schedule->start_time)->format('h:i A') }} to {{ \Illuminate\Support\Carbon::parse($schedule->end_time)->format('h:i A') }}</div></div></td>
+                        <td><div>{{ $schedule->slot_duration_minutes }} min<div class="small text-body-secondary">{{ $schedule->capacity }} {{ Str::plural('booking', $schedule->capacity) }}</div></div></td>
+                        <td><a href="{{ route('admin.pooja-availability.slots', $schedule) }}" class="fw-semibold">{{ $schedule->booking_slots_count }}</a></td>
+                        <td><x-status :value="$schedule->status" /></td>
+                        <td>
+                            <div class="d-flex justify-content-end gap-2">
+                                <a href="{{ route('admin.pooja-availability.slots', $schedule) }}" class="btn btn-sm btn-outline-primary text-nowrap" aria-label="Slots of {{ $schedule->pooja?->name }}, {{ $when }}">See slots</a>
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false" aria-label="More for {{ $schedule->pooja?->name }}, {{ $when }}"><i class="bi bi-three-dots-vertical"></i></button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item" href="{{ route('admin.pooja-availability.edit', $schedule) }}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                                        <li><form method="POST" action="{{ route('admin.pooja-availability.toggle-status', $schedule) }}">@csrf @method('PATCH')<button type="submit" class="dropdown-item"><i class="bi bi-power me-2"></i>{{ $schedule->status === 'active' ? 'Turn off' : 'Turn on' }}</button></form></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><form method="POST" action="{{ route('admin.pooja-availability.destroy', $schedule) }}" data-confirm="Remove this schedule from availability? Existing booking records will be retained." data-confirm-yes="Remove">@csrf @method('DELETE')<button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Remove</button></form></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    @forelse($schedules as $schedule)
-                        <tr>
-                            <td>{{ $schedule->id }}</td>
-                            <td>{{ $schedule->pooja?->name ?? '—' }}</td>
-                            <td>
-                                {{ $schedule->schedule_type === 'recurring' ? 'Recurring Weekly' : 'Specific Date' }}
-                            </td>
-                            <td>
-                                @if($schedule->schedule_type === 'recurring')
-                                    {{ ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][$schedule->day_of_week] ?? '—' }}
-                                @else
-                                    {{ $schedule->schedule_date?->format('d M Y') ?? '—' }}
-                                @endif
-                            </td>
-                            <td>
-                                {{ \Carbon\Carbon::parse($schedule->start_time)->format('h:i A') }}
-                                -
-                                {{ \Carbon\Carbon::parse($schedule->end_time)->format('h:i A') }}
-                            </td>
-                            <td>{{ $schedule->slot_duration_minutes }} min</td>
-                            <td>{{ $schedule->capacity }}</td>
-                            <td>{{ $schedule->booking_slots_count }}</td>
-                            <td>
-                                @if($schedule->status === 'active')
-                                    <span class="badge bg-success">Active</span>
-                                @else
-                                    <span class="badge bg-secondary">Inactive</span>
-                                @endif
-                            </td>
-							<td class="text-center">
-							<div class="d-inline-flex gap-1">
-
-							{{-- Edit --}}
-							<a href="{{ route('admin.pooja-availability.edit', $schedule) }}"
-							class="btn btn-sm btn-outline-primary"
-							title="Edit">
-							<i class="bi bi-pencil-square"></i>
-							</a>
-
-							{{-- Activate / Deactivate --}}
-							<form method="POST"
-							action="{{ route('admin.pooja-availability.toggle-status', $schedule) }}">
-							@csrf
-							@method('PATCH')
-
-							<button type="submit"
-							class="btn btn-sm btn-outline-warning"
-							title="{{ $schedule->status === 'active' ? 'Deactivate' : 'Activate' }}">
-							<i class="bi bi-power"></i>
-							</button>
-							</form>
-
-							{{-- Delete --}}
-							<form method="POST"
-							action="{{ route('admin.pooja-availability.destroy', $schedule) }}"
-							onsubmit="return confirm('Remove this schedule from availability? Existing booking records will be retained.')">
-							@csrf
-							@method('DELETE')
-
-							<button type="submit"
-							class="btn btn-sm btn-outline-danger"
-							title="Remove">
-							<i class="bi bi-trash"></i>
-							</button>
-							</form>
-
-							{{-- View Generated Slots --}}
-							<a href="{{ route('admin.pooja-availability.slots', $schedule) }}"
-							class="btn btn-sm btn-outline-info"
-							title="View Generated Slots">
-							<i class="bi bi-calendar-week"></i>
-							</a>
-
-							</div>
-							</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="10" class="text-center text-muted py-4">
-                                No availability schedules found.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        <div class="mt-3">
-            {{ $schedules->links() }}
-        </div>
+                @empty
+                    <tr><td colspan="6"><x-empty icon="calendar-x" title="No schedules found">Add one above so customers can choose a date and time.</x-empty></td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
-</div>
-
+    @if ($schedules->hasPages())<div class="card-footer">{{ $schedules->links() }}</div>@endif
+</x-panel>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const type = document.getElementById('schedule_type');

@@ -34,7 +34,14 @@ use App\Http\Controllers\Admin\{
 	AdminAstrologyPageController,
 	AdminPriestsPageController,
 	AdminPriestPageController,
-	AdminVisitorStatsController
+	AdminVisitorStatsController,
+	AdminSearchController,
+	AdminAccountController,
+	AdminPaymentController,
+	AdminCustomerController,
+	AdminEnquiryController,
+	AdminNewsletterController,
+	AdminContactDetailsController
 };
 
 
@@ -48,6 +55,7 @@ Route::get('/login', [AdminAuthController::class, 'showLoginForm'])
     ->name('admin.login');
 
 Route::post('/login', [AdminAuthController::class, 'login'])
+    ->middleware('throttle:20,1,admin-login')
     ->name('admin.login.submit');
 
 Route::post('/logout', [AdminAuthController::class, 'logout'])
@@ -93,6 +101,30 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     Route::get('/dashboard/visitors', [AdminVisitorStatsController::class, 'show'])->name('dashboard.visitors');
     Route::get('/dashboard/visitors/online', [AdminVisitorStatsController::class, 'online'])->name('dashboard.visitors.online');
 
+    // Search box of the top bar
+    Route::get('/search', AdminSearchController::class)->middleware('throttle:120,1,admin-search')->name('search');
+
+    // Signed-in administrator
+    Route::get('account', [AdminAccountController::class, 'edit'])->name('account.edit');
+    Route::put('account', [AdminAccountController::class, 'update'])->name('account.update');
+    Route::put('account/password', [AdminAccountController::class, 'password'])->middleware('throttle:10,1,admin-password')->name('account.password');
+
+    // Every customer payment in one list
+    Route::get('payments', [AdminPaymentController::class, 'index'])->name('payments.index');
+    Route::get('payments/export', [AdminPaymentController::class, 'export'])->name('payments.export');
+
+    // Customers, contact page enquiries and newsletter sign-ups
+    Route::get('customers', [AdminCustomerController::class, 'index'])->name('customers.index');
+    Route::get('customers/{customer}', [AdminCustomerController::class, 'show'])->whereNumber('customer')->name('customers.show');
+    Route::resource('enquiries', AdminEnquiryController::class)->only(['index', 'show', 'update', 'destroy']);
+    Route::get('newsletter', [AdminNewsletterController::class, 'index'])->name('newsletter.index');
+    Route::get('newsletter/export', [AdminNewsletterController::class, 'export'])->name('newsletter.export');
+    Route::delete('newsletter/{subscriber}', [AdminNewsletterController::class, 'destroy'])->name('newsletter.destroy');
+
+    // Phone, email, hours and address shown on the website
+    Route::get('contact-details', [AdminContactDetailsController::class, 'edit'])->name('contact-details.edit');
+    Route::put('contact-details', [AdminContactDetailsController::class, 'update'])->name('contact-details.update');
+
     // Pooja Bookings Management & Assignment
     Route::resource('bookings', AdminBookingController::class)->only(['index', 'show']);
     Route::post('bookings/{booking}/assign', [AdminBookingController::class, 'assignPujari'])->name('bookings.assign');
@@ -107,6 +139,7 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
 	Route::patch('cancellations/{cancellation}/refunded', [\App\Http\Controllers\Admin\AdminCancellationController::class, 'markRefunded'])->name('cancellations.refunded');
    
 	// Pooja Catalog Management
+    Route::patch('poojas/{pooja}/restore', [AdminPoojaCatalogController::class, 'restore'])->whereNumber('pooja')->name('poojas.restore');
     Route::resource('poojas', AdminPoojaCatalogController::class)->except('show');
 	Route::resource('pooja-categories',AdminPoojaCategoryController::class)->except(['show']);
 	// Pooja Deity Management
@@ -153,7 +186,9 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     Route::get('products/import', [AdminProductImportController::class, 'show'])->name('products.import');
     Route::get('products/import/sample', [AdminProductImportController::class, 'template'])->name('products.import.template');
     Route::post('products/import', [AdminProductImportController::class, 'import'])->name('products.import.store');
-    Route::resource('products', AdminProductController::class);
+    Route::patch('products/{product}/restore', [AdminProductController::class, 'restore'])->whereNumber('product')->name('products.restore');
+    Route::delete('products/{product}/forever', [AdminProductController::class, 'forceDestroy'])->whereNumber('product')->name('products.force-destroy');
+    Route::resource('products', AdminProductController::class)->except(['show']);
     Route::resource('product-categories', AdminProductCategoryController::class)->except(['show']);
 
     // Store settings & delivery pincodes
@@ -229,7 +264,7 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     Route::put('priests-page', [AdminPriestsPageController::class, 'update'])->name('priests-page.update');
 
     // Astrology Consultations
-    Route::resource('astrology', AdminAstrologyController::class)->only(['index', 'show']);
+    Route::resource('astrology', AdminAstrologyController::class)->only(['index', 'show'])->parameters(['astrology' => 'booking']);
     Route::post('astrology/{booking}/status', [AdminAstrologyController::class, 'updateStatus'])->name('astrology.status');
 
     // Digital & Live Poojas
@@ -242,11 +277,12 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     Route::post('settlements/payout/{payout}', [AdminSettlementController::class, 'executePayout'])->name('settlements.payout');
 
     // Customer Support Desk
-    Route::resource('support', AdminSupportController::class)->only(['index', 'show']);
+    Route::resource('support', AdminSupportController::class)->only(['index', 'show'])->parameters(['support' => 'ticket']);
+    Route::post('support/options', [AdminSupportController::class, 'addOptions'])->name('support.options');
     Route::post('support/{ticket}/reply', [AdminSupportController::class, 'reply'])->name('support.reply');
+    Route::get('support/attachments/{attachment}', [AdminSupportController::class, 'attachment'])->name('support.attachment');
 
     // CMS & Banners
     Route::get('cms/banners', [AdminCmsController::class, 'banners'])->name('cms.banners');
     Route::post('cms/banners', [AdminCmsController::class, 'storeBanner'])->name('cms.banners.store');
-    Route::get('cms/blogs', [AdminCmsController::class, 'blogs'])->name('cms.blogs');
 });

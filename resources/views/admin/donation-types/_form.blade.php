@@ -1,5 +1,5 @@
-
-<div class="mb-3">
+<div class="row g-3">
+<div class="col-12 col-md-6">
     <label for="type_code" class="form-label">Type Code</label>
     <input
         type="text"
@@ -14,7 +14,7 @@
     @enderror
 </div>
 
-<div class="mb-3">
+<div class="col-12 col-md-6">
     <label for="name" class="form-label">Donation Type Name</label>
     <input
         type="text"
@@ -29,8 +29,8 @@
     @enderror
 </div>
 
-<div class="mb-3">
-    <label for="slug" class="form-label">Slug (Optional)</label>
+<div class="col-12 col-md-6">
+    <label for="slug" class="form-label">Web address name (optional)</label>
     <input
         type="text"
         name="slug"
@@ -43,7 +43,7 @@
     @enderror
 </div>
 
-<div class="mb-3">
+<div class="col-12 order-md-1">
     <label for="description" class="form-label">Description</label>
     <textarea
         name="description"
@@ -56,7 +56,7 @@
     @enderror
 </div>
 
-<div class="mb-3">
+<div class="col-12 order-md-1">
     <label for="image" class="form-label">Donation Type Image</label>
 
     <input
@@ -67,7 +67,7 @@
         accept="image/jpeg,image/png,image/webp"
     >
 
-    <small class="text-muted">
+    <small class="text-body-secondary">
         Shown on the website's Donations page occasion card. Use a landscape photo (best 800 x 600 or larger, 4:3);
         it is cropped to 4:3 and saved as a compressed WebP. Allowed formats: JPG, JPEG, PNG, WEBP. Maximum size: 5MB.
     </small>
@@ -89,7 +89,7 @@
     @endif
 </div>
 
-<div class="mb-3">
+<div class="col-12 col-md-3">
     <label for="status" class="form-label">Status</label>
     <select name="status" id="status" class="form-select" required>
         <option value="active"
@@ -103,7 +103,7 @@
     </select>
 </div>
 
-<div class="mb-3">
+<div class="col-12 col-md-3">
     <label for="sort_order" class="form-label">Display Order</label>
     <input
         type="number"
@@ -117,6 +117,7 @@
     @error('sort_order')
         <div class="invalid-feedback">{{ $message }}</div>
     @enderror
+</div>
 </div>
 <div class="d-flex gap-2 mt-4">
     <button type="submit" class="btn btn-primary">

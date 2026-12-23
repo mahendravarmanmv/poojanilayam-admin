@@ -4,17 +4,13 @@
 
 @section('content')
 @php $frontend = rtrim((string) config('store.frontend_url'), '/'); @endphp
-<div class="container-fluid py-3">
-    <div class="mb-3">
-        <h1 class="h3 fw-bold mb-1">Astrology</h1>
-        <p class="text-muted mb-0">Texts and banner image of the website's Astrology page.</p>
-    </div>
+<div>
+    <x-page-head title="Astrology" text="Texts and banner image of the website's Astrology page.">
+    <a href="{{ rtrim((string) config('store.frontend_url'), '/') . '/astrology' }}" target="_blank" rel="noopener" class="btn btn-outline-primary"><i class="bi bi-box-arrow-up-right me-1"></i> View on Website</a>
+</x-page-head>
 
     @include('admin.horoscopes._nav')
 
-    @if ($errors->any())
-        <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-    @endif
 
     <form method="POST" action="{{ route('admin.astrology-page.update') }}" enctype="multipart/form-data">
         @csrf
@@ -28,7 +24,7 @@
             ] as $group => $keys)
                 <div class="col-12 col-xl-6">
                     <div class="card border-0 shadow-sm rounded-4 h-100">
-                        <div class="card-header bg-body fw-semibold">{{ $group }}</div>
+                        <div class="card-header h5 mb-0">{{ $group }}</div>
                         <div class="card-body">
                             @foreach ($keys as $key)
                                 @php
@@ -49,7 +45,7 @@
 
                             @if ($group === 'Top banner')
                                 <div class="mb-1">
-                                    <label for="hero_image" class="form-label">Banner image <span class="text-muted small">(optional)</span></label>
+                                    <label for="hero_image" class="form-label">Banner image <span class="text-body-secondary small">(optional)</span></label>
                                     <div class="d-flex align-items-start gap-3">
                                         <img src="{{ $frontend . '/' . ltrim($heroImage ?: 'images/astrology-hero.webp', '/') }}" alt="" width="160" height="90" class="rounded border object-fit-cover flex-shrink-0" onerror="this.classList.add('d-none')">
                                         <div class="flex-grow-1">

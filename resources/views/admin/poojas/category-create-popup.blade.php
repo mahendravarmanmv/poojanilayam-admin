@@ -8,7 +8,7 @@
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="quick_category_name">Category Name <span class="text-danger">*</span></label>
+                    <label class="form-label" for="quick_category_name">Category Name <span class="text-danger">*</span></label>
                     <input type="text" id="quick_category_name" class="form-control" placeholder="e.g., Dosha Nivarana Poojas" autocomplete="off">
                     <div id="quick_cat_error" class="text-danger small mt-2 d-none"></div>
                 </div>

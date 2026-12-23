@@ -3,16 +3,9 @@
 @section('title', 'Edit ' . $sign->english_name)
 
 @section('content')
-<div class="container-fluid py-3">
-    <div class="mb-4">
-        <a href="{{ route('admin.zodiac-signs.index') }}" class="text-decoration-none small">&larr; Back to zodiac signs</a>
-        <h1 class="h3 fw-bold mt-2 mb-1"><span class="me-2">{{ $sign->glyph() }}</span>Edit {{ $sign->english_name }}</h1>
-        <p class="text-muted mb-0">The website link for this sign stays <code>/astrology/horoscope?sign={{ $sign->slug }}</code>.</p>
-    </div>
+<div>
+    <x-page-head :title="$sign->glyph() . ' ' . $sign->english_name" text="Zodiac sign on the Astrology page" :back="route('admin.zodiac-signs.index')" back-text="Back to zodiac signs" />
 
-    @if ($errors->any())
-        <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-    @endif
 
     <form method="POST" action="{{ route('admin.zodiac-signs.update', $sign) }}" class="card card-body border-0 shadow-sm rounded-4">
         @csrf
@@ -34,7 +27,7 @@
                 </div>
             @endforeach
             <div class="col-12">
-                <label for="description" class="form-label">About this sign <span class="text-muted small">(optional, shown on the sign's reading page)</span></label>
+                <label for="description" class="form-label">About this sign <span class="text-body-secondary small">(optional, shown on the sign's reading page)</span></label>
                 <textarea id="description" name="description" rows="4" class="form-control @error('description') is-invalid @enderror">{{ old('description', $sign->description) }}</textarea>
                 @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>

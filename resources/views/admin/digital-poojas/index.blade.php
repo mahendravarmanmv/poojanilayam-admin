@@ -2,12 +2,10 @@
 @section('title', 'Digital & Live Poojas')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 fw-bold mb-0">Digital Poojas & Live Broadcast Streams</h1>
-</div>
+<x-page-head title="Digital poojas" text="Live broadcasts and recordings." />
 
 <div class="card border-0 shadow-sm rounded-4">
-    <div class="card-header bg-body py-3">
+    <div class="card-header">
         <h6 class="fw-bold mb-0"><i class="bi bi-broadcast me-2 text-danger"></i>Active Live Pooja Streams</h6>
     </div>
     <div class="table-responsive">

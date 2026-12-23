@@ -4,23 +4,13 @@
 @section('title', 'Create Pooja Category')
 
 @section('content')
-<div class="container-fluid px-4 py-4">
+<div>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h3 fw-bold mb-0">Create Pooja Category</h1>
-            <p class="text-muted small mb-0">Add a new category to the Pooja catalog.</p>
-        </div>
-
-        <a href="{{ route('admin.pooja-categories.index') }}"
-           class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i> Back to Categories
-        </a>
-    </div>
+    <x-page-head title="Add pooja category" text="Groups poojas on the website." :back="route('admin.pooja-categories.index')" back-text="Back to pooja categories" />
 
     <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-header bg-body py-3">
-            <h5 class="mb-0">Category Information</h5>
+        <div class="card-header">
+            <h2 class="h5 mb-0">Category Information</h2>
         </div>
 
         <div class="card-body">
@@ -32,7 +22,7 @@
                 <div class="row g-3">
 
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold">
+                        <label class="form-label">
                             Category Name <span class="text-danger">*</span>
                         </label>
 
@@ -50,7 +40,7 @@
                     </div>
 
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold">
+                        <label class="form-label">
                             Description
                         </label>
 

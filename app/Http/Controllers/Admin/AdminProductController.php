@@ -5,10 +5,14 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\ManagesStoreProducts;
 use App\Http\Controllers\Controller;
 use App\Models\Inventory;
+use App\Models\CartItem;
 use App\Models\InventoryTransaction;
+use App\Models\OrderItem;
 use App\Models\SystemSetting;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\ProductImage;
+use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -21,7 +25,9 @@ class AdminProductController extends Controller
     public function index(Request $request)
     {
         $lowStock = $this->lowStockThreshold();
+        $archived = $request->input('status') === 'archived';
         $products = Product::query()
+            ->when($archived, fn ($q) => $q->onlyTrashed())
             ->with(['category', 'prices' => fn ($q) => $q->where('active', true)->orderBy('pricing_type'), 'inventories' => fn ($q) => $q->where('active', true), 'images' => fn ($q) => $q->where('active', true)->orderBy('sort_order')])
             ->when($request->filled('search'), function ($q) use ($request) {
                 $term = trim((string) $request->input('search'));
@@ -45,7 +51,10 @@ class AdminProductController extends Controller
             ->paginate(15)->withQueryString();
 
         $categories = ProductCategory::query()->where('active', true)->orderBy('name')->get();
-        return view('admin.products.index', compact('products', 'categories', 'lowStock'));
+        return view('admin.products.index', compact('products', 'categories', 'lowStock', 'archived') + [
+            'archivedCount' => Product::onlyTrashed()->count(),
+            'keptReasons' => $archived ? $this->keptReasons($products->pluck('id')->all()) : [],
+        ]);
     }
 
     public function create()
@@ -128,7 +137,58 @@ class AdminProductController extends Controller
         // Soft-delete keeps historical order/cart references intact while hiding it from the storefront.
         $product->update(['active' => false]);
         $product->delete();
-        return redirect()->route('admin.products.index')->with('success', 'Product archived and removed from the Store.');
+        return redirect()->route('admin.products.index')->with('success', 'Product archived and removed from the Store. You can bring it back from the Archived list.');
+    }
+
+    /** Brings an archived product back. It stays hidden until it is switched on, so price and stock can be checked first. */
+    public function restore(int $product)
+    {
+        $archived = Product::onlyTrashed()->findOrFail($product);
+        $archived->restore();
+
+        return redirect()->route('admin.products.edit', $archived)
+            ->with('success', '"' . $archived->name . '" is back. Check the price and stock, switch on "Visible on Store" and save to sell it again.');
+    }
+
+    /** Removes an archived product for good. Products that were ordered or reviewed are kept, so past orders stay complete. */
+    public function forceDestroy(int $product)
+    {
+        [$name, $paths] = DB::transaction(function () use ($product) {
+            $archived = Product::onlyTrashed()->lockForUpdate()->findOrFail($product);
+            if ($reason = $this->keptReasons([$archived->id])[$archived->id] ?? null) {
+                throw ValidationException::withMessages(['product' => '"' . $archived->name . '" cannot be deleted forever. ' . $reason]);
+            }
+
+            $paths = DB::table('product_images')->where('product_id', $archived->id)->pluck('file_path')->all();
+            CartItem::query()->where('product_id', $archived->id)->delete();
+            // The database removes its prices, stock, photos and wishlist entries with it.
+            $archived->forceDelete();
+
+            return [$archived->name, $paths];
+        });
+
+        foreach (array_unique($paths) as $path) {
+            if (! ProductImage::query()->where('file_path', $path)->exists()) $this->removeSavedImage($path);
+        }
+
+        return redirect()->route('admin.products.index', ['status' => 'archived'])->with('success', '"' . $name . '" was deleted forever.');
+    }
+
+    /**
+     * Why these products must be kept. Products that can be deleted are not in the list.
+     *
+     * @param int[] $ids
+     * @return array<int, string>
+     */
+    private function keptReasons(array $ids): array
+    {
+        $orders = OrderItem::query()->whereIn('product_id', $ids)->groupBy('product_id')
+            ->selectRaw('product_id, COUNT(DISTINCT order_id) as total')->pluck('total', 'product_id')
+            ->map(fn ($total) => 'Kept because it is in ' . $total . ' past ' . ($total == 1 ? 'order.' : 'orders.'))->all();
+        $reviews = Review::query()->withoutGlobalScopes()->where('reviewable_type', Product::class)->whereIn('reviewable_id', $ids)
+            ->distinct()->pluck('reviewable_id')->mapWithKeys(fn ($id) => [$id => 'Kept because customers reviewed it.'])->all();
+
+        return $orders + $reviews;
     }
 
     private function validatedData(Request $request, ?Product $product = null): array

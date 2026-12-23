@@ -1,162 +1,50 @@
 @extends('admin.layouts.app')
+@section('title', 'Donations')
 
 @section('content')
-@php $frontendUrl = rtrim((string) config('store.frontend_url'), '/'); @endphp
-<div class="container-fluid py-3">
+<x-page-head title="Donations" text="Donations made on the website, newest first.">
+    <a href="{{ rtrim((string) config('store.frontend_url'), '/') }}/donations" target="_blank" rel="noopener" class="btn btn-outline-primary"><i class="bi bi-box-arrow-up-right me-1"></i> See the page</a>
+    <a href="{{ route('admin.donation-types.index') }}" class="btn btn-primary"><i class="bi bi-tags me-1"></i> Donation types</a>
+</x-page-head>
 
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-        <div>
-            <h1 class="h3 fw-bold mb-1">Donations Directory</h1>
-            <p class="text-muted mb-0">Donations made on the website, with their online payment status.</p>
-        </div>
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><x-tile label="Amount received" :value="'₹' . number_format((float) $totals->paid_amount, 2)" icon="heart-fill" tone="success" /></div>
+    <div class="col-6 col-xl-3"><x-tile label="Paid donations" :value="number_format((int) $totals->paid_count)" icon="check2-circle" tone="primary" /></div>
+    <div class="col-6 col-xl-3"><x-tile label="Awaiting payment" :value="number_format((int) $totals->pending_count)" icon="hourglass-split" tone="warning" /></div>
+    <div class="col-6 col-xl-3"><x-tile label="Failed or cancelled" :value="number_format((int) $totals->failed_count)" icon="x-circle" tone="danger" /></div>
+</div>
 
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{{ $frontendUrl }}/donations" target="_blank" rel="noopener" class="btn btn-outline-primary">
-                <i class="bi bi-box-arrow-up-right me-1"></i> View Donations Page
-            </a>
-            <a href="{{ route('admin.donation-types.index') }}" class="btn btn-primary">
-                <i class="bi bi-tags me-1"></i> Donation Types
-            </a>
-        </div>
-    </div>
-
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-xl-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
-                <div class="text-muted small">Amount received</div>
-                <div class="h4 mb-0 text-success">₹{{ number_format((float) $totals->paid_amount, 2) }}</div>
-            </div></div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
-                <div class="text-muted small">Successful donations</div>
-                <div class="h4 mb-0">{{ (int) $totals->paid_count }}</div>
-            </div></div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
-                <div class="text-muted small">Awaiting payment</div>
-                <div class="h4 mb-0 text-warning">{{ (int) $totals->pending_count }}</div>
-            </div></div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
-                <div class="text-muted small">Failed / cancelled</div>
-                <div class="h4 mb-0 text-danger">{{ (int) $totals->failed_count }}</div>
-            </div></div>
-        </div>
-    </div>
-
-    <form method="GET" action="{{ route('admin.donations.index') }}" class="card card-body border-0 shadow-sm rounded-4 mb-4">
-        <div class="row g-2 align-items-end">
-            <div class="col-12 col-xl-2">
-                <label class="form-label small text-muted mb-1" for="q">Search</label>
-                <input type="search" id="q" name="q" value="{{ request('q') }}" class="form-control"
-                    placeholder="Donation ID, reference, receipt, payment ID, donor, email, phone">
-            </div>
-            <div class="col-6 col-md-3 col-xl-2">
-                <label class="form-label small text-muted mb-1" for="status">Status</label>
-                <select id="status" name="status" class="form-select">
-                    <option value="">All statuses</option>
-                    @foreach ($statuses as $status)
-                        <option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-6 col-md-3 col-xl-2">
-                <label class="form-label small text-muted mb-1" for="type">Donation type</label>
-                <select id="type" name="type" class="form-select">
-                    <option value="">All types</option>
-                    @foreach ($donationTypes as $type)
-                        <option value="{{ $type->id }}" @selected((string) request('type') === (string) $type->id)>{{ $type->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-6 col-md-3 col-xl-2">
-                <label class="form-label small text-muted mb-1" for="from">From</label>
-                <input type="date" id="from" name="from" value="{{ request('from') }}" class="form-control">
-            </div>
-            <div class="col-6 col-md-3 col-xl-2">
-                <label class="form-label small text-muted mb-1" for="to">To</label>
-                <input type="date" id="to" name="to" value="{{ request('to') }}" class="form-control">
-            </div>
-            <div class="col-6 col-md-3 col-xl-1"><button class="btn btn-primary w-100">Filter</button></div>
-            <div class="col-6 col-md-3 col-xl-1"><a href="{{ route('admin.donations.index') }}" class="btn btn-outline-secondary w-100">Clear</a></div>
-        </div>
-        @if ($errors->any())
-            <div class="text-danger small mt-2">{{ $errors->first() }}</div>
-        @endif
-    </form>
-
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light"><tr>
-                    <th>Donation ID</th><th>Donor</th><th>Type / Campaign</th>
-                    <th class="text-end">Amount</th><th>Status</th><th>Payment</th><th>Receipt</th><th>Created Date</th><th class="text-end">Action</th>
-                </tr></thead>
-                <tbody>
+<div class="card border-0 shadow-sm">
+    <x-filters :action="route('admin.donations.index')" :fields="['q', 'status', 'type', 'from', 'to']">
+        <div class="col-12 col-xl-6"><input type="search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Donation ID, receipt, payment ID, donor, email or phone" aria-label="Search donations"></div>
+        <div class="col-6 col-xl-3"><select name="status" class="form-select" aria-label="Status" data-auto-submit><option value="">All statuses</option>@foreach ($statuses as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>@endforeach</select></div>
+        <div class="col-6 col-xl-3"><select name="type" class="form-select" aria-label="Donation type" data-auto-submit><option value="">All types</option>@foreach ($donationTypes as $type)<option value="{{ $type->id }}" @selected((string) request('type') === (string) $type->id)>{{ $type->name }}</option>@endforeach</select></div>
+        <div class="col-12 col-sm-6 col-xl-3"><div class="input-group"><span class="input-group-text">From</span><input type="date" name="from" value="{{ request('from') }}" class="form-control" aria-label="From date"></div></div>
+        <div class="col-12 col-sm-6 col-xl-3"><div class="input-group"><span class="input-group-text">To</span><input type="date" name="to" value="{{ request('to') }}" class="form-control" aria-label="To date"></div></div>
+    </x-filters>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Donation</th><th>Donor</th><th>For</th><th class="text-end">Amount</th><th>Status</th><th>Payment</th><th>Receipt</th><th>Given</th><th class="text-end">Details</th></tr></thead>
+            <tbody>
                 @forelse ($donations as $donation)
-                    @php
-                        $statusClass = match ($donation->status) {
-                            'successful' => 'success',
-                            'failed', 'cancelled', 'refunded' => 'danger',
-                            'processing' => 'info',
-                            default => 'warning',
-                        };
-                        $payment = $donation->payments->first();
-                        $paymentClass = match ($payment?->payment_status) {
-                            'success' => 'success',
-                            'failed' => 'danger',
-                            default => 'warning',
-                        };
-                    @endphp
+                    @php $payment = $donation->payments->first(); @endphp
                     <tr>
-                        <td><div class="fw-semibold">{{ $donation->donation_id }}</div><small class="text-muted">{{ $donation->reference_id }}</small></td>
-                        <td>
-                            <div class="fw-semibold">{{ $donation->donor_name }}</div>
-                            <small class="text-muted d-block">{{ $donation->donor_email ?: 'No email' }}</small>
-                            <small class="text-muted">{{ $donation->donor_mobile ?: 'No phone' }}</small>
-                            @if ($donation->is_anonymous)
-                                <span class="badge text-bg-light border ms-1">Private</span>
-                            @endif
-                        </td>
-                        <td><div>{{ $donation->donationType?->name ?? '—' }}</div><small class="text-muted">{{ $donation->donationCampaign?->name ?? ($donation->temple?->name ?? 'General donation') }}</small></td>
-                        <td class="text-end text-nowrap fw-semibold">{{ $donation->currency_code }} {{ number_format((float) $donation->amount, 2) }}</td>
-                        <td><span class="badge text-bg-{{ $statusClass }}">{{ ucfirst($donation->status) }}</span></td>
-                        <td>
-                            @if ($payment)
-                                <span class="badge text-bg-{{ $paymentClass }}">{{ ucfirst($payment->gateway) }} · {{ ucfirst($payment->payment_status) }}</span>
-                                <small class="d-block text-muted">{{ $payment->gateway_payment_id ?: $payment->gateway_order_id }}</small>
-                            @else
-                                <span class="text-muted">—</span>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($donation->receipt)
-                                <span class="badge text-bg-{{ $donation->receipt->status === 'issued' ? 'success' : 'secondary' }}">{{ ucfirst($donation->receipt->status) }}</span>
-                                <small class="d-block text-muted">{{ $donation->receipt->receipt_number }}</small>
-                            @else <span class="text-muted">Not issued</span> @endif
-                        </td>
-                        <td class="text-nowrap">{{ $donation->created_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</td>
-                        <td class="text-end"><a href="{{ route('admin.donations.show', $donation) }}" class="btn btn-sm btn-outline-primary">View</a></td>
+                        <td><a href="{{ route('admin.donations.show', $donation) }}" class="fw-semibold text-body">{{ $donation->donation_id }}</a></td>
+                        <td><div>{{ $donation->donor_name }}@if ($donation->is_anonymous) <x-status tone="secondary" icon="lock-fill">Private</x-status>@endif<div class="small text-body-secondary text-break">{{ $donation->donor_mobile ?: ($donation->donor_email ?: 'No phone or email') }}</div></div></td>
+                        <td><div>{{ $donation->donationType?->name ?? '-' }}@if ($donation->donationCampaign || $donation->temple)<div class="small text-body-secondary">{{ $donation->donationCampaign?->name ?? $donation->temple?->name }}</div>@endif</div></td>
+                        <td class="text-end fw-semibold text-nowrap">₹{{ number_format((float) $donation->amount, 2) }}</td>
+                        <td><x-status :value="$donation->status" :tone="$donation->status === 'refunded' ? 'info' : null" /></td>
+                        <td>@if ($payment)<div>{{ \App\Services\Admin\Money::gatewayLabel($payment->gateway) }} · {{ ucfirst($payment->payment_status) }}<div class="small text-body-secondary text-break">{{ $payment->gateway_payment_id ?: $payment->gateway_order_id }}</div></div>@else<span class="text-body-secondary">-</span>@endif</td>
+                        <td>@if ($donation->receipt)<span class="small text-break">{{ $donation->receipt->receipt_number }}</span>@else<span class="text-body-secondary">Not issued</span>@endif</td>
+                        <td class="small text-body-secondary"><x-time :at="$donation->created_at" /></td>
+                        <td class="text-end"><a href="{{ route('admin.donations.show', $donation) }}" class="btn btn-sm btn-outline-primary" aria-label="Open donation {{ $donation->donation_id }}">Open</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="text-center py-5">
-                        <div class="fw-semibold mb-1">No donations found.</div>
-                        <div class="text-muted small">
-                            @if (request()->hasAny(['q', 'status', 'type', 'from', 'to']) && request()->query())
-                                Try clearing the filters.
-                            @else
-                                Donations made on the website's Donations page will appear here.
-                            @endif
-                        </div>
-                    </td></tr>
+                    <tr><td colspan="9"><x-empty icon="heart" title="No donations found">{{ request()->hasAny(['q', 'status', 'type', 'from', 'to']) ? 'Try clearing the filters.' : 'Donations made on the website appear here.' }}</x-empty></td></tr>
                 @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if ($donations->hasPages())<div class="card-footer bg-body">{{ $donations->links() }}</div>@endif
+            </tbody>
+        </table>
     </div>
+    @if ($donations->hasPages())<div class="card-footer">{{ $donations->links() }}</div>@endif
 </div>
 @endsection

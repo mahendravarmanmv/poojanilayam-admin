@@ -92,7 +92,8 @@ class PoojaBookingAdminTest extends TestCase
             ->assertSee('POOJA_TEST_1');
 
         // The dashboard shows the same booking with its devotee and pooja.
-        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Sync Test Homam')->assertSee('Ravi Devotee');
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Ravi Devotee')
+            ->assertViewHas('week', fn (array $week) => $week['visits']->contains(fn ($visit) => $visit->part === 'pooja' && $visit->id === $this->bookingId && $visit->title === 'Sync Test Homam' && $visit->customer === 'Ravi Devotee'));
     }
 
     public function test_bookings_can_be_searched_by_devotee_mobile(): void

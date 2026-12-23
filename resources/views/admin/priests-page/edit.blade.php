@@ -4,23 +4,12 @@
 
 @section('content')
 @php $frontend = rtrim((string) config('store.frontend_url'), '/'); @endphp
-<div class="container-fluid py-3">
-    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
-        <div>
-            <h1 class="h3 fw-bold mb-1">Priests Page</h1>
-            <p class="text-muted mb-0">
-                Texts of the website's Priests page. The priest cards come from
-                <a href="{{ route('admin.verifications.pujaris.index') }}">Manage Priests</a>: only active, approved priests are listed. Star ratings come from published reviews.
-            </p>
-        </div>
-        <a href="{{ $frontend }}/priests" target="_blank" rel="noopener" class="btn btn-outline-secondary flex-shrink-0">
-            <i class="bi bi-box-arrow-up-right me-1"></i> View on Website
-        </a>
-    </div>
+<div>
+    <x-page-head title="Priests Page" text="Texts of the website's Priests page. Only active, approved priests are listed there.">
+    <a href="{{ route('admin.verifications.pujaris.index') }}" class="btn btn-outline-secondary"><i class="bi bi-person-check me-1"></i> Priests</a>
+    <a href="{{ $frontend . '/priests' }}" target="_blank" rel="noopener" class="btn btn-outline-primary"><i class="bi bi-box-arrow-up-right me-1"></i> View on Website</a>
+</x-page-head>
 
-    @if ($errors->any())
-        <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-    @endif
 
     <form method="POST" action="{{ route('admin.priests-page.update') }}">
         @csrf
@@ -30,7 +19,7 @@
             @foreach ($sections as $group => $names)
                 <div class="col-12 col-xl-6">
                     <div class="card border-0 shadow-sm rounded-4 h-100">
-                        <div class="card-header bg-body fw-semibold">{{ $group }}</div>
+                        <div class="card-header h5 mb-0">{{ $group }}</div>
                         <div class="card-body">
                             @foreach ($names as $name)
                                 @php

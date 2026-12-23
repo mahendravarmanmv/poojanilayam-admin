@@ -3,27 +3,9 @@
 @section('title', 'Add New Pooja')
 
 @section('content')
-<div class="container-fluid px-4 py-4">
-    <div class="d-flex align-items-center justify-content-between mb-4">
-        <div>
-            <h1 class="h3 fw-bold mb-0">Add New Pooja</h1>
-            <p class="text-muted small mb-0">Create ritual offerings, attach pricing tiers, requirements, and media assets.</p>
-        </div>
-        <a href="{{ route('admin.poojas.index') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i>Back to Catalog
-        </a>
-    </div>
+<div>
+    <x-page-head title="Add pooja" text="Details, packages, samagri and pictures." :back="route('admin.poojas.index')" back-text="Back to poojas" />
 
-    @if($errors->any())
-        <div class="alert alert-danger shadow-sm">
-            <h6 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-1"></i>Please check the errors below:</h6>
-            <ul class="mb-0 ps-3">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
 
     <form id="createPoojaForm" action="{{ route('admin.poojas.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
@@ -35,19 +17,19 @@
             <div class="col-lg-8">
                 <!-- General Info Card -->
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
-                    <div class="card-header bg-body py-3">
-                        <h6 class="mb-0 fw-bold">General Information</h6>
+                    <div class="card-header">
+                        <h2 class="h5 mb-0">General Information</h2>
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Pooja Name <span class="text-danger">*</span></label>
+                            <label class="form-label">Pooja Name <span class="text-danger">*</span></label>
                             <input type="text" name="name" maxlength="200" class="form-control" value="{{ old('name') }}" placeholder="e.g., Sri Satyanarayana Swamy Pooja" required>
                         </div>
 
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <label class="form-label fw-semibold mb-0">Category <span class="text-danger">*</span></label>
+                                    <label class="form-label mb-0">Category <span class="text-danger">*</span></label>
                                     <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#quickCategoryModal">
                                         + Add New Category
                                     </button>
@@ -64,7 +46,7 @@
 								</select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Estimated Duration (Minutes)</label>
+                                <label class="form-label">Estimated Duration (Minutes)</label>
                                 <input type="number" name="duration_minutes" class="form-control" min="1" max="1440" value="{{ old('duration_minutes', 90) }}" placeholder="e.g. 90">
                             </div>
                         </div>
@@ -72,7 +54,7 @@
 						<!-- Associated Deities (Gods) -->
 						<div class="mb-3">
 							<div class="d-flex justify-content-between align-items-center mb-1">
-								<label class="form-label fw-semibold mb-0">Associated Deities / Gods</label>
+								<label class="form-label mb-0">Associated Deities / Gods</label>
 
 								<button type="button"
 										class="btn btn-link btn-sm p-0 text-decoration-none"
@@ -104,7 +86,7 @@
 										</div>
 									</div>
 								@empty
-									<div class="col-12 text-muted small">
+									<div class="col-12 text-body-secondary small">
 										No deities available.
 									</div>
 								@endforelse
@@ -113,29 +95,29 @@
 						</div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Short Description</label>
+                            <label class="form-label">Short Description</label>
                             <textarea name="short_description" rows="2" maxlength="500" class="form-control" placeholder="Brief summary for listings...">{{ old('short_description') }}</textarea>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Full Description</label>
+                            <label class="form-label">Full Description</label>
                             <textarea name="description" rows="3" class="form-control" placeholder="Overview and description...">{{ old('description', old('short_description')) }}</textarea>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Significance & Benefits</label>
+                            <label class="form-label">Significance & Benefits</label>
                             <textarea name="significance" rows="4" class="form-control" placeholder="One benefit per line, e.g.&#10;Removes obstacles&#10;Brings prosperity">{{ old('significance') }}</textarea>
                             <div class="form-text">One benefit per line. Shown as a list under "Benefits" on the website.</div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Ritual Procedure (Vidhanam)</label>
+                            <label class="form-label">Ritual Procedure (Vidhanam)</label>
                             <textarea name="procedure" rows="4" class="form-control" placeholder="One step per line, e.g.&#10;Sankalpam&#10;Ganapathi invocation">{{ old('procedure') }}</textarea>
                             <div class="form-text">One step per line. Shown as numbered steps on the website.</div>
                         </div>
 
                         <div class="mb-0">
-                            <label class="form-label fw-semibold">Devotee Instructions</label>
+                            <label class="form-label">Devotee Instructions</label>
                             <textarea name="instructions" rows="3" class="form-control" placeholder="Fasting instructions, dressing guidelines...">{{ old('instructions') }}</textarea>
                         </div>
                     </div>
@@ -143,8 +125,8 @@
 
                 <!-- Samagri Checklist Card -->
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
-                    <div class="card-header bg-body py-3 d-flex justify-content-between align-items-center">
-                        <h6 class="mb-0 fw-bold">Samagri Requirements List</h6>
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h2 class="h5 mb-0">Samagri Requirements List</h2>
                         <button type="button" class="btn btn-sm btn-outline-primary" id="btn-add-samagri">
                             <i class="bi bi-plus-lg me-1"></i>Add Item
                         </button>
@@ -154,14 +136,14 @@
                             @if(old('samagri_list') && is_array(old('samagri_list')))
                                 @foreach(old('samagri_list') as $item)
                                     <div class="input-group samagri-item">
-                                        <span class="input-group-text bg-light"><i class="bi bi-dot"></i></span>
+                                        <span class="input-group-text bg-body-tertiary"><i class="bi bi-dot"></i></span>
                                         <input type="text" name="samagri_list[]" class="form-control" value="{{ $item }}" placeholder="e.g., Turmeric (Pasupu) 100g">
                                         <button type="button" class="btn btn-outline-danger remove-samagri"><i class="bi bi-trash"></i></button>
                                     </div>
                                 @endforeach
                             @else
                                 <div class="input-group samagri-item">
-                                    <span class="input-group-text bg-light"><i class="bi bi-dot"></i></span>
+                                    <span class="input-group-text bg-body-tertiary"><i class="bi bi-dot"></i></span>
                                     <input type="text" name="samagri_list[]" class="form-control" placeholder="e.g., Turmeric (Pasupu) 100g">
                                     <button type="button" class="btn btn-outline-danger remove-samagri"><i class="bi bi-trash"></i></button>
                                 </div>
@@ -172,8 +154,8 @@
 
                 <!-- Pricing Packages Card -->
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
-                    <div class="card-header bg-body py-3 d-flex justify-content-between align-items-center">
-                        <h6 class="mb-0 fw-bold">Pricing Packages & Tiers <span class="text-danger">*</span></h6>
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h2 class="h5 mb-0">Pricing Packages & Tiers <span class="text-danger">*</span></h2>
                         <button type="button" class="btn btn-sm btn-outline-primary" id="btn-add-pricing">
                             <i class="bi bi-plus-lg me-1"></i>Add Package Tier
                         </button>
@@ -182,7 +164,7 @@
                         <div id="pricing-container" class="d-flex flex-column gap-3">
                             @if(old('pricings') && is_array(old('pricings')))
                                 @foreach (old('pricings') as $index => $pricing)
-                                    <div class="border rounded p-3 bg-light pricing-row">
+                                    <div class="border rounded p-3 bg-body-tertiary pricing-row">
                                         <div class="d-flex justify-content-between align-items-center mb-2">
                                             <span class="fw-semibold text-secondary">Package Tier #<span class="package-index">{{ $loop->iteration }}</span></span>
                                             <button type="button" class="btn btn-sm btn-outline-danger remove-pricing"><i class="bi bi-trash"></i></button>
@@ -208,7 +190,7 @@
                                     </div>
                                 @endforeach
                             @else
-                                <div class="border rounded p-3 bg-light pricing-row">
+                                <div class="border rounded p-3 bg-body-tertiary pricing-row">
                                     <div class="d-flex justify-content-between align-items-center mb-2">
                                         <span class="fw-semibold text-secondary">Package Tier #<span class="package-index">1</span></span>
                                     </div>
@@ -241,12 +223,12 @@
             <div class="col-lg-4">
                 <!-- Publishing Status Card -->
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
-                    <div class="card-header bg-body py-3">
-                        <h6 class="mb-0 fw-bold">Publication Status</h6>
+                    <div class="card-header">
+                        <h2 class="h5 mb-0">Publication Status</h2>
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
+                            <label class="form-label">Status <span class="text-danger">*</span></label>
                             <select name="status" class="form-select" required>
                                 <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>Active (Visible on Frontend)</option>
                                 <option value="inactive" {{ old('status') === 'inactive' ? 'selected' : '' }}>Inactive (Draft)</option>
@@ -261,8 +243,8 @@
 
                 <!-- Primary Cover Image Card -->
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
-                    <div class="card-header bg-body py-3">
-                        <h6 class="mb-0 fw-bold">Cover Image</h6>
+                    <div class="card-header">
+                        <h2 class="h5 mb-0">Cover Image</h2>
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
@@ -277,8 +259,8 @@
 
                 <!-- Gallery Images Card -->
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
-                    <div class="card-header bg-body py-3">
-                        <h6 class="mb-0 fw-bold">Gallery Images</h6>
+                    <div class="card-header">
+                        <h2 class="h5 mb-0">Gallery Images</h2>
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
@@ -334,7 +316,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const item = document.createElement('div');
             item.className = 'input-group samagri-item';
             item.innerHTML = `
-                <span class="input-group-text bg-light"><i class="bi bi-dot"></i></span>
+                <span class="input-group-text bg-body-tertiary"><i class="bi bi-dot"></i></span>
                 <input type="text" name="samagri_list[]" class="form-control" placeholder="e.g., Turmeric (Pasupu) 100g">
                 <button type="button" class="btn btn-outline-danger remove-samagri"><i class="bi bi-trash"></i></button>
             `;
@@ -361,7 +343,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnAddPricing && pricingContainer) {
         btnAddPricing.addEventListener('click', function () {
             const row = document.createElement('div');
-            row.className = 'border rounded p-3 bg-light pricing-row';
+            row.className = 'bg-body-tertiary rounded-3 p-3 pricing-row';
             row.innerHTML = `
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <span class="fw-semibold text-secondary">Package Tier #<span class="package-index">${pricingIndex + 1}</span></span>

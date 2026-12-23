@@ -5,24 +5,12 @@
 
 @section('content')
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h3 fw-bold mb-1">Priest Availability Management</h1>
-        <p class="text-muted mb-0">
-            Manage availability for {{ $pujari->user->name ?? 'Priest' }}
-        </p>
-    </div>
-
-    <a href="{{ route('admin.verifications.pujaris.index') }}"
-       class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i> Back to Priests
-    </a>
-</div>
+<x-page-head title="Priest availability" :text="$pujari->display_name ?: ($pujari->user?->name ?? 'Priest #' . $pujari->id)" :back="route('admin.verifications.pujaris.index')" back-text="Back to priests" />
 
 {{-- Add Availability --}}
 <div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-body py-3">
-        <h5 class="mb-0">Add Availability</h5>
+    <div class="card-header">
+        <h2 class="h5 mb-0"><i class="bi bi-plus-circle text-primary me-2"></i>Add a time</h2>
     </div>
 
     <div class="card-body">
@@ -116,82 +104,27 @@
 </div>
 
 {{-- Existing Availability --}}
-<div class="card border-0 shadow-sm rounded-4">
-    <div class="card-header bg-body py-3">
-        <h5 class="mb-0">Existing Availability</h5>
-    </div>
-
+<x-panel title="Saved times" icon="calendar3" flush>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Type</th>
-                    <th>Date / Day</th>
-                    <th>Start Time</th>
-                    <th>End Time</th>
-                    <th>Status</th>
-                    <th>Timezone</th>
-                    <th>Notes</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
+            <thead><tr><th>Day</th><th>Time</th><th>Status</th><th>Notes</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
-                @forelse($availabilities as $availability)
+                @forelse ($availabilities as $availability)
+                    @php $when = $availability->availability_type === 'specific' ? $availability->availability_date?->format('D, d M Y') : 'Every ' . (['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][$availability->day_of_week] ?? 'week'); @endphp
                     <tr>
-                        <td>
-                            {{ ucfirst($availability->availability_type) }}
-                        </td>
-
-                        <td>
-                            @if($availability->availability_type === 'specific')
-                                {{ $availability->availability_date?->format('d M Y') }}
-                            @else
-                                {{ [
-                                    'Sunday', 'Monday', 'Tuesday',
-                                    'Wednesday', 'Thursday', 'Friday', 'Saturday'
-                                ][$availability->day_of_week] ?? 'N/A' }}
-                            @endif
-                        </td>
-
-                        <td>{{ \Carbon\Carbon::parse($availability->start_time)->format('h:i A') }}</td>
-                        <td>{{ \Carbon\Carbon::parse($availability->end_time)->format('h:i A') }}</td>
-
-                        <td>
-                            <span class="badge {{ $availability->status === 'available' ? 'bg-success' : 'bg-danger' }}">
-                                {{ ucfirst($availability->status) }}
-                            </span>
-                        </td>
-
-                        <td>{{ $availability->timezone }}</td>
+                        <td class="fw-semibold">{{ $when }}</td>
+                        <td class="text-nowrap">{{ \Illuminate\Support\Carbon::parse($availability->start_time)->format('h:i A') }} to {{ \Illuminate\Support\Carbon::parse($availability->end_time)->format('h:i A') }}</td>
+                        <td><x-status :value="$availability->status" /></td>
                         <td>{{ $availability->notes ?: '-' }}</td>
-
-                        <td>
-                            <form method="POST"
-                                  action="{{ route('admin.verifications.pujaris.availability.destroy', [$pujari->id, $availability->id]) }}"
-                                  onsubmit="return confirm('Delete this availability?');">
-                                @csrf
-                                @method('DELETE')
-
-                                <button type="submit"
-                                        class="btn btn-sm btn-outline-danger"
-                                        title="Delete">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </form>
-                        </td>
+                        <td><form method="POST" action="{{ route('admin.verifications.pujaris.availability.destroy', [$pujari->id, $availability->id]) }}" class="text-end" data-confirm="Delete this availability?" data-confirm-yes="Delete">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete {{ $when }}" title="Delete"><i class="bi bi-trash"></i></button></form></td>
                     </tr>
                 @empty
-                    <tr>
-                        <td colspan="8" class="text-center text-muted py-4">
-                            No availability added yet.
-                        </td>
-                    </tr>
+                    <tr><td colspan="5"><x-empty icon="calendar-x" title="No times saved yet">Add the days and hours this priest can be booked.</x-empty></td></tr>
                 @endforelse
             </tbody>
         </table>
     </div>
-</div>
-
+</x-panel>
 @endsection
 
 @push('scripts')

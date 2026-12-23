@@ -1,17 +1,392 @@
-// PoojaGo admin theme.
-// Bootstrap 5 compiled with the public website's colours (resources/css/site.css on
-// the website: --pg-maroon-700 / --pg-gold-600 / --pg-gold-400). Only Bootstrap
-// settings live here: no custom CSS rules. Pages use plain Bootstrap classes.
+// PoojaGo admin theme: peacock teal, temple gold and warm white.
+// Bootstrap 5 is compiled with these settings, so pages use plain Bootstrap classes.
+// Only what Bootstrap cannot do (menu, charts, phone tables, search box) has its own rules, at the end.
 
+@import "@fontsource-variable/figtree/index.css";
+@import "bootstrap-icons/font/bootstrap-icons.min.css";
 @import "bootstrap/scss/functions";
 
-$primary: #6a160e; // website maroon
-$warning: #c8962e; // website gold
-$gold: #e9c46a;    // website light gold (accents on maroon)
-$body-tertiary-bg: #faf6ef; // warm off-white page background
+// Colours
+$primary: #0b6b73;
+$secondary: #5c6f73;
+$success: #23804a;
+$warning: #c9860f;
+$danger: #bf3340;
+$info: #3f66b8;
+$gold: #e3b04b;
+$dark: #0a2429;
+$body-color: #17292d;
+$body-bg: #fff;
+$body-secondary-color: rgba(#17292d, .68);
+$body-tertiary-color: rgba(#17292d, .45);
+$body-secondary-bg: #e8eeed;
+$body-tertiary-bg: #f3f6f5;
+$border-color: #dde5e4;
+$min-contrast-ratio: 3;
+
+// Night view
+$body-color-dark: #dce7e7;
+$body-bg-dark: #122023;
+$body-secondary-color-dark: rgba(#dce7e7, .68);
+$body-tertiary-color-dark: rgba(#dce7e7, .45);
+$body-secondary-bg-dark: #1e3034;
+$body-tertiary-bg-dark: #0b1618;
+$border-color-dark: #26393d;
+$link-color-dark: #6cc5cb;
+$primary-text-emphasis-dark: #7fd0d5;
+$primary-bg-subtle-dark: #0f3338;
+$primary-border-subtle-dark: #17505a;
+
+// Type and shape
+$font-family-sans-serif: "Figtree Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+$font-size-base: .9375rem;
+$headings-font-weight: 700;
+$h1-font-size: 1.875rem;
+$h2-font-size: 1.625rem;
+$h3-font-size: 1.5rem;
+$h4-font-size: 1.25rem;
+$h5-font-size: 1.0625rem;
+$h6-font-size: .9375rem;
+$small-font-size: .8125rem;
+$link-decoration: none;
+$link-hover-decoration: underline;
+$border-radius: .625rem;
+$border-radius-sm: .5rem;
+$border-radius-lg: .75rem;
+$border-radius-xl: 1rem;
+$box-shadow-sm: 0 0 0 1px rgba(#0a3c42, .07), 0 1px 2px rgba(#0a3c42, .05), 0 10px 24px -18px rgba(#0a3c42, .35);
+$box-shadow: 0 0 0 1px rgba(#0a3c42, .06), 0 16px 40px -16px rgba(#0a3c42, .35);
+
+// Components
+$btn-font-weight: 600;
+$btn-padding-y: .5rem;
+$btn-padding-x: 1rem;
+$btn-padding-y-sm: .3rem;
+$btn-padding-x-sm: .7rem;
+$btn-font-size-sm: .8125rem;
+$input-padding-y: .5625rem;
+$input-padding-x: .875rem;
+$input-focus-border-color: $primary;
+$form-label-font-weight: 600;
+$code-color: $body-secondary-color;
+$code-color-dark: $body-secondary-color-dark;
+$input-btn-focus-width: .2rem;
+$input-btn-focus-color-opacity: .16;
+$form-label-font-weight: 600;
+$form-label-font-size: .8438rem;
+$form-switch-width: 2.4em;
+$form-check-input-width: 1.15em;
+$card-border-color: transparent;
+$card-border-radius: 1rem;
+$card-cap-bg: transparent;
+$card-spacer-x: 1.25rem;
+$card-spacer-y: 1.25rem;
+$card-cap-padding-y: 1.25rem;
+$table-cell-padding-y: .85rem;
+$table-cell-padding-x: 1rem;
+$table-hover-bg-factor: .025;
+$table-th-font-weight: 600;
+$table-group-separator-color: $border-color;
+$badge-font-weight: 600;
+$badge-font-size: .75rem;
+$badge-padding-y: .4em;
+$badge-padding-x: .7em;
+$dropdown-border-width: 0;
+$dropdown-border-radius: .75rem;
+$dropdown-item-padding-y: .5rem;
+$dropdown-link-active-bg: $primary;
+$modal-content-border-width: 0;
+$modal-content-border-radius: 1rem;
+$modal-backdrop-bg: #04191d;
+$pagination-border-width: 0;
+$pagination-padding-x: .8rem;
+$alert-border-width: 0;
+$alert-border-radius: .75rem;
+$tooltip-bg: $dark;
+$tooltip-max-width: 260px;
+$offcanvas-horizontal-width: 280px;
+$offcanvas-border-width: 0;
+$nav-link-padding-y: .5rem;
+$breadcrumb-margin-bottom: 0;
 
 @import "bootstrap/scss/variables";
+@import "bootstrap/scss/variables-dark";
 
 $theme-colors: map-merge($theme-colors, ("gold": $gold));
 
 @import "bootstrap/scss/bootstrap";
+
+// ---------------------------------------------------------------------------
+// The few rules Bootstrap has no class for
+// ---------------------------------------------------------------------------
+
+:root {
+  // One colour per part of the business, the same in every chart (checked for colour blindness).
+  --pg-pooja: #008f94;
+  --pg-priest: #c9860f;
+  --pg-store: #b5365c;
+  --pg-donation: #5566c8;
+  --pg-grid: #e3eae9;
+}
+
+[data-bs-theme="dark"] {
+  --pg-pooja: #1f9aa4;
+  --pg-priest: #c98a1c;
+  --pg-store: #d05a80;
+  --pg-donation: #7482e0;
+  --pg-grid: #24373b;
+  --bs-box-shadow-sm: 0 0 0 1px rgba(255, 255, 255, .06), 0 12px 24px -18px #000;
+  --bs-box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 20px 40px -16px #000;
+}
+
+h1, h2, h3, .h1, .h2, .h3 { letter-spacing: -.02em; }
+.table { font-variant-numeric: tabular-nums; }
+
+// Page frame: fixed menu on computers, slide-in menu below 992px.
+.pg-main { min-width: 0; }
+
+@include media-breakpoint-up(lg) {
+  .pg-sidebar { width: 268px; flex: 0 0 268px; }
+}
+
+.pg-sidebar {
+  background: radial-gradient(120% 40% at 0 0, #0f4d54 0, transparent 70%), linear-gradient(180deg, #08333a, #051d21) !important;
+
+  nav { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .18) transparent; }
+
+  .nav-link {
+    --bs-nav-link-color: rgba(233, 243, 243, .76);
+    --bs-nav-link-hover-color: #fff;
+    position: relative;
+    font-weight: 500;
+
+    &:hover { background: rgba(255, 255, 255, .06); }
+    &[aria-expanded="true"] { color: #fff; }
+    &[aria-expanded="true"] .pg-chevron { transform: rotate(180deg); }
+
+    &.active {
+      color: #fff;
+      font-weight: 600;
+      background: linear-gradient(90deg, rgba($gold, .24), rgba($gold, .06));
+
+      .bi { color: $gold; }
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: .5rem auto .5rem 0;
+        width: 3px;
+        border-radius: 3px;
+        background: $gold;
+      }
+    }
+  }
+}
+
+.pg-chevron { transition: transform .2s; }
+
+.pg-topbar {
+  background: rgba(var(--bs-body-bg-rgb), .88);
+  backdrop-filter: blur(12px);
+}
+
+// Deep peacock panel with a soft feather glow: dashboard welcome and login page.
+.pg-peacock {
+  background:
+    radial-gradient(38rem 20rem at 100% 0, rgba($gold, .26), transparent 65%),
+    radial-gradient(30rem 22rem at 78% 120%, rgba(26, 160, 164, .42), transparent 65%),
+    linear-gradient(120deg, #07343b, #0b5a62 65%, #0a4a52);
+}
+
+// Square icon tile and small photo
+.pg-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: .75rem;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.pg-dot { font-size: .4rem; vertical-align: .15rem; }
+.pg-thumb { width: 3rem; height: 3rem; flex: none; object-fit: cover; }
+
+.pg-lift {
+  transition: transform .18s, box-shadow .18s;
+
+  &:hover { transform: translateY(-2px); box-shadow: var(--bs-box-shadow) !important; }
+}
+
+// Tables: quiet header row, no last line. On phones and tablets rows become cards (admin.js adds the labels).
+.table > thead > tr > * {
+  --bs-table-bg: var(--bs-tertiary-bg);
+  --bs-table-color-type: var(--bs-secondary-color);
+  font-size: .75rem;
+  white-space: nowrap;
+  padding-block: .7rem;
+  border-bottom-color: var(--bs-border-color);
+}
+
+.table > tbody > tr:last-child > * { border-bottom-width: 0; }
+.card > .table-responsive .table > * > tr {
+  > :first-child { padding-left: $card-spacer-x; }
+  > :last-child { padding-right: $card-spacer-x; }
+}
+.card > .table-responsive:first-child { border-top-left-radius: 1rem; border-top-right-radius: 1rem; }
+.card > .table-responsive:last-child { border-bottom-left-radius: 1rem; border-bottom-right-radius: 1rem; }
+
+@include media-breakpoint-down(xl) {
+  .pg-stack {
+    &, > tbody, > tbody > tr { display: block; width: 100%; }
+    > thead { display: none; }
+    > tbody > tr { padding: .65rem 0; border-bottom: 1px solid var(--bs-border-color); }
+    > tbody > tr:last-child { border-bottom: 0; }
+
+    > tbody > tr > * {
+      display: flex !important;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: .3rem 1rem !important;
+      border: 0;
+      text-align: right !important;
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+
+      &[data-label]::before {
+        content: attr(data-label);
+        flex: none;
+        color: var(--bs-secondary-color);
+        font-size: .8125rem;
+        font-weight: 500;
+      }
+
+      // The first cell is the title of the row; a cell across the table is a message.
+      &:first-child { text-align: left !important; justify-content: flex-start; }
+      &:first-child::before { content: none; }
+      &[colspan] { display: block !important; text-align: center !important; }
+    }
+  }
+}
+
+// Small laptops: tighter columns so wide lists fit beside the menu
+@include media-breakpoint-between(xl, xxl) {
+  .table > * > tr > * { padding-inline: .45rem; }
+}
+
+// Tablets have room for two values side by side
+@include media-breakpoint-between(md, xl) {
+  .pg-stack > tbody > tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1.5rem;
+
+    > :first-child, > [colspan] { grid-column: 1 / -1; }
+  }
+}
+
+// Card titles sit close to their content, without a line
+.card-header {
+  border-bottom: 0;
+  padding-bottom: 0;
+
+  + .card-body { padding-top: 1rem; }
+  + :is(.table-responsive, .card-body.p-0, .list-group) { margin-top: 1rem; }
+}
+
+.card-footer { border-top-color: var(--bs-border-color-translucent); }
+
+// The last rows of a list keep the rounded corners of their card
+.card > :is(.table-responsive, .card-body.p-0):last-child {
+  border-radius: 0 0 var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius);
+  overflow-y: hidden;
+}
+
+// Statuses in the pages use the soft colours
+@each $tone in primary, secondary, success, warning, danger, info {
+  main .badge:is(.bg-#{$tone}, .text-bg-#{$tone}) {
+    background-color: var(--bs-#{$tone}-bg-subtle) !important;
+    color: var(--bs-#{$tone}-text-emphasis) !important;
+  }
+}
+
+// Charts: plain SVG, coloured by part of the business
+@each $part in pooja, priest, store, donation {
+  .pg-fill-#{$part} { fill: var(--pg-#{$part}); background-color: var(--pg-#{$part}); stroke: var(--pg-#{$part}); }
+}
+
+.pg-key { display: inline-block; flex: none; width: .7rem; height: .7rem; border-radius: 3px; }
+
+@include media-breakpoint-up(xl) { .pg-chart-tall { height: 340px; } }
+
+.pg-chart {
+  rect { stroke: none; }
+  .pg-grid { stroke: var(--pg-grid); }
+  .pg-gap { stroke: var(--bs-body-bg); stroke-width: 2; }
+  [data-tip] { outline: 0; }
+  [data-tip]:hover > .pg-band, [data-tip]:focus-visible > .pg-band { fill: var(--bs-primary); fill-opacity: .09; }
+}
+
+// Bars and labels around the charts
+.pg-track { fill: var(--pg-grid); }
+.pg-nostroke { stroke: none; }
+.pg-axis { transform: translateY(-50%); }
+.w-0 { width: 0; }
+
+// Clickable line of a list
+.pg-row:hover { background: var(--bs-tertiary-bg); }
+
+.pg-spark path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.pg-hero-number { font-size: clamp(2.25rem, 5vw, 3.25rem); letter-spacing: -.035em; line-height: 1.05; }
+.pg-tip { position: fixed; z-index: 1080; pointer-events: none; min-width: 11rem; }
+.pg-search-results { max-height: min(60vh, 30rem); }
+
+// History of a booking, order or donation
+.pg-timeline > li {
+  position: relative;
+  padding: 0 0 1.25rem 1.75rem;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: .2rem;
+    top: .35rem;
+    width: .7rem;
+    height: .7rem;
+    border-radius: 50%;
+    background: var(--bs-border-color);
+    box-shadow: 0 0 0 4px var(--bs-body-bg);
+    z-index: 1;
+  }
+
+  &:first-child::before { background: var(--bs-primary); }
+
+  &:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: .5rem;
+    top: .5rem;
+    bottom: -.4rem;
+    width: 2px;
+    background: var(--bs-border-color);
+  }
+
+  &:last-child { padding-bottom: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-lift, .pg-chevron { transition: none; }
+}
+
+// Night view: buttons, coloured titles and marked rows that Bootstrap keeps in their day colours
+[data-bs-theme="dark"] {
+  .text-primary { color: var(--bs-primary-text-emphasis) !important; }
+  .btn-light { @include button-variant($body-secondary-bg-dark, $body-secondary-bg-dark, $body-color-dark, $hover-background: $border-color-dark, $hover-border: $border-color-dark, $hover-color: $white, $active-background: $border-color-dark, $active-border: $border-color-dark, $active-color: $white, $disabled-color: $body-color-dark); }
+  @each $tone, $ink in (primary: $primary-text-emphasis-dark, success: tint-color($success, 45%), danger: tint-color($danger, 45%), secondary: tint-color($secondary, 45%)) {
+    .btn-outline-#{$tone}:not(:hover, :active, :focus-visible, .active) { --bs-btn-color: #{$ink}; --bs-btn-border-color: #{rgba($ink, .5)}; --bs-btn-disabled-color: #{$ink}; }
+  }
+  .table-primary { --bs-table-bg: var(--bs-primary-bg-subtle); --bs-table-color: var(--bs-body-color); --bs-table-hover-bg: var(--bs-primary-bg-subtle); --bs-table-hover-color: var(--bs-body-color); --bs-table-border-color: var(--bs-border-color); }
+}

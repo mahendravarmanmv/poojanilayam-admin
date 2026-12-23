@@ -5,19 +5,7 @@
 
 @section('content')
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h1 class="h3 fw-bold mb-1">Add New Service</h1>
-        <p class="text-muted mb-0">
-            Add a service for {{ $pujari->user->name ?? 'Priest #'.$pujari->id }}
-        </p>
-    </div>
-
-    <a href="{{ route('admin.verifications.pujaris.services.index', $pujari->id) }}"
-       class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i> Back to Services
-    </a>
-</div>
+<x-page-head title="Add service" :text="$pujari->display_name ?: ($pujari->user?->name ?? 'Priest #' . $pujari->id)" :back="route('admin.verifications.pujaris.services.index', $pujari->id)" back-text="Back to services" />
 
 <div class="card border-0 shadow-sm rounded-4">
     <div class="card-body p-4">
@@ -30,7 +18,7 @@
             <div class="row g-3">
 
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">
+                    <label class="form-label">
                         Service Name <span class="text-danger">*</span>
                     </label>
 
@@ -47,7 +35,7 @@
                 </div>
 
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">
+                    <label class="form-label">
                         Service Price (₹) <span class="text-danger">*</span>
                     </label>
 
@@ -66,7 +54,7 @@
                 </div>
 				
 				<div class="col-md-6">
-				<label class="form-label fw-semibold">
+				<label class="form-label">
 				Service Duration (Minutes) <span class="text-danger">*</span>
 				</label>
 
@@ -84,11 +72,11 @@
 				<div class="invalid-feedback">{{ $message }}</div>
 				@enderror
 
-				<small class="text-muted">Enter the expected service duration in minutes.</small>
+				<small class="text-body-secondary">Enter the expected service duration in minutes.</small>
 				</div>
 
                 <div class="col-12">
-                    <label class="form-label fw-semibold">
+                    <label class="form-label">
                         Service Description
                     </label>
 
@@ -103,7 +91,7 @@
                 </div>
 
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">
+                    <label class="form-label">
                         Display Order
                     </label>
 
@@ -117,13 +105,13 @@
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
 
-                    <small class="text-muted">
+                    <small class="text-body-secondary">
                         Lower numbers appear first.
                     </small>
                 </div>
 
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold d-block">
+                    <label class="form-label d-block">
                         Service Status
                     </label>
 

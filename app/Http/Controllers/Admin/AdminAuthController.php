@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AdminAuthController extends Controller
 {
@@ -30,7 +31,16 @@ class AdminAuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        // Five wrong passwords for one email from one place: wait a minute.
+        $key = 'admin-login:' . sha1(strtolower($credentials['email']) . '|' . $request->ip());
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return back()->withErrors([
+                'email' => 'Too many tries. Please wait ' . RateLimiter::availableIn($key) . ' seconds and try again.',
+            ])->onlyInput('email');
+        }
+
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::clear($key);
             $user = Auth::user();
 
             if ($this->hasAdminPrivileges($user)) {
@@ -46,6 +56,8 @@ class AdminAuthController extends Controller
                 'email' => 'Access denied. Your account does not have administrative privileges.',
             ])->onlyInput('email');
         }
+
+        RateLimiter::hit($key);
 
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',

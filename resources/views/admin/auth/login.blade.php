@@ -1,60 +1,52 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex, nofollow">
-    <title>Admin Authentication - Pooja Go</title>
-    @vite('resources/scss/admin.scss')
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
+    @include('admin.layouts._head')
+    <title>Sign in - Pooja Go Admin</title>
 </head>
-<body class="bg-primary">
-<div class="bg-primary bg-gradient min-vh-100 d-flex align-items-center py-5">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-12 col-sm-9 col-md-7 col-lg-5 col-xl-4">
-                <div class="text-center text-white mb-4">
-                    <span class="d-inline-flex align-items-center justify-content-center bg-gold text-dark rounded-4 p-3 fs-2 lh-1 shadow"><i class="bi bi-flower1"></i></span>
-                    <h1 class="h3 fw-bold mt-3 mb-1">Pooja Go</h1>
-                    <p class="text-gold small text-uppercase fw-semibold mb-0">Administration Operations Portal</p>
-                </div>
+<body class="bg-body">
+<main class="container-fluid">
+    <div class="row min-vh-100">
+        <div class="col-lg-7 pg-peacock text-white d-flex flex-column justify-content-between p-4 p-lg-5">
+            <img src="{{ asset('images/logo.webp') }}" width="204" height="68" alt="Pooja Go" class="img-fluid align-self-start">
+            <div class="d-none d-lg-block col-xl-9">
+                <h1 class="display-5 fw-bold mb-3">Every pooja, priest and order, looked after in one place.</h1>
+                <p class="fs-5 text-white-50 mb-0">Bookings, the store, donations and customers of Pooja Go.</p>
+            </div>
+            <p class="small text-white-50 mb-0 d-none d-lg-block">&copy; {{ now()->year }} Pooja Go</p>
+        </div>
 
-                <div class="card border-0 shadow-lg rounded-4">
-                    <div class="card-body p-4 p-md-5">
-                        <h2 class="h5 fw-bold mb-1">Sign in</h2>
-                        <p class="text-body-secondary small mb-4">Use your administrator account to continue.</p>
+        <div class="col-lg-5 d-flex align-items-start align-items-lg-center justify-content-center p-4 p-lg-5">
+            <div class="col-12 col-sm-9 col-md-7 col-lg-11 col-xl-9 col-xxl-8">
+                <h2 class="h3 mb-1">Sign in to the admin</h2>
+                <p class="text-body-secondary mb-4">For the Pooja Go team only.</p>
 
-                        @if($errors->any())
-                            <div class="alert alert-danger border-0 border-start border-4 border-danger py-2 small mb-3" role="alert">
-                                <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ $errors->first() }}
-                            </div>
-                        @endif
+                @if ($errors->any())
+                    <div class="alert alert-danger d-flex gap-2" role="alert"><i class="bi bi-exclamation-triangle-fill"></i><div>{{ $errors->first() }}</div></div>
+                @endif
 
-                        <form action="{{ route('admin.login.submit') }}" method="POST">
-                            @csrf
-                            <div class="mb-3">
-                                <label for="adminEmail" class="form-label small fw-semibold">Email Address</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-body-tertiary"><i class="bi bi-envelope"></i></span>
-                                    <input type="email" id="adminEmail" name="email" class="form-control" required autofocus autocomplete="username" placeholder="admin@poojanilayam.com">
-                                </div>
-                            </div>
-                            <div class="mb-4">
-                                <label for="adminPassword" class="form-label small fw-semibold">Password</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-body-tertiary"><i class="bi bi-lock"></i></span>
-                                    <input type="password" id="adminPassword" name="password" class="form-control" required autocomplete="current-password" placeholder="••••••••">
-                                </div>
-                            </div>
-                            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Sign In to Admin <i class="bi bi-arrow-right ms-1"></i></button>
-                        </form>
+                <form action="{{ route('admin.login.submit') }}" method="POST">
+                    @csrf
+                    <div class="mb-3">
+                        <label for="adminEmail" class="form-label">Email address</label>
+                        <input type="email" id="adminEmail" name="email" value="{{ old('email') }}" class="form-control form-control-lg" required autofocus autocomplete="username">
                     </div>
-                </div>
-
-                <p class="text-center text-white-50 small mt-4 mb-0"><i class="bi bi-shield-lock me-1"></i>Authorised staff only</p>
+                    <div class="mb-3">
+                        <label for="adminPassword" class="form-label">Password</label>
+                        <div class="input-group input-group-lg">
+                            <input type="password" id="adminPassword" name="password" class="form-control" required autocomplete="current-password">
+                            <button type="button" class="btn btn-outline-secondary" data-show-password="#adminPassword" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye"></i></button>
+                        </div>
+                    </div>
+                    <div class="form-check mb-4">
+                        <input type="checkbox" class="form-check-input" id="adminRemember" name="remember" value="1">
+                        <label class="form-check-label" for="adminRemember">Keep me signed in on this device</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">Sign in</button>
+                </form>
             </div>
         </div>
     </div>
-</div>
+</main>
 </body>
 </html>

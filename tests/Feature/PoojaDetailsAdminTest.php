@@ -122,7 +122,7 @@ class PoojaDetailsAdminTest extends TestCase
 
         $this->get(route('admin.poojas.index', ['search' => $tag, 'status' => 'active']))->assertOk()
             ->assertSee("Shown {$tag}")->assertDontSee("Hidden {$tag}")
-            ->assertSeeInOrder(['fw-bold text-success', '₹451.00', 'text-decoration-line-through', '₹501.00'], false);
+            ->assertSeeInOrder(['fw-semibold text-nowrap', '₹451.00', '<s class', '₹501.00'], false);
         $this->get(route('admin.poojas.index', ['search' => $tag, 'filter_type' => 'popular']))->assertSee("Shown {$tag}")->assertDontSee("Hidden {$tag}");
     }
 

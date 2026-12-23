@@ -2,17 +2,15 @@
 @section('title', 'Finance & Payouts')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 fw-bold mb-0">Settlements & Pujari / Vendor Payouts</h1>
-</div>
+<x-page-head title="Settlements" text="Payouts to priests and vendors." />
 
 <div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-body py-3">
-        <h6 class="fw-bold mb-0"><i class="bi bi-cash-stack me-2 text-success"></i>Payout Requests</h6>
+    <div class="card-header">
+        <h2 class="h5 mb-0"><i class="bi bi-cash-stack me-2 text-success"></i>Payout Requests</h2>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+            <thead>
                 <tr>
                     <th>Payout #</th>
                     <th>Payee</th>
@@ -28,7 +26,7 @@
                     <td class="fw-bold">#PAY-{{ $p->id }}</td>
                     <td>{{ $p->user->name ?? 'Vendor / Pujari' }}</td>
                     <td class="fw-bold text-success">₹{{ number_format($p->amount, 2) }}</td>
-                    <td><span class="badge bg-secondary">{{ ucfirst($p->status) }}</span></td>
+                    <td><span class="badge bg-secondary rounded-pill">{{ ucfirst($p->status) }}</span></td>
                     <td>{{ $p->processed_at ? $p->processed_at->timezone('Asia/Kolkata')->format('d M Y') : 'Pending Bank Transfer' }}</td>
                     <td class="text-end">
                         @if($p->status !== 'completed')
@@ -48,18 +46,18 @@
                                         </div>
                                         <div class="modal-body">
                                             <div class="mb-3">
-                                                <label class="form-label small fw-semibold">Bank Reference / UTR Number</label>
+                                                <label class="form-label">Bank Reference / UTR Number</label>
                                                 <input type="text" name="transaction_reference" class="form-control" required placeholder="E.g., UTR9876543210">
                                             </div>
                                             <div class="mb-3">
-                                                <label class="form-label small fw-semibold">Status Result</label>
+                                                <label class="form-label">Status Result</label>
                                                 <select name="status" class="form-select" required>
                                                     <option value="completed">Completed / Settled</option>
                                                     <option value="failed">Failed Transfer</option>
                                                 </select>
                                             </div>
                                             <div class="mb-3">
-                                                <label class="form-label small fw-semibold">Audit Notes</label>
+                                                <label class="form-label">Audit Notes</label>
                                                 <textarea name="notes" rows="2" class="form-control" placeholder="Optional notes"></textarea>
                                             </div>
                                         </div>
@@ -77,13 +75,11 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="6" class="text-center py-4 text-muted">No pending payout requests found.</td></tr>
+                <tr><td colspan="6" class="text-center py-4 text-body-secondary">No pending payout requests found.</td></tr>
                 @endforelse
             </tbody>
         </table>
     </div>
-    <div class="card-footer bg-body py-3">
-        {{ $payouts->links() }}
-    </div>
+    @if ($payouts->hasPages())<div class="card-footer">{{ $payouts->links() }}</div>@endif
 </div>
 @endsection

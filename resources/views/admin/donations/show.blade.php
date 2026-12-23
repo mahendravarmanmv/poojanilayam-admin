@@ -1,119 +1,87 @@
 @extends('admin.layouts.app')
+@section('title', 'Donation ' . $donation->donation_id)
 
 @section('content')
-<div class="container-fluid py-3">
-    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
-        <div>
-            <a href="{{ route('admin.donations.index') }}" class="text-decoration-none small">&larr; Back to donations</a>
-            <h1 class="h3 fw-bold mt-2 mb-1">Donation Details</h1>
-            <p class="text-muted mb-0">{{ $donation->donation_id }}</p>
-        </div>
-        @php
-            $statusClass = match ($donation->status) {
-                'successful' => 'success',
-                'failed', 'cancelled', 'refunded' => 'danger',
-                'processing' => 'info',
-                default => 'warning',
-            };
-        @endphp
-        <span class="badge text-bg-{{ $statusClass }} fs-6">{{ ucfirst($donation->status) }}</span>
+<x-page-head :title="$donation->donation_id" :text="($donation->donationType?->name ?? 'Donation') . ' by ' . $donation->donor_name" :back="route('admin.donations.index')" back-text="Back to donations">
+    <x-slot:badge><x-status :value="$donation->status" :tone="$donation->status === 'refunded' ? 'info' : null" /></x-slot:badge>
+</x-page-head>
+
+<div class="row g-3">
+    <div class="col-12 col-xl-8 d-flex flex-column gap-3">
+        <x-panel title="Donation" icon="heart">
+            <div class="fs-1 fw-bold lh-1 mb-4">₹{{ number_format((float) $donation->amount, 2) }}</div>
+            <div class="row g-3">
+                <x-detail label="For" :value="$donation->donationType?->name" />
+                @if ($donation->donationCampaign)<x-detail label="Campaign" :value="$donation->donationCampaign->name" />@endif
+                @if ($donation->temple)<x-detail label="Temple" :value="$donation->temple->name" />@endif
+                <x-detail label="Purpose" :value="$donation->purpose" />
+                <x-detail label="Given"><x-time :at="$donation->created_at" /></x-detail>
+                <x-detail label="Paid"><x-time :at="$donation->paid_at" none="Not paid" /></x-detail>
+                <x-detail label="Payment reference" :value="$donation->payment_reference" />
+                <x-detail label="Order reference" :value="$donation->reference_id" />
+                @if ($donation->donor_message)<x-detail class="col-12" label="Message from the donor" :value="$donation->donor_message" />@endif
+            </div>
+        </x-panel>
+
+        <x-panel title="Payment Attempts" icon="credit-card" flush>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Payment ID</th><th>Paid with</th><th class="text-end">Amount</th><th>Status</th><th>Paid</th></tr></thead>
+                    <tbody>
+                        @forelse ($donation->payments as $payment)
+                            <tr>
+                                <td><div class="text-break"><span class="fw-semibold">{{ $payment->gateway_payment_id ?: 'Not paid' }}</span><div class="small text-body-secondary">{{ $payment->gateway_order_id }}</div></div></td>
+                                <td>{{ \App\Services\Admin\Money::gatewayLabel($payment->gateway) }}{{ $payment->paymentMethod() ? ', ' . strtoupper(str_replace('_', ' ', $payment->paymentMethod())) : '' }}</td>
+                                <td class="text-end fw-semibold">₹{{ number_format((float) $payment->amount, 2) }}</td>
+                                <td><x-status :value="$payment->payment_status" /></td>
+                                <td class="small text-body-secondary"><x-time :at="$payment->paid_at" /></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="text-center text-body-secondary py-4">No payment attempts recorded.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </x-panel>
+
+        <x-panel title="History" icon="clock-history">
+            <ul class="list-unstyled pg-timeline mb-0">
+                @forelse ($donation->statusHistories->sortByDesc('changed_at') as $history)
+                    <li><div class="fw-semibold">{{ ucfirst($history->to_status) }}</div>@if ($history->remarks)<div>{{ $history->remarks }}</div>@endif<div class="small text-body-secondary"><x-time :at="$history->changed_at" />{{ $history->changedBy ? ', by ' . $history->changedBy->name : '' }}</div></li>
+                @empty
+                    <li class="text-body-secondary">No status history recorded.</li>
+                @endforelse
+            </ul>
+        </x-panel>
     </div>
 
-    <div class="row g-4">
-        <div class="col-12 col-xl-8">
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-header bg-body fw-semibold">Donation Information</div>
-                <div class="card-body"><dl class="row mb-0">
-                    <dt class="col-sm-4 text-muted">Donation ID</dt><dd class="col-sm-8">{{ $donation->donation_id }}</dd>
-                    <dt class="col-sm-4 text-muted">Reference ID</dt><dd class="col-sm-8">{{ $donation->reference_id }}</dd>
-                    <dt class="col-sm-4 text-muted">Amount</dt><dd class="col-sm-8 fw-semibold">{{ $donation->currency_code }} {{ number_format((float) $donation->amount, 2) }}</dd>
-                    <dt class="col-sm-4 text-muted">Donation Type</dt><dd class="col-sm-8">{{ $donation->donationType?->name ?? '—' }}</dd>
-                    <dt class="col-sm-4 text-muted">Campaign</dt><dd class="col-sm-8">{{ $donation->donationCampaign?->name ?? '—' }}</dd>
-                    <dt class="col-sm-4 text-muted">Temple</dt><dd class="col-sm-8">{{ $donation->temple?->name ?? '—' }}</dd>
-                    <dt class="col-sm-4 text-muted">Purpose</dt><dd class="col-sm-8">{{ $donation->purpose ?: '—' }}</dd>
-                    <dt class="col-sm-4 text-muted">Donor Message</dt><dd class="col-sm-8">{{ $donation->donor_message ?: '—' }}</dd>
-                    <dt class="col-sm-4 text-muted">Payment Reference</dt><dd class="col-sm-8">{{ $donation->payment_reference ?: '—' }}</dd>
-                    <dt class="col-sm-4 text-muted">Paid At</dt><dd class="col-sm-8">{{ $donation->paid_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</dd>
-                    <dt class="col-sm-4 text-muted">Created At</dt><dd class="col-sm-8">{{ $donation->created_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</dd>
-                </dl></div>
+    <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+        <x-panel title="Donor" icon="person">
+            @if ($donation->is_anonymous)<div class="alert alert-secondary small"><i class="bi bi-lock-fill me-1"></i> Private: the donor asked to keep their name out of public thanks.</div>@endif
+            <div class="row g-3">
+                <x-detail class="col-12" label="Name" :value="$donation->donor_name" />
+                <x-detail class="col-12 col-sm-6 col-xl-12" label="Phone" :value="$donation->donor_mobile" />
+                <x-detail class="col-12 col-sm-6 col-xl-12" label="Email" :value="$donation->donor_email" />
+                <x-detail class="col-12 col-sm-6 col-xl-12" label="PAN" :value="$donation->pan" />
+                <x-detail class="col-12 col-sm-6 col-xl-12" label="Address" :value="$donation->address" />
             </div>
-
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-header bg-body fw-semibold">Payment Attempts</div>
-                <div class="table-responsive"><table class="table align-middle mb-0">
-                    <thead class="table-light"><tr><th>Gateway</th><th>Order ID</th><th>Payment ID</th><th>Method</th><th class="text-end">Amount</th><th>Status</th><th>Paid At</th></tr></thead>
-                    <tbody>
-                    @forelse ($donation->payments as $payment)
-                        @php $paymentClass = match ($payment->payment_status) { 'success' => 'success', 'failed' => 'danger', default => 'warning' }; @endphp
-                        <tr>
-                            <td>{{ ucfirst($payment->gateway) }}</td>
-                            <td><code class="small">{{ $payment->gateway_order_id }}</code></td>
-                            <td>{{ $payment->gateway_payment_id ?: '—' }}</td>
-                            <td>{{ $payment->paymentMethod() ? strtoupper(str_replace('_', ' ', $payment->paymentMethod())) : '—' }}</td>
-                            <td class="text-end text-nowrap">{{ $payment->currency }} {{ number_format((float) $payment->amount, 2) }}</td>
-                            <td><span class="badge text-bg-{{ $paymentClass }}">{{ ucfirst($payment->payment_status) }}</span></td>
-                            <td class="text-nowrap">{{ $payment->paid_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</td>
-                        </tr>
-                    @empty <tr><td colspan="7" class="text-center text-muted py-4">No payment attempts recorded.</td></tr> @endforelse
-                    </tbody>
-                </table></div>
-            </div>
-
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-header bg-body fw-semibold">Status History</div>
-                <div class="table-responsive"><table class="table align-middle mb-0">
-                    <thead class="table-light"><tr><th>From</th><th>To</th><th>Source</th><th>Changed By</th><th>Changed At</th><th>Remarks</th></tr></thead>
-                    <tbody>
-                    @forelse ($donation->statusHistories->sortByDesc('changed_at') as $history)
-                        <tr>
-                            <td>{{ $history->from_status ? ucfirst($history->from_status) : '—' }}</td>
-                            <td>{{ ucfirst($history->to_status) }}</td><td>{{ $history->source ?: '—' }}</td>
-                            <td>{{ $history->changedBy?->name ?? 'System' }}</td>
-                            <td class="text-nowrap">{{ $history->changed_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</td>
-                            <td>{{ $history->remarks ?: '—' }}</td>
-                        </tr>
-                    @empty <tr><td colspan="6" class="text-center text-muted py-4">No status history recorded.</td></tr> @endforelse
-                    </tbody>
-                </table></div>
-            </div>
-        </div>
-
-        <div class="col-12 col-xl-4">
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-header bg-body fw-semibold">Donor Details</div>
-                <div class="card-body">
-                    <h2 class="h5 mb-2">{{ $donation->donor_name }}</h2>
-                    @if ($donation->is_anonymous)
-                        <p class="small mb-2"><span class="badge text-bg-light border">Private</span> Donor asked to keep their name out of public acknowledgements.</p>
-                    @endif
-                    <dl class="row mb-0 small">
-                        <dt class="col-4 text-muted">Email</dt><dd class="col-8">{{ $donation->donor_email ?: '—' }}</dd>
-                        <dt class="col-4 text-muted">Mobile</dt><dd class="col-8">{{ $donation->donor_mobile ?: '—' }}</dd>
-                        <dt class="col-4 text-muted">PAN</dt><dd class="col-8">{{ $donation->pan ?: '—' }}</dd>
-                        <dt class="col-4 text-muted">Address</dt><dd class="col-8 mb-0">{{ $donation->address ?: '—' }}</dd>
-                    </dl>
+        </x-panel>
+        <x-panel title="Receipt" icon="file-earmark-text">
+            @if ($donation->receipt)
+                <div class="row g-3">
+                    <x-detail class="col-12" label="Receipt number" :value="$donation->receipt->receipt_number" />
+                    <x-detail class="col-6" label="Status"><x-status :value="$donation->receipt->status" /></x-detail>
+                    <x-detail class="col-6" label="Issued"><x-time :at="$donation->receipt->issued_at" /></x-detail>
                 </div>
-            </div>
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-header bg-body fw-semibold">Receipt</div>
-                <div class="card-body">
-                    @if ($donation->receipt)
-                        <dl class="row mb-0">
-                            <dt class="col-5 text-muted">Receipt No.</dt><dd class="col-7">{{ $donation->receipt->receipt_number }}</dd>
-                            <dt class="col-5 text-muted">Status</dt><dd class="col-7">{{ ucfirst($donation->receipt->status) }}</dd>
-                            <dt class="col-5 text-muted">Issued At</dt><dd class="col-7">{{ $donation->receipt->issued_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</dd>
-                        </dl>
-                        @if ($donation->receipt->file_url)
-                            <a class="btn btn-outline-primary w-100 mt-3" href="{{ $donation->receipt->file_url }}" target="_blank" rel="noopener">Open Receipt</a>
-                        @elseif ($donation->receipt->file_path)
-                            <p class="small text-muted mt-3 mb-0">Receipt file path: {{ $donation->receipt->file_path }}</p>
-                        @endif
-                    @else
-                        <p class="text-muted mb-0">No receipt has been issued for this donation.</p>
-                    @endif
-                </div>
-            </div>
-        </div>
+                @if ($donation->receipt->file_url)
+                    <a class="btn btn-outline-primary w-100 mt-3" href="{{ $donation->receipt->file_url }}" target="_blank" rel="noopener">Open receipt</a>
+                @elseif ($donation->receipt->file_path)
+                    <p class="small text-body-secondary mt-3 mb-0">Receipt file: {{ $donation->receipt->file_path }}</p>
+                @endif
+            @else
+                <p class="text-body-secondary mb-0">No receipt has been issued for this donation.</p>
+            @endif
+        </x-panel>
     </div>
 </div>
 @endsection

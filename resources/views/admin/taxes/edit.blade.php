@@ -5,10 +5,7 @@
 
 @section('content')
 
-<div class="mb-4">
-    <h3 class="mb-1">Edit Tax</h3>
-    <p class="text-muted mb-0">Update tax details and module assignments.</p>
-</div>
+<x-page-head :title="$tax->name" text="Tax" :back="route('admin.taxes.index')" back-text="Back to taxes" />
 
 <div class="card border-0 shadow-sm rounded-4">
     <div class="card-body p-4">

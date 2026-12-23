@@ -12,7 +12,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One set of "waiting for you" numbers per page, shared by the menu, the bell and the dashboard.
+        $this->app->scoped(\App\Services\Admin\Attention::class);
     }
 
     /**

@@ -1,8 +1,8 @@
 {{-- Contact details, photo, bio and prices: what the team checks on the call before approving. --}}
 @php $photo = $pujari->user?->profile?->profile_photo; @endphp
 <div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-body py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h6 class="fw-bold mb-0"><i class="bi bi-telephone me-2 text-primary"></i>Contact & Services</h6>
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h5 mb-0"><i class="bi bi-telephone me-2 text-primary"></i>Contact & Services</h2>
         <div class="d-flex gap-2">
             <a href="{{ route('admin.verifications.pujaris.edit', $pujari) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit details</a>
             <a href="{{ route('admin.verifications.pujaris.services.index', $pujari->id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-list-check me-1"></i>Edit prices</a>
@@ -14,17 +14,17 @@
                 <img src="{{ filter_var($photo, FILTER_VALIDATE_URL) ? $photo : rtrim((string) config('store.frontend_url'), '/') . '/' . ltrim($photo, '/') }}" alt="{{ $pujari->display_name }}" width="96" height="96" class="rounded-circle border object-fit-cover flex-shrink-0">
             @endif
             <div class="row g-3 flex-grow-1">
-                <div class="col-md-6"><div class="text-muted small">Mobile</div><div class="fw-bold">@if ($pujari->user?->mobile)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $pujari->user->mobile) }}">{{ $pujari->user->mobile }}</a>@else Not given @endif</div></div>
-                <div class="col-md-6"><div class="text-muted small">Email</div><div class="fw-bold text-break">{{ $pujari->user?->email ?? 'Not given' }}</div></div>
-                <div class="col-md-6"><div class="text-muted small">City or area</div><div class="fw-bold">{{ $pujari->location ?: 'Not given' }}</div></div>
-                <div class="col-md-6"><div class="text-muted small">Specialization</div><div class="fw-bold">{{ $pujari->experiences->pluck('title')->filter()->implode(', ') ?: 'Not given' }}</div></div>
+                <div class="col-md-6"><div class="text-body-secondary small">Mobile</div><div class="fw-bold">@if ($pujari->user?->mobile)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $pujari->user->mobile) }}">{{ $pujari->user->mobile }}</a>@else Not given @endif</div></div>
+                <div class="col-md-6"><div class="text-body-secondary small">Email</div><div class="fw-bold text-break">{{ $pujari->user?->email ?? 'Not given' }}</div></div>
+                <div class="col-md-6"><div class="text-body-secondary small">City or area</div><div class="fw-bold">{{ $pujari->location ?: 'Not given' }}</div></div>
+                <div class="col-md-6"><div class="text-body-secondary small">Specialization</div><div class="fw-bold">{{ $pujari->experiences->pluck('title')->filter()->implode(', ') ?: 'Not given' }}</div></div>
                 @if ($pujari->profile_status === 'submitted')
-                    <div class="col-12"><div class="text-muted small">Registered on the website</div><div class="fw-bold">{{ $pujari->created_at?->timezone('Asia/Kolkata')->format('d M Y, g:i A') }}</div></div>
+                    <div class="col-12"><div class="text-body-secondary small">Registered on the website</div><div class="fw-bold">{{ $pujari->created_at?->timezone('Asia/Kolkata')->format('d M Y, g:i A') }}</div></div>
                 @endif
             </div>
         </div>
         @if ($pujari->bio)
-            <div class="text-muted small">About</div>
+            <div class="text-body-secondary small">About</div>
             <p class="text-break">{{ $pujari->bio }}</p>
         @endif
         <div class="table-responsive">
@@ -34,7 +34,7 @@
                     @forelse ($pujari->services as $service)
                         <tr><td>{{ $service->service_name }}</td><td class="text-end">₹{{ number_format((float) $service->price, 2) }}</td><td class="text-end">{{ $service->duration_minutes }} min</td></tr>
                     @empty
-                        <tr><td colspan="3" class="text-muted">No poojas added yet. Devotees can book only after you add at least one.</td></tr>
+                        <tr><td colspan="3" class="text-body-secondary">No poojas added yet. Devotees can book only after you add at least one.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -70,11 +70,15 @@ class IndiaTimeAdminTest extends TestCase
 
     public function test_dashboard_total_counts_paid_donations(): void
     {
-        $before = (float) Donation::query()->where('status', 'successful')->sum('amount');
-        $this->donation('2026-12-23 08:53:15');
-        $this->donation('2026-12-23 08:54:00')->update(['status' => 'failed']);
+        $before = $this->get(route('admin.dashboard'))->assertOk()->viewData('income');
+        app()->forgetScopedInstances();
+        // 19:00 UTC on the 22nd is already the 23rd in India, so this is money received today.
+        $this->donation('2026-12-22 19:00:00');
+        $this->donation('2026-12-22 19:05:00')->update(['status' => 'failed']);
 
-        $this->get(route('admin.dashboard'))->assertOk()->assertViewHas('stats', fn ($stats) => (float) $stats['total_donations'] === $before + 11);
+        $after = $this->get(route('admin.dashboard'))->assertOk()->viewData('income');
+        $this->assertEqualsWithDelta($before['parts']['donation']['amount'] + 11, $after['parts']['donation']['amount'], .001);
+        $this->assertEqualsWithDelta($before['today'] + 11, $after['today'], .001);
     }
 
     public function test_donation_date_filter_uses_india_days(): void
