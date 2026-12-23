@@ -370,6 +370,8 @@
                 @endforeach
             </div>
         </div>
+
+        @include('admin.verifications.pujaris._personal-page')
     </div>
 </div>
 @push('scripts')

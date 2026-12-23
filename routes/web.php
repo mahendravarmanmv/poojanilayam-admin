@@ -33,6 +33,7 @@ use App\Http\Controllers\Admin\{
 	AdminZodiacSignController,
 	AdminAstrologyPageController,
 	AdminPriestsPageController,
+	AdminPriestPageController,
 	AdminVisitorStatsController
 };
 
@@ -168,6 +169,10 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
 
     Route::post('verifications/pujaris/{pujari}/verify', [AdminPujariVerificationController::class, 'updateVerification'])
         ->name('verifications.pujaris.update-status');
+
+    // Short address of the priest's personal page on the website
+    Route::put('verifications/pujaris/{pujari}/page', [AdminPriestPageController::class, 'update'])
+        ->whereNumber('pujari')->name('verifications.pujaris.page.update');
 		
 	// Priest Services Management
 	Route::resource(
