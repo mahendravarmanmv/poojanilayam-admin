@@ -21,7 +21,7 @@ class AdminDashboardController extends Controller
             'pending_bookings'    => Booking::where('status', 'pending')->count(),
             'total_orders'        => Order::count(),
             'processing_orders'   => Order::where('status', 'processing')->count(),
-            'total_donations'     => Donation::where('status', 'completed')->sum('amount'),
+            'total_donations'     => Donation::where('status', 'successful')->sum('amount'),
             'pending_pujaris'     => PujariProfile::where('verification_status', 'pending')->count(),
             'astrology_bookings'  => AstrologyBooking::where('status', 'scheduled')->count(),
             'open_tickets'        => SupportTicket::whereIn('status', ['open', 'in_progress'])->count(),

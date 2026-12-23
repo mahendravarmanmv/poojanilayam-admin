@@ -68,6 +68,15 @@ class IndiaTimeAdminTest extends TestCase
         $this->get(route('admin.donations.index', ['q' => $donation->donation_id]))->assertOk()->assertSee('23 Dec 2026, 02:23 PM');
     }
 
+    public function test_dashboard_total_counts_paid_donations(): void
+    {
+        $before = (float) Donation::query()->where('status', 'successful')->sum('amount');
+        $this->donation('2026-12-23 08:53:15');
+        $this->donation('2026-12-23 08:54:00')->update(['status' => 'failed']);
+
+        $this->get(route('admin.dashboard'))->assertOk()->assertViewHas('stats', fn ($stats) => (float) $stats['total_donations'] === $before + 11);
+    }
+
     public function test_donation_date_filter_uses_india_days(): void
     {
         $lastMinuteOf22 = $this->donation('2026-12-22 18:29:59');
