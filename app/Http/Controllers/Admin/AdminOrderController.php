@@ -12,6 +12,7 @@ use App\Models\OrderStatusHistory;
 use App\Models\Payment;
 use App\Models\Shipment;
 use App\Models\ShipmentTrackingEvent;
+use App\Services\Admin\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,7 +26,7 @@ class AdminOrderController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:awaiting_payment,pending,processing,dispatched,delivered,cancelled'],
             'payment_status' => ['nullable', 'in:pending,paid,failed,refunded'],
-            'payment_method' => ['nullable', 'in:cod,payu,cashfree'],
+            'payment_method' => ['nullable', 'in:cod,payu,razorpay,cashfree'],
         ]);
 
         $query = Order::query()
@@ -294,7 +295,7 @@ class AdminOrderController extends Controller
                 $timestamps['cancelled_at'] = now();
                 $this->restoreInventoryForCancelledOrder($lockedOrder, $request->user()?->id);
                 $this->releaseReservations($lockedOrder);
-                if ($lockedOrder->payment_status !== 'paid') {
+                if (! in_array($lockedOrder->payment_status, ['paid', 'refunded'], true)) {
                     $timestamps['payment_status'] = 'failed';
                     Payment::query()->where('payable_type', Order::class)->where('payable_id', $lockedOrder->id)
                         ->whereNotIn('status', ['paid', 'refunded'])
@@ -327,7 +328,7 @@ class AdminOrderController extends Controller
         $order->refresh();
         $message = 'Order status updated successfully.';
         if ($order->status === 'cancelled' && $order->payment_status === 'paid' && $order->payment_method !== 'cod') {
-            $message .= ' This order was paid online: issue the refund of ₹' . number_format((float) $order->total_amount, 2) . ' from the ' . ($order->payment_method === 'cashfree' ? 'Cashfree' : 'PayU') . ' dashboard.';
+            $message .= ' This order was paid online: issue the refund of ₹' . number_format((float) $order->total_amount, 2) . ' from the ' . Money::gatewayLabel($order->payment_method) . ' dashboard.';
         }
 
         return redirect()->route('admin.orders.show', $order)->with('success', $message);

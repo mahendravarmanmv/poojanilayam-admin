@@ -5,9 +5,10 @@
 @php
     $statusLabels = ['awaiting_payment' => 'Awaiting payment', 'pending' => 'New', 'processing' => 'Processing', 'dispatched' => 'Dispatched', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled'];
     $paymentLabels = ['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed / cancelled', 'refunded' => 'Refunded'];
-    $methodLabels = ['cod' => 'Cash on delivery', 'payu' => 'Online (PayU)', 'cashfree' => 'Online (Cashfree, older orders)'];
+    $methodLabels = ['cod' => 'Cash on delivery', 'payu' => 'Online (PayU)', 'razorpay' => 'Online (Razorpay)', 'cashfree' => 'Online (Cashfree, older orders)'];
     $currentStatus = $order->fulfillment_status ?: $order->status;
-    $unpaidOnline = in_array($order->payment_method, ['payu', 'cashfree'], true) && $order->payment_status !== 'paid';
+    $paysOnline = in_array($order->payment_method, ['payu', 'razorpay', 'cashfree'], true);
+    $unpaidOnline = $paysOnline && ! in_array($order->payment_status, ['paid', 'refunded'], true);
     $customer = $order->customerProfile?->user;
     $rupees = fn ($amount) => '₹' . number_format((float) $amount, 2);
 @endphp
@@ -18,8 +19,8 @@
 
 @if ($unpaidOnline && $currentStatus === 'awaiting_payment')
     <div class="alert alert-warning"><i class="bi bi-hourglass-split me-1"></i> The customer has not paid yet. Stock is held{{ $order->payment_due_at ? ' until ' . $order->payment_due_at->timezone('Asia/Kolkata')->format('d M Y, h:i A') : '' }}; after that the order is cancelled automatically. Do not pack or ship it.</div>
-@elseif ($currentStatus === 'cancelled' && $order->payment_status === 'paid' && in_array($order->payment_method, ['payu', 'cashfree'], true))
-    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i> This order is cancelled but was paid online. Issue the refund of {{ $rupees($order->total_amount) }} from the {{ $order->payment_method === 'cashfree' ? 'Cashfree' : 'PayU' }} dashboard if it has not been refunded already.</div>
+@elseif ($currentStatus === 'cancelled' && $order->payment_status === 'paid' && $paysOnline)
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i> This order is cancelled but was paid online. Issue the refund of {{ $rupees($order->total_amount) }} from the {{ \App\Services\Admin\Money::gatewayLabel($order->payment_method) }} dashboard if it has not been refunded already.</div>
 @endif
 @if ($order->admin_notes)<div class="alert alert-info"><strong>System note:</strong> {{ $order->admin_notes }}</div>@endif
 
@@ -100,6 +101,8 @@
                 <div class="bg-body-tertiary rounded-3 p-3 mt-3 small">
                     <div class="d-flex justify-content-between gap-2 mb-1"><span class="fw-semibold text-break">{{ $payment->gateway_reference ?: $payment->payment_id }}</span><x-status :value="$payment->status" /></div>
                     <span class="text-body-secondary">{{ $rupees($payment->amount) }}@if ($payment->paid_at), paid <x-time :at="$payment->paid_at" />@endif</span>
+                    @if ($payment->gateway_name === 'razorpay' && ! empty($payment->metadata['gateway_payment_id']))<div class="text-body-secondary text-break">Razorpay payment ID: {{ $payment->metadata['gateway_payment_id'] }}</div>@endif
+                    @if (! empty($payment->metadata['refunded_amount']))<div class="fw-semibold">Refunded {{ $rupees($payment->metadata['refunded_amount']) }}@if ($payment->refunded_at), <x-time :at="$payment->refunded_at" />@endif</div>@endif
                     @if ($payment->failure_reason)<div class="text-danger-emphasis">{{ $payment->failure_reason }}</div>@endif
                 </div>
             @endforeach

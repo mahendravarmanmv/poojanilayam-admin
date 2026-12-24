@@ -5,7 +5,7 @@
 @php
     $statusLabels = ['awaiting_payment' => 'Awaiting payment', 'pending' => 'New', 'processing' => 'Processing', 'dispatched' => 'Dispatched', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled'];
     $paymentLabels = ['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed / cancelled', 'refunded' => 'Refunded'];
-    $methodLabels = ['cod' => 'Cash on delivery', 'payu' => 'Online (PayU)', 'cashfree' => 'Online (Cashfree, older orders)'];
+    $methodLabels = ['cod' => 'Cash on delivery', 'payu' => 'Online (PayU)', 'razorpay' => 'Online (Razorpay)', 'cashfree' => 'Online (Cashfree, older orders)'];
 @endphp
 <x-page-head title="Store orders" text="Orders from the Store on the website, newest first." />
 

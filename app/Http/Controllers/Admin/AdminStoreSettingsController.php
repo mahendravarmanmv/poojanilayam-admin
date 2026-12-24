@@ -21,6 +21,7 @@ class AdminStoreSettingsController extends Controller
         'store.free_shipping_threshold' => ['Free delivery above (₹)', 'decimal', 0, 'Orders at or above this subtotal ship free. 0 turns this off.'],
         'store.cod_enabled' => ['Allow Cash on Delivery', 'boolean', true, 'Customers can pay when the order arrives.'],
         'store.online_payment_enabled' => ['Allow online payment (PayU)', 'boolean', true, 'Needs the PayU key and salt in the website .env.'],
+        'store.razorpay_enabled' => ['Allow online payment (Razorpay)', 'boolean', true, 'Needs the Razorpay key ID and secret in the website .env.'],
         'store.restrict_to_serviceable_pincodes' => ['Deliver only to listed pincodes', 'boolean', false, 'When off, every valid Indian pincode is accepted and the list only adds overrides.'],
         'store.default_delivery_days_min' => ['Delivery time from (days)', 'integer', 3, 'Shown to customers as an estimate.'],
         'store.default_delivery_days_max' => ['Delivery time to (days)', 'integer', 7, ''],
@@ -64,7 +65,7 @@ class AdminStoreSettingsController extends Controller
 
         $validated = $request->validate($rules, [], collect(self::FIELDS)->mapWithKeys(fn ($f, $k) => [str_replace('.', '_', $k) => $f[0]])->all());
 
-        if (! $request->boolean('store_cod_enabled') && ! $request->boolean('store_online_payment_enabled')) {
+        if (! $request->boolean('store_cod_enabled') && ! $request->boolean('store_online_payment_enabled') && ! $request->boolean('store_razorpay_enabled')) {
             return back()->withErrors(['store_cod_enabled' => 'Keep at least one payment method switched on, or customers cannot check out.'])->withInput();
         }
 

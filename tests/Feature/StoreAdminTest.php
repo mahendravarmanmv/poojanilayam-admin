@@ -318,4 +318,25 @@ class StoreAdminTest extends TestCase
         $online = $this->order('cashfree', 'pending', 'paid');
         $this->actingAs($this->admin)->post(route('admin.orders.mark-paid', $online))->assertSessionHasErrors('payment');
     }
+
+    public function test_razorpay_orders_show_their_payment_id_refunds_and_filter(): void
+    {
+        $order = $this->order('razorpay', 'cancelled', 'paid');
+        $payment = Payment::query()->where('payable_id', $order->id)->sole();
+        $payment->update(['gateway_reference' => 'order_RZ1', 'paid_at' => now(), 'metadata' => ['gateway_payment_id' => 'pay_RZ1', 'refunded_amount' => 200]]);
+
+        $this->actingAs($this->admin)->get(route('admin.orders.show', $order))->assertOk()
+            ->assertSee('Online (Razorpay)')->assertSee('from the Razorpay dashboard')->assertSee('pay_RZ1')->assertSee('Refunded ₹200.00');
+        $this->get(route('admin.orders.index', ['payment_method' => 'razorpay']))->assertOk()->assertSee($order->order_id);
+        $this->get(route('admin.payments.index', ['gateway' => 'razorpay', 'search' => 'pay_RZ1']))->assertOk()->assertSee($order->order_id)->assertSee('pay_RZ1');
+
+        $order->update(['payment_status' => 'refunded']);
+        $payment->update(['status' => 'refunded', 'refunded_at' => now()]);
+        $this->get(route('admin.orders.show', $order))->assertOk()->assertDontSee('from the Razorpay dashboard')->assertDontSee('has not paid yet');
+
+        // Cancelling an order that was already refunded keeps it marked as refunded.
+        $order->update(['status' => 'pending', 'fulfillment_status' => 'pending']);
+        $this->post(route('admin.orders.status', $order), ['status' => 'cancelled', 'notes' => 'Refunded'])->assertRedirect();
+        $this->assertSame('refunded', $order->fresh()->payment_status);
+    }
 }

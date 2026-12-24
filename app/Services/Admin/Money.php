@@ -22,7 +22,7 @@ class Money
 
     public const STATES = ['paid' => 'Paid', 'pending' => 'Not finished', 'failed' => 'Failed', 'refunded' => 'Refunded'];
 
-    public const GATEWAYS = ['payu' => 'PayU', 'cashfree' => 'Cashfree', 'cod' => 'Cash on delivery'];
+    public const GATEWAYS = ['payu' => 'PayU', 'razorpay' => 'Razorpay', 'cashfree' => 'Cashfree', 'cod' => 'Cash on delivery'];
 
     /** Payments of one part of the business, or of all of them. */
     public function payments(?string $part = null): Builder
@@ -74,7 +74,10 @@ class Money
             ->leftJoin('customer_profiles as cp', 'cp.id', '=', 'o.customer_profile_id')
             ->leftJoin('users as u', 'u.id', '=', 'cp.user_id')
             ->where('sp.payable_type', Order::class)
-            ->selectRaw("'store' as part, o.id as item_id, o.order_id as reference, sp.gateway_name as gateway, sp.reference_id as gateway_order, sp.gateway_reference as gateway_payment,"
+            ->selectRaw("'store' as part, o.id as item_id, o.order_id as reference, sp.gateway_name as gateway,"
+                // Razorpay refunds and searches go by the payment id (pay_...), which is kept beside its order id.
+                . " CASE WHEN sp.gateway_name = 'razorpay' THEN sp.gateway_reference ELSE sp.reference_id END as gateway_order,"
+                . " CASE WHEN sp.gateway_name = 'razorpay' THEN COALESCE(JSON_UNQUOTE(JSON_EXTRACT(sp.metadata, '$.gateway_payment_id')), sp.gateway_reference) ELSE sp.gateway_reference END as gateway_payment,"
                 . ' sp.amount as amount, ' . $this->state('sp.status') . ' as state, sp.created_at as created_at, sp.paid_at as paid_at,'
                 . ' u.name as customer, u.email as email, u.mobile as mobile, cp.user_id as user_id');
     }
