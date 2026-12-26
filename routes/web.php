@@ -34,6 +34,7 @@ use App\Http\Controllers\Admin\{
 	AdminAstrologyPageController,
 	AdminPriestsPageController,
 	AdminPriestPageController,
+	AdminPriestUpdateController,
 	AdminVisitorStatsController,
 	AdminSearchController,
 	AdminAccountController,
@@ -208,6 +209,14 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     // Short address of the priest's personal page on the website
     Route::put('verifications/pujaris/{pujari}/page', [AdminPriestPageController::class, 'update'])
         ->whereNumber('pujari')->name('verifications.pujaris.page.update');
+
+    // Private link for a priest to edit their own details, and the decision on what they sent
+    Route::controller(AdminPriestUpdateController::class)->prefix('verifications/pujaris/{pujari}/update-link')
+        ->whereNumber('pujari')->name('verifications.pujaris.update-link.')->group(function () {
+            Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+            Route::delete('/', 'destroy')->name('destroy');
+            Route::post('decide', 'decide')->name('decide');
+        });
 		
 	// Priest Services Management
 	Route::resource(

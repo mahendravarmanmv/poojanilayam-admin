@@ -29,6 +29,12 @@ class PujariProfile extends Model
         return $this->hasMany(PujariBankAccount::class, 'pujari_profile_id');
     }
 
+    /** The private link to edit their own details, and what they sent through it. */
+    public function priestUpdate(): HasOne
+    {
+        return $this->hasOne(PriestUpdate::class, 'pujari_profile_id');
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(PujariDocument::class, 'pujari_profile_id');

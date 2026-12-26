@@ -32,7 +32,7 @@ class PriestPageLink extends Model
         // Website addresses
         'poojas', 'digitalpooja', 'festivals', 'temples', 'priests', 'astrology', 'store', 'orders',
         'donations', 'blog', 'support', 'search', 'newsletter', 'pages', 'system', 'sitemap', 'dashboard',
-        'booking', 'bookings', 'poojabooking', 'admin', 'auth', 'login', 'payments', 'joinaspriest', 'up', 'storage',
+        'booking', 'bookings', 'poojabooking', 'admin', 'auth', 'login', 'payments', 'joinaspriest', 'priestupdate', 'up', 'storage',
         // Folders and files in public/
         'build', 'css', 'js', 'images', 'fonts', 'favicon', 'robots', 'index', 'hot', 'vendor', 'assets', 'uploads',
         // Likely future pages and official-sounding names

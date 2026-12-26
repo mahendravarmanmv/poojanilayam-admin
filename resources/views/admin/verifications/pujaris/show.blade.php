@@ -4,11 +4,13 @@
 @section('content')
 <x-page-head :title="$pujari->display_name ?: ($pujari->user?->name ?? 'Priest #' . $pujari->id)" :text="$pujari->pujari_number" :back="route('admin.verifications.pujaris.index')" back-text="Back to priests">
     <x-slot:badge><x-status :value="$pujari->verification_status" /></x-slot:badge>
+    @if (\App\Models\PriestUpdate::available())<a href="#update-link" class="btn btn-outline-primary"><i class="bi bi-link-45deg me-1"></i> Update link</a>@endif
     <a href="{{ route('admin.verifications.pujaris.edit', $pujari) }}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
 </x-page-head>
 
 <div class="row g-4">
     <div class="col-12 col-lg-8">
+        @include('admin.verifications.pujaris._changes')
         @include('admin.verifications.pujaris._registration')
 
         <!-- Profile & Languages -->
@@ -368,6 +370,7 @@
             </div>
         </div>
 
+        @include('admin.verifications.pujaris._update-link')
         @include('admin.verifications.pujaris._personal-page')
     </div>
 </div>

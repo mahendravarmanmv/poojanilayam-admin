@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PriestBooking;
+use App\Models\PriestUpdate;
 use App\Models\PujariProfile;
 use App\Models\Review;
 use App\Models\User;
@@ -12,6 +13,7 @@ use App\Models\PujariExperience;
 use App\Models\Language;
 use App\Models\PujariLanguage;
 use App\Models\PujariAvailability;
+use App\Services\Admin\PriestChanges;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -163,9 +165,16 @@ class AdminPujariVerificationController extends Controller
             $query->where('verification_status', $status);
         }
 
+        // Priests who sent new details through their private link
+        $hasUpdates = PriestUpdate::available();
+        if ($hasUpdates) {
+            $query->with('priestUpdate')
+                ->when($request->boolean('changes'), fn ($q) => $q->whereHas('priestUpdate', fn ($u) => $u->whereNotNull('submitted_at')));
+        }
+
         $pujaris = $query->orderByDesc('id')->paginate(15)->withQueryString();
 
-        return view('admin.verifications.pujaris.index', compact('pujaris'));
+        return view('admin.verifications.pujaris.index', compact('pujaris', 'hasUpdates'));
     }
 
     public function create(): View
@@ -265,7 +274,9 @@ class AdminPujariVerificationController extends Controller
             'availabilities'
         ])->findOrFail($id);
 
-        return view('admin.verifications.pujaris.show', compact('pujari'));
+        $priestUpdate = PriestUpdate::available() ? $pujari->priestUpdate : null;
+
+        return view('admin.verifications.pujaris.show', compact('pujari', 'priestUpdate'));
     }
 
     public function edit($id): View
@@ -449,6 +460,7 @@ class AdminPujariVerificationController extends Controller
         $user = $pujari->user;
         $profile = $user?->profile;
         $photo = $profile?->profile_photo;
+        $sentPhoto = PriestUpdate::available() ? ($pujari->priestUpdate?->details['photo'] ?? null) : null;
 
         DB::transaction(function () use ($pujari, $user, $profile) {
             Review::query()->where('reviewable_type', PujariProfile::class)->where('reviewable_id', $pujari->id)->delete();
@@ -465,6 +477,7 @@ class AdminPujariVerificationController extends Controller
         });
 
         $this->deletePhoto($photo);
+        PriestChanges::deletePhoto($sentPhoto);
 
         return redirect()->route('admin.verifications.pujaris.index')
             ->with('success', 'Priest deleted successfully.');

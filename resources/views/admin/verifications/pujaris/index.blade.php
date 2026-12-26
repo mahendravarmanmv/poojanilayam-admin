@@ -25,7 +25,7 @@
 </div>
 
 <div class="card border-0 shadow-sm">
-    <x-filters :action="route('admin.verifications.pujaris.index')" :fields="['search', 'status']">
+    <x-filters :action="route('admin.verifications.pujaris.index')" :fields="['search', 'status', 'changes']">
         <div class="col-12 col-sm-8 col-xl"><input type="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Search name, phone or email" aria-label="Search name, phone or email"></div>
         <div class="col-12 col-sm-4 col-xl-3"><select name="status" class="form-select" aria-label="Status" data-auto-submit><option value="">All statuses</option>@foreach (['pending', 'approved', 'rejected'] as $st)<option value="{{ $st }}" @selected(request('status') === $st)>{{ ucfirst($st) }}</option>@endforeach</select></div>
     </x-filters>
@@ -48,6 +48,7 @@
                             <div>
                                 <x-status :value="$p->verification_status" />
                                 @if ($p->profile_status === 'submitted')<div class="small text-body-secondary mt-1">From website</div>@elseif ($p->verification_status === 'approved' && ! $p->is_active)<div class="small text-body-secondary mt-1">Switched off</div>@endif
+                                @if ($hasUpdates && $p->priestUpdate?->submitted_at)<a href="{{ route('admin.verifications.pujaris.show', $p) }}#priest-changes" class="d-block small fw-semibold mt-1">Changes to check</a>@endif
                             </div>
                         </td>
                         <td>
@@ -59,6 +60,7 @@
                                         <li><a class="dropdown-item" href="{{ route('admin.verifications.pujaris.edit', $p) }}"><i class="bi bi-pencil me-2"></i>Edit details</a></li>
                                         <li><a class="dropdown-item" href="{{ route('admin.verifications.pujaris.services.index', $p->id) }}"><i class="bi bi-list-check me-2"></i>Services and prices</a></li>
                                         <li><a class="dropdown-item" href="{{ route('admin.verifications.pujaris.availability.index', $p->id) }}"><i class="bi bi-calendar-week me-2"></i>Availability</a></li>
+                                        @if ($hasUpdates)<li><a class="dropdown-item" href="{{ route('admin.verifications.pujaris.show', $p) }}#update-link"><i class="bi bi-link-45deg me-2"></i>Update link to share</a></li>@endif
                                         <li><hr class="dropdown-divider"></li>
                                         <li><form action="{{ route('admin.verifications.pujaris.destroy', $p) }}" method="POST" data-confirm="Delete the priest {{ $p->display_name }}? A priest with bookings is switched off instead, and the bookings are kept." data-confirm-yes="Delete">@csrf @method('DELETE')<button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Delete</button></form></li>
                                     </ul>

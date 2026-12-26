@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Models\CustomerBookingCancellation;
+use App\Models\PriestUpdate;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,9 +37,13 @@ class Attention
             $queries['refund_amount'] = "SELECT COALESCE(SUM(refund_amount), 0) FROM customer_booking_cancellations WHERE refund_status = 'pending'";
         }
 
+        if (PriestUpdate::available()) {
+            $queries['priest_changes'] = 'SELECT COUNT(*) FROM priest_updates WHERE submitted_at IS NOT NULL';
+        }
+
         $select = implode(', ', array_map(fn ($sql, $name) => "({$sql}) AS {$name}", $queries, array_keys($queries)));
 
-        $this->counts = array_map(fn ($value) => $value + 0, (array) DB::selectOne("SELECT {$select}")) + ['refunds' => 0, 'refund_amount' => 0];
+        $this->counts = array_map(fn ($value) => $value + 0, (array) DB::selectOne("SELECT {$select}")) + ['refunds' => 0, 'refund_amount' => 0, 'priest_changes' => 0];
 
         return $this->counts;
     }
@@ -65,6 +70,7 @@ class Attention
             [$c['needs_priest'], $many($c['needs_priest'], 'pooja booking needs a priest', 'pooja bookings need a priest'), 'Confirmed, but nobody is assigned yet.', 'calendar-check', 'warning', route('admin.bookings.index', ['status' => 'confirmed'])],
             [$c['orders'], $many($c['orders'], 'store order to pack', 'store orders to pack'), 'Paid or cash on delivery.', 'box-seam', 'warning', route('admin.orders.index', ['status' => 'pending'])],
             [$c['priests'], $many($c['priests'], 'priest to approve', 'priests to approve'), 'Registered and waiting for your decision.', 'person-badge', 'warning', route('admin.verifications.pujaris.index', ['status' => 'pending'])],
+            [$c['priest_changes'], $many($c['priest_changes'], 'priest changed their details', 'priests changed their details'), 'Not on the website until you accept.', 'arrow-left-right', 'warning', route('admin.verifications.pujaris.index', ['changes' => 1])],
             [$c['enquiries'], $many($c['enquiries'], 'new enquiry', 'new enquiries'), 'Sent from the website contact page.', 'envelope', 'info', route('admin.enquiries.index', ['status' => 'new'])],
             [$c['tickets'], $many($c['tickets'], 'open support ticket', 'open support tickets'), 'Customers waiting for an answer.', 'headset', 'info', route('admin.support.index')],
             [$c['reviews'], $many($c['reviews'], 'review to approve', 'reviews to approve'), 'Hidden on the website until you approve.', 'star-half', 'info', route('admin.reviews.index', ['status' => 'pending'])],
