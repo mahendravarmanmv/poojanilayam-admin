@@ -2,7 +2,7 @@
 @section('title', 'Priest')
 
 @section('content')
-<x-page-head :title="$pujari->display_name ?: ($pujari->user?->name ?? 'Priest #' . $pujari->id)" :text="$pujari->pujari_number" :back="route('admin.verifications.pujaris.index')" back-text="Back to priests">
+<x-page-head :title="$pujari->display_name ?: ($pujari->user?->name ?? 'Priest #' . $pujari->id)" :text="collect([$pujari->pujari_number, $pujari->created_at ? 'Registered ' . $pujari->created_at->timezone('Asia/Kolkata')->format('d M Y, g:i A') : null])->filter()->implode(' · ')" :back="route('admin.verifications.pujaris.index')" back-text="Back to priests">
     <x-slot:badge><x-status :value="$pujari->verification_status" /></x-slot:badge>
     @if (\App\Models\PriestUpdate::available())<a href="#update-link" class="btn btn-outline-primary"><i class="bi bi-link-45deg me-1"></i> Update link</a>@endif
     <a href="{{ route('admin.verifications.pujaris.edit', $pujari) }}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i> Edit</a>

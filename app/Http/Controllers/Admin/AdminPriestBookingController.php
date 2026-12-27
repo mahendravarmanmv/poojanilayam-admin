@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\PriestBooking;
 use App\Models\PujariProfile;
+use App\Services\Admin\BookingEmails;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -90,7 +91,7 @@ class AdminPriestBookingController extends Controller
 
     public function show(PriestBooking $priestBooking)
     {
-        $priestBooking->load(['payments', 'pujariProfile' => fn ($q) => $q->select('id', 'display_name', 'slug')]);
+        $priestBooking->load(['payments', 'pujariProfile' => fn ($q) => $q->select('id', 'user_id', 'display_name', 'slug')->with('user:id,email,mobile')]);
 
         return view('admin.priest-bookings.show', [
             'priestBooking' => $priestBooking,
@@ -109,10 +110,18 @@ class AdminPriestBookingController extends Controller
             'booking_status.in' => 'This booking cannot be moved to that status.',
         ]);
 
-        $priestBooking->update(['booking_status' => $data['booking_status']]);
+        // Only the first of two clicks changes the booking, so nobody is emailed twice.
+        $oldStatus = $priestBooking->booking_status;
+        $changed = PriestBooking::query()->whereKey($priestBooking->id)->where('booking_status', $oldStatus)->update(['booking_status' => $data['booking_status']]);
+        $priestBooking->refresh();
+
+        // The priest was told when it was confirmed, not while it was "needs review".
+        $tell = $changed && ($data['booking_status'] === 'confirmed' || ($data['booking_status'] === 'cancelled' && $oldStatus === 'confirmed'));
+        $emails = BookingEmails::priestTold($priestBooking, $tell ? $priestBooking->pujariProfile()->with('user')->first() : null, $data['booking_status'] === 'cancelled');
 
         return redirect()
             ->route('admin.priest-bookings.show', $priestBooking)
-            ->with('success', 'Booking marked as '.strtolower(self::BOOKING_STATUSES[$data['booking_status']]).'.');
+            ->with('success', 'Booking marked as '.strtolower(self::BOOKING_STATUSES[$data['booking_status']]).'.'.$emails['success'])
+            ->with('error', $emails['error']);
     }
 }

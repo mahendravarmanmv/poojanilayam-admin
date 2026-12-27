@@ -13,6 +13,7 @@ use App\Models\PujariExperience;
 use App\Models\Language;
 use App\Models\PujariLanguage;
 use App\Models\PujariAvailability;
+use App\Services\Admin\PriestApprovalEmail;
 use App\Services\Admin\PriestChanges;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +91,37 @@ class AdminPujariVerificationController extends Controller
         if (! $wasLive && $this->isLive($pujari) && ! $pujari->availabilities()->exists()) {
             $this->syncDefaultAvailability($pujari->id, true);
         }
+    }
+
+    /**
+     * True the first time a priest goes live after an approval, so they get one email and not one
+     * each time the team hides and shows them. A priest added by the team as already approved has
+     * no registration record, so switching them off and on never emails them.
+     */
+    private function isFirstApproval(PujariProfile $pujari, bool $wasLive, ?string $oldStatus): bool
+    {
+        return ! $wasLive && $this->isLive($pujari) && $pujari->approved_at === null
+            && ($oldStatus !== 'approved' || $pujari->verifications()->exists());
+    }
+
+    /** One save at a time per priest, on fresh values: a double click never sends two approval emails. */
+    private function lockPriest(PujariProfile $pujari): void
+    {
+        $pujari->setRawAttributes(PujariProfile::query()->lockForUpdate()->findOrFail($pujari->id)->getAttributes(), true);
+    }
+
+    /** Emails a priest who was just approved (after everything is saved), and tells the team how it went. */
+    private function withEmailResult(RedirectResponse $back, string $done, ?PujariProfile $approved): RedirectResponse
+    {
+        if ($approved === null) {
+            return $back->with('success', $done);
+        }
+
+        $email = PriestApprovalEmail::send($approved);
+
+        return $email['sent']
+            ? $back->with('success', $done . ' ' . $email['message'])
+            : $back->with('success', $done)->with('error', $email['message']);
     }
 
     /** Rules of the create and edit forms; the lengths match the database columns. */
@@ -308,8 +340,11 @@ class AdminPujariVerificationController extends Controller
         $validated = $request->validate($this->rules($user), $this->messages());
 
         $oldPhoto = null;
+        $firstApproval = false;
 
-        DB::transaction(function () use ($request, $validated, $pujari, $user, $profile, &$oldPhoto) {
+        DB::transaction(function () use ($request, $validated, $pujari, $user, $profile, &$oldPhoto, &$firstApproval) {
+            $this->lockPriest($pujari);
+
             // Update User
 			if ($user) {
 			$user->update([
@@ -359,8 +394,13 @@ class AdminPujariVerificationController extends Controller
             ];
 
             $wasLive = $this->isLive($pujari);
+            $oldStatus = $pujari->verification_status;
             $pujari->update($pujariData);
             $this->openCalendarOnGoLive($pujari, $wasLive);
+
+            if ($firstApproval = $this->isFirstApproval($pujari, $wasLive, $oldStatus)) {
+                $pujari->update(['approved_at' => now(), 'approved_by' => auth()->id()]);
+            }
 
             // Specialization
             if (!empty($validated['specialization'])) {
@@ -399,8 +439,7 @@ class AdminPujariVerificationController extends Controller
         // Only after everything is saved, so a failed save never loses the photo.
         $this->deletePhoto($oldPhoto);
 
-        return redirect()->route('admin.verifications.pujaris.index')
-            ->with('success', 'Priest updated successfully.');
+        return $this->withEmailResult(redirect()->route('admin.verifications.pujaris.index'), 'Priest updated successfully.', $firstApproval ? $pujari : null);
     }
 
     public function updateVerification(Request $request, $id): RedirectResponse
@@ -415,15 +454,24 @@ class AdminPujariVerificationController extends Controller
         $pujari = PujariProfile::findOrFail($id);
         $status = $data['verification_status'];
 
-        DB::transaction(function () use ($pujari, $status, $data) {
+        $firstApproval = false;
+
+        DB::transaction(function () use ($pujari, $status, $data, &$firstApproval) {
+            $this->lockPriest($pujari);
             $wasLive = $this->isLive($pujari);
+            $oldStatus = $pujari->verification_status;
 
             $changes = ['verification_status' => $status, 'profile_status' => 'active'];
             if ($status === 'approved') {
                 // Approving puts the priest on the website; the edit page can still switch them off.
-                $changes += ['is_active' => true, 'approved_at' => now(), 'approved_by' => auth()->id()];
+                $changes += ['is_active' => true];
             }
             $pujari->update($changes);
+
+            if ($status === 'approved') {
+                $firstApproval = $this->isFirstApproval($pujari, $wasLive, $oldStatus);
+                $pujari->update(['approved_at' => now(), 'approved_by' => auth()->id()]);
+            }
 
             $this->openCalendarOnGoLive($pujari, $wasLive);
 
@@ -437,11 +485,11 @@ class AdminPujariVerificationController extends Controller
             ])->save();
         });
 
-        return back()->with('success', match ($status) {
+        return $this->withEmailResult(back(), match ($status) {
             'approved' => 'Priest approved. The profile is now live on the website.',
             'rejected' => 'Priest rejected. The profile stays hidden from the website.',
             default => 'Priest moved back to pending. The profile is hidden from the website.',
-        });
+        }, $firstApproval ? $pujari : null);
     }
 
     public function destroy($id): RedirectResponse

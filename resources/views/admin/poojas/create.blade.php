@@ -94,6 +94,8 @@
 							</div>
 						</div>
 
+                        @include('admin.poojas._priest-ticks', ['tickedPriestIds' => []])
+
                         <div class="mb-3">
                             <label class="form-label">Short Description</label>
                             <textarea name="short_description" rows="2" maxlength="500" class="form-control" placeholder="Brief summary for listings...">{{ old('short_description') }}</textarea>

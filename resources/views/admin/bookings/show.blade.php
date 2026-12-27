@@ -86,8 +86,12 @@
             @if ($currentAssignment?->pujariProfile)
                 <div class="d-flex align-items-center gap-3 bg-success-subtle rounded-3 p-3 mb-3">
                     <i class="bi bi-person-check-fill fs-4 text-success-emphasis"></i>
-                    <div><div class="fw-semibold">{{ $currentAssignment->pujariProfile->display_name ?? $currentAssignment->pujariProfile->user?->name }}</div>@if ($currentAssignment->assigned_at)<div class="small text-body-secondary">Assigned <x-time :at="$currentAssignment->assigned_at" format="d M Y" /></div>@endif</div>
+                    <div><div class="fw-semibold">{{ $currentAssignment->pujariProfile->display_name ?? $currentAssignment->pujariProfile->user?->name }}</div>@if ($currentAssignment->assigned_at)<div class="small text-body-secondary">Assigned {{ $currentAssignment->assigned_by_user_id ? '' : 'by the website ' }}<x-time :at="$currentAssignment->assigned_at" format="d M Y" /></div>@endif</div>
                 </div>
+                @include('admin.bookings._priest-contact', ['contact' => $currentAssignment->pujariProfile->user])
+            @endif
+            @if ($requestedPriest)
+                <p>The devotee asked for <span class="fw-semibold">{{ $requestedPriest->display_name }}</span>.</p>
             @endif
             @if (! $canAssign)
                 <p class="text-body-secondary mb-0">A priest can be assigned once the booking is confirmed.</p>
@@ -97,9 +101,14 @@
                     @csrf
                     <label for="pujari_id" class="form-label">{{ $currentAssignment ? 'Change priest' : 'Choose a priest' }}</label>
                     <select name="pujari_id" id="pujari_id" class="form-select @error('pujari_id') is-invalid @enderror" required>
-                        <option value="">Approved priests</option>
-                        @foreach ($availablePujaris as $pujari)
-                            <option value="{{ $pujari->id }}" @selected(old('pujari_id', $currentAssignment?->pujari_profile_id) == $pujari->id)>{{ $pujari->display_name ?? $pujari->user->name ?? 'Priest #' . $pujari->id }} ({{ $pujari->experience_years ?? 0 }} years)</option>
+                        <option value="">Choose a priest</option>
+                        @foreach ($priestGroups as $group => $pujaris)
+                        @continue($pujaris->isEmpty())
+                        <optgroup label="{{ $group }}">
+                        @foreach ($pujaris as $pujari)
+                            <option value="{{ $pujari->id }}" @selected(old('pujari_id', $currentAssignment?->pujari_profile_id ?? $requestedPriest?->id) == $pujari->id)>{{ $pujari->display_name ?? $pujari->user->name ?? 'Priest #' . $pujari->id }} ({{ $pujari->experience_years ?? 0 }} years{{ in_array($pujari->id, $busyPriestIds, true) ? ', already booked at this time' : '' }})</option>
+                        @endforeach
+                        </optgroup>
                         @endforeach
                     </select>
                     @error('pujari_id')<div class="invalid-feedback">{{ $message }}</div>@enderror

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\Schema;
 
 class Pooja extends Model
 {
@@ -74,6 +75,24 @@ class Pooja extends Model
         return $this->hasOne(PoojaMedia::class, 'pooja_id')
             ->orderByDesc('is_featured')
             ->orderBy('sort_order');
+    }
+
+    /** Priests ticked as performing this pooja. */
+    public function priests(): BelongsToMany
+    {
+        return $this->belongsToMany(PujariProfile::class, 'pooja_priests', 'pooja_id', 'pujari_profile_id');
+    }
+
+    /** False until deploy/pooja-priests.sql (website folder) has been run, so nothing breaks before that. */
+    public static function priestTicksAvailable(): bool
+    {
+        static $ok = null;
+
+        try {
+            return $ok ??= Schema::hasTable('pooja_priests');
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
 	public function gods(): BelongsToMany

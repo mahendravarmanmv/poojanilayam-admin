@@ -82,6 +82,8 @@
                             </div>
                         </div>
 
+                        @include('admin.poojas._priest-ticks')
+
                         <div class="mb-3">
                             <label class="form-label">Short Description</label>
                             <textarea name="short_description" rows="2" maxlength="500" class="form-control" placeholder="Brief tagline or overview...">{{ old('short_description', $pooja->short_description) }}</textarea>

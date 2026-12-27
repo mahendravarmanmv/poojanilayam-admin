@@ -48,6 +48,18 @@ class PriestsAdminTest extends TestCase
         return PujariProfile::query()->whereHas('user', fn ($query) => $query->where('email', $form['email']))->sole();
     }
 
+    public function test_the_list_and_the_priest_page_show_when_a_priest_registered_in_india_time(): void
+    {
+        $priest = $this->priest();
+        // 20:30 UTC on the 22nd is 2:00 AM on the 23rd in India.
+        $priest->forceFill(['created_at' => '2026-12-22 20:30:00'])->save();
+
+        $this->get(route('admin.verifications.pujaris.index', ['search' => $priest->user->email]))->assertOk()
+            ->assertSeeInOrder(['<th>Registered</th>', '23 Dec 2026', '2:00 AM'], false);
+        $this->get(route('admin.verifications.pujaris.show', $priest))->assertOk()
+            ->assertSee('Registered 23 Dec 2026, 2:00 AM');
+    }
+
     private function booking(PujariProfile $priest, array $overrides = []): PriestBooking
     {
         $service = $priest->services()->create(['service_name' => 'Zq Homam', 'price' => 1000, 'duration_minutes' => 60, 'is_active' => true]);

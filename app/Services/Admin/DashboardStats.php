@@ -155,7 +155,7 @@ class DashboardStats
         $from = $this->today->toDateString();
 
         $poojas = DB::table('bookings as b')->leftJoin('poojas as p', 'p.id', '=', 'b.pooja_id')
-            ->leftJoin('booking_assignments as a', fn ($join) => $join->on('a.booking_id', '=', 'b.id')->where('a.is_primary', true))
+            ->leftJoin('booking_assignments as a', fn ($join) => $join->on('a.booking_id', '=', 'b.id')->where('a.is_primary', true)->where('a.status', '!=', \App\Models\BookingAssignment::REQUESTED))
             ->leftJoin('pujari_profiles as pr', 'pr.id', '=', 'a.pujari_profile_id')
             ->whereNull('b.deleted_at')->whereBetween('b.booking_date', [$from, $to])
             ->whereIn('b.status', ['confirmed', 'assigned', 'in_progress'])

@@ -10,6 +10,8 @@ class BookingAssignment extends Model
 {
     use HasFactory;
 
+    /** The priest the devotee asked for while booking; becomes "assigned" once the booking is paid. */
+    public const REQUESTED = 'requested';
     protected $fillable = [
         'booking_id',
         'pujari_profile_id',

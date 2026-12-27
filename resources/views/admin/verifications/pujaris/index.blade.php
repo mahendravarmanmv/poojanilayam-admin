@@ -31,7 +31,7 @@
     </x-filters>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead><tr><th>Priest</th><th>Contact</th><th>Experience</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <thead><tr><th>Priest</th><th>Contact</th><th>Experience</th><th>Registered</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
                 @forelse ($pujaris as $p)
                     @php $photo = $p->user?->profile?->profile_photo; @endphp
@@ -44,6 +44,7 @@
                         </td>
                         <td><div>{{ $p->user->mobile ?? 'No phone' }}<div class="small text-body-secondary text-break">{{ $p->user->email ?? '' }}</div></div></td>
                         <td class="text-nowrap">{{ $p->experience_years ?? 0 }} years</td>
+                        <td><div class="text-nowrap"><x-time :at="$p->created_at" format="d M Y" /><div class="small text-body-secondary"><x-time :at="$p->created_at" format="g:i A" none="" /></div></div></td>
                         <td>
                             <div>
                                 <x-status :value="$p->verification_status" />
@@ -69,7 +70,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5"><x-empty icon="person-check" title="No priests found">Change the search, or add a priest.</x-empty></td></tr>
+                    <tr><td colspan="6"><x-empty icon="person-check" title="No priests found">Change the search, or add a priest.</x-empty></td></tr>
                 @endforelse
             </tbody>
         </table>

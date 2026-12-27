@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\BookingAssignment;
 use App\Models\BookingStatusHistory;
+use App\Models\Pooja;
 use App\Models\PujariProfile;
+use App\Services\Admin\BookingEmails;
+use App\Services\Admin\PriestDiary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -82,11 +85,19 @@ class AdminBookingController extends Controller
             ->orderBy('display_name')
             ->get();
 
-        $currentAssignment = $booking->assignments->sortByDesc('id')->first();
+        // A priest the devotee has only asked for is not assigned yet.
+        [$requested, $assigned] = $booking->assignments->sortByDesc('id')->partition(fn ($item) => $item->status === BookingAssignment::REQUESTED);
+        $currentAssignment = $assigned->first();
+        $requestedPriest = $currentAssignment ? null : $requested->first()?->pujariProfile;
+        $busyPriestIds = PriestDiary::busyDuring($booking);
+        // Those ticked for this pooja come first; the team may still choose anyone.
+        $tickedIds = $booking->pooja && Pooja::priestTicksAvailable() ? $booking->pooja->priests()->pluck('pujari_profiles.id')->all() : [];
+        [$performers, $others] = $availablePujaris->partition(fn ($priest) => in_array($priest->id, $tickedIds));
+        $priestGroups = $performers->isEmpty() ? ['Approved priests' => $others] : ['Perform this pooja' => $performers, 'Other priests' => $others];
         $statuses = $this->nextStatuses($booking);
         $canAssign = in_array($booking->status, self::ASSIGNABLE, true);
 
-        return view('admin.bookings.show', compact('booking', 'availablePujaris', 'currentAssignment', 'statuses', 'canAssign'));
+        return view('admin.bookings.show', compact('booking', 'priestGroups', 'currentAssignment', 'requestedPriest', 'busyPriestIds', 'statuses', 'canAssign'));
     }
 
     public function assignPujari(Request $request, Booking $booking)
@@ -96,13 +107,20 @@ class AdminBookingController extends Controller
             'notes'     => 'nullable|string|max:1000',
         ], ['pujari_id.exists' => 'Please choose an approved, active priest.']);
 
-        DB::transaction(function () use ($booking, $validated) {
+        $oldPriestId = null;
+
+        $alsoBooked = DB::transaction(function () use ($booking, $validated, &$oldPriestId) {
             $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            // The website locks the same row before it gives this priest another booking.
+            PujariProfile::query()->whereKey($validated['pujari_id'])->lockForUpdate()->first(['id']);
             $oldStatus = $booking->status;
 
             if (! in_array($oldStatus, self::ASSIGNABLE, true)) {
                 throw ValidationException::withMessages(['pujari_id' => 'A priest can be assigned only to a confirmed booking.']);
             }
+
+            // Only a priest who was really assigned has been told; one the devotee asked for has not.
+            $oldPriestId = $booking->assignments()->where('is_primary', true)->where('status', '!=', BookingAssignment::REQUESTED)->value('pujari_profile_id');
 
             BookingAssignment::updateOrCreate(
                 ['booking_id' => $booking->id, 'is_primary' => true],
@@ -128,9 +146,14 @@ class AdminBookingController extends Controller
                 'remarks'            => 'Priest assigned: ' . (PujariProfile::query()->whereKey($validated['pujari_id'])->value('display_name') ?: 'confirmed by our team') . '.',
                 'changed_at'         => now(),
             ]);
+
+            return in_array((int) $validated['pujari_id'], PriestDiary::busyDuring($booking), true);
         });
 
-        return redirect()->route('admin.bookings.show', $booking)->with('success', 'Priest assigned successfully.');
+        $emails = BookingEmails::priestAssigned($booking->fresh(), $oldPriestId, (int) $validated['pujari_id']);
+
+        return redirect()->route('admin.bookings.show', $booking)->with('success', 'Priest assigned successfully.'
+            . ($alsoBooked ? ' Please note: this priest already has another booking at this time.' : '') . $emails['success'])->with('error', $emails['error']);
     }
 
     public function updateStatus(Request $request, Booking $booking)
@@ -140,10 +163,13 @@ class AdminBookingController extends Controller
             'reason' => 'required|string|max:500',
         ]);
 
-        $overbooked = DB::transaction(function () use ($booking, $validated) {
+        $wasCancelled = false;
+
+        $overbooked = DB::transaction(function () use ($booking, $validated, &$wasCancelled) {
             $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             $oldStatus = $booking->status;
             $newStatus = $validated['status'];
+            $wasCancelled = $oldStatus === 'cancelled';
             $now = now();
 
             if (! in_array($newStatus, $this->nextStatuses($booking), true)) {
@@ -178,8 +204,15 @@ class AdminBookingController extends Controller
             return $overbooked;
         });
 
+        // The assigned priest hears about a cancelled booking, and about one that is on again.
+        $cancelled = $validated['status'] === 'cancelled';
+        $priest = $cancelled || $wasCancelled
+            ? $booking->assignments()->where('is_primary', true)->where('status', '!=', BookingAssignment::REQUESTED)->with('pujariProfile.user')->first()?->pujariProfile
+            : null;
+        $emails = BookingEmails::priestTold($booking->fresh(), $priest, $cancelled);
+
         return redirect()->route('admin.bookings.show', $booking)->with('success', 'Booking status updated.'
-            . ($overbooked ? ' Please note: this time slot was already full, so it now has one booking more than planned.' : ''));
+            . ($overbooked ? ' Please note: this time slot was already full, so it now has one booking more than planned.' : '') . $emails['success'])->with('error', $emails['error']);
     }
 
     /** What the booking can be changed to from here. Online payment statuses are set by the website only. */
@@ -189,7 +222,7 @@ class AdminBookingController extends Controller
             'pending_payment', 'payment_failed', 'payment_received_pending_resolution', 'cancelled' => ['confirmed', 'cancelled'],
             default => array_merge(
                 ['confirmed'],
-                $booking->assignments()->exists() ? ['assigned'] : [],
+                $booking->assignments()->where('status', '!=', BookingAssignment::REQUESTED)->exists() ? ['assigned'] : [],
                 ['in_progress', 'completed', 'cancelled'],
             ),
         };

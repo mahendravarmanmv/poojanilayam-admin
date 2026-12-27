@@ -10,7 +10,9 @@ use App\Models\PoojaDetail;
 use App\Models\PoojaPricing;
 use App\Models\PoojaMedia;
 use App\Models\PoojaRequirement;
+use App\Models\PujariProfile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -36,6 +38,9 @@ class AdminPoojaCatalogController extends Controller
     public function index(Request $request)
     {
         $query = Pooja::with(['category', 'gods', 'primaryMedia', 'pricings']);
+        if (Pooja::priestTicksAvailable()) {
+            $query->withCount(['priests' => fn ($priests) => $priests->where('pujari_profiles.is_active', true)->where('verification_status', 'approved')]);
+        }
         $archived = $request->input('status') === 'archived';
 
         if ($archived) {
@@ -70,7 +75,9 @@ class AdminPoojaCatalogController extends Controller
     {
         $categories = PoojaCategory::all();
         $gods = God::all();
-        return view('admin.poojas.create', compact('categories', 'gods'));
+        $priests = $this->priestChoices();
+
+        return view('admin.poojas.create', compact('categories', 'gods', 'priests'));
     }
 
     public function store(Request $request)
@@ -108,6 +115,7 @@ class AdminPoojaCatalogController extends Controller
 			
 			// Sync Associated Deities
 			$pooja->gods()->sync($request->input('god_ids', []));
+            $this->syncPriests($request, $pooja);
 
             // 2. Insert into pooja_details with schema column detection
             PoojaDetail::create(['pooja_id' => $pooja->id] + $this->detailData($request));
@@ -187,7 +195,10 @@ class AdminPoojaCatalogController extends Controller
         $categories = PoojaCategory::all();
         $gods = God::all();
 
-        return view('admin.poojas.edit', compact('pooja', 'categories', 'gods'));
+        $tickedPriestIds = Pooja::priestTicksAvailable() ? $pooja->priests()->pluck('pujari_profiles.id')->all() : [];
+        $priests = $this->priestChoices($tickedPriestIds);
+
+        return view('admin.poojas.edit', compact('pooja', 'categories', 'gods', 'priests', 'tickedPriestIds'));
     }
 
     public function update(Request $request, Pooja $pooja)
@@ -217,6 +228,7 @@ class AdminPoojaCatalogController extends Controller
 
             // 3. Sync Associated Deities
             $pooja->gods()->sync($request->input('god_ids', []));
+            $this->syncPriests($request, $pooja);
 
             // 4. Update or Recreate Pricing Tiers
             if ($request->has('pricings')) {
@@ -395,6 +407,30 @@ class AdminPoojaCatalogController extends Controller
         ]);
     }
 
+    /** Priests to tick in the form: everyone approved and active, and whoever is ticked already. Null before the table exists. */
+    private function priestChoices(array $tickedIds = []): ?Collection
+    {
+        if (! Pooja::priestTicksAvailable()) {
+            return null;
+        }
+
+        return PujariProfile::query()
+            ->with(['services' => fn ($query) => $query->where('is_active', true)->orderBy('id')])
+            ->where(fn ($query) => $query
+                ->where(fn ($listed) => $listed->where('verification_status', 'approved')->where('is_active', true))
+                ->orWhereIn('id', $tickedIds))
+            ->orderBy('display_name')
+            ->get();
+    }
+
+    /** Only when the form really showed the ticks: otherwise an older open page would clear them. */
+    private function syncPriests(Request $request, Pooja $pooja): void
+    {
+        if ($request->boolean('priests_shown') && Pooja::priestTicksAvailable()) {
+            $pooja->priests()->sync($request->input('priest_ids', []));
+        }
+    }
+
     /** One set of rules for adding and editing; the limits match the database columns. */
     private function validatePooja(Request $request): void
     {
@@ -415,6 +451,8 @@ class AdminPoojaCatalogController extends Controller
             'samagri_list.*'    => ['nullable', 'string', 'max:200'],
             'god_ids'           => ['nullable', 'array'],
             'god_ids.*'         => ['integer', 'exists:gods,id'],
+            'priest_ids'        => ['nullable', 'array'],
+            'priest_ids.*'      => ['integer', 'exists:pujari_profiles,id'],
             'delete_media_ids'  => ['nullable', 'array'],
             'delete_media_ids.*' => ['integer'],
             'primary_image'     => $image,

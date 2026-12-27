@@ -78,6 +78,42 @@ class PoojaDetailsAdminTest extends TestCase
         $this->assertSame(60, (int) Pooja::query()->where('name', $base['name'])->value('duration_minutes'));
     }
 
+    public function test_priests_who_perform_the_pooja_can_be_ticked(): void
+    {
+        $this->actingAs($this->admin);
+        $priest = function (string $name, bool $active = true): int {
+            $user = User::query()->forceCreate(['name' => $name, 'email' => Str::lower(Str::random(12)) . '@example.test', 'password' => bcrypt('x'), 'status' => 'active']);
+
+            return DB::table('pujari_profiles')->insertGetId(['user_id' => $user->id, 'pujari_number' => 'PJR-' . Str::upper(Str::random(8)), 'display_name' => $name,
+                'profile_status' => 'active', 'verification_status' => 'approved', 'is_active' => $active, 'created_at' => now(), 'updated_at' => now()]);
+        };
+        [$one, $two, $off] = [$priest('Tick One'), $priest('Tick Two'), $priest('Tick Off', false)];
+        DB::table('pujari_services')->insert(['pujari_profile_id' => $one, 'service_name' => 'Tick Homam', 'price' => 100, 'duration_minutes' => 60, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $ticked = fn (Pooja $pooja) => $pooja->priests()->orderBy('pujari_profiles.id')->pluck('pujari_profiles.id')->all();
+
+        $this->get(route('admin.poojas.create'))->assertOk()->assertSee('Priests who perform this pooja')->assertSee('Tick One')->assertSee('Tick Homam')->assertDontSee('Tick Off');
+        $name = 'Tick Pooja ' . Str::random(5);
+        $payload = $this->payload($name, []) + ['priests_shown' => 1];
+        $this->post(route('admin.poojas.store'), $payload + ['priest_ids' => [$one, $two]])->assertSessionHasNoErrors();
+        $pooja = Pooja::query()->where('name', $name)->firstOrFail();
+        $this->assertSame([$one, $two], $ticked($pooja));
+        $this->get(route('admin.poojas.index', ['search' => $name]))->assertOk()->assertSee('2 priests');
+
+        // A ticked priest who is switched off stays in the form, so saving does not lose the tick.
+        $pooja->priests()->sync([$one, $off]);
+        $this->get(route('admin.poojas.edit', $pooja))->assertOk()->assertSee('id="priest_' . $one . '" checked', false)
+            ->assertDontSee('id="priest_' . $two . '" checked', false)->assertSee('Tick Off')->assertSee('(not on the website now)');
+        $this->get(route('admin.poojas.index', ['search' => $name]))->assertSee('1 priest');
+
+        // A form that did not show the ticks leaves them alone; one that did can clear them.
+        $this->put(route('admin.poojas.update', $pooja), $this->payload($name, []))->assertSessionHasNoErrors();
+        $this->assertSame([$one, $off], $ticked($pooja));
+        $this->put(route('admin.poojas.update', $pooja), $payload + ['priest_ids' => [999999999]])->assertSessionHasErrors('priest_ids.0');
+        $this->put(route('admin.poojas.update', $pooja), $payload)->assertSessionHasNoErrors();
+        $this->assertSame([], $ticked($pooja));
+        $this->get(route('admin.poojas.index', ['search' => $name]))->assertSee('No priests ticked');
+    }
+
     public function test_renaming_keeps_the_page_address_and_the_package(): void
     {
         $this->actingAs($this->admin);

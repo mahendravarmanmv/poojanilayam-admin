@@ -39,6 +39,7 @@
                                 <div>
                                     @if ($archived)<span class="fw-semibold">{{ $pooja->name }}</span>@else<a href="{{ route('admin.poojas.edit', $pooja) }}" class="fw-semibold text-body">{{ $pooja->name }}</a>@endif
                                     @if ($pooja->is_featured)<div class="small text-warning-emphasis"><i class="bi bi-star-fill me-1"></i>Popular</div>@endif
+                                    @if (! $archived && $pooja->priests_count !== null)<div @class(['small', 'text-body-secondary' => $pooja->priests_count, 'text-danger-emphasis' => ! $pooja->priests_count])><i class="bi bi-person-check me-1"></i>{{ $pooja->priests_count ? $pooja->priests_count . ' ' . Str::plural('priest', $pooja->priests_count) : 'No priests ticked' }}</div>@endif
                                 </div>
                             </div>
                         </td>

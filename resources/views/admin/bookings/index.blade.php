@@ -16,7 +16,9 @@
             <tbody>
                 @forelse ($bookings as $booking)
                     @php
-                        $priest = $booking->assignments->sortByDesc('id')->first()?->pujariProfile;
+                        $assignment = $booking->assignments->sortByDesc('id')->first();
+                        $asked = $assignment?->status === \App\Models\BookingAssignment::REQUESTED ? $assignment->pujariProfile : null;
+                        $priest = $asked ? null : $assignment?->pujariProfile;
                         $open = in_array($booking->status, ['confirmed', 'assigned', 'in_progress'], true);
                     @endphp
                     <tr>
@@ -24,7 +26,7 @@
                         <td><div>{{ $booking->devotee_name ?: ($booking->customerProfile?->user?->name ?? 'Guest') }}<div class="small text-body-secondary">{{ $booking->devotee_phone ?: $booking->customerProfile?->user?->mobile }}</div></div></td>
                         <td><div>{{ $booking->pooja?->name ?? $booking->templePooja?->name ?? 'Pooja' }}@if ($booking->package_name)<div class="small text-body-secondary">{{ $booking->package_name }}</div>@endif</div></td>
                         <td><div class="text-nowrap">{{ $booking->booking_date?->format('d M Y') ?? 'Not set' }}@if ($booking->start_time)<div class="small text-body-secondary">{{ \Illuminate\Support\Carbon::parse($booking->start_time)->format('h:i A') }}</div>@endif</div></td>
-                        <td>@if ($priest){{ $priest->display_name ?? $priest->user?->name ?? 'Assigned' }}@elseif ($open)<x-status tone="warning">No priest yet</x-status>@else<span class="text-body-secondary">-</span>@endif</td>
+                        <td>@if ($priest){{ $priest->display_name ?? $priest->user?->name ?? 'Assigned' }}@elseif ($open)<x-status tone="warning">No priest yet</x-status>@elseif (! $asked)<span class="text-body-secondary">-</span>@endif @if ($asked)<div class="small text-body-secondary">Asked for {{ $asked->display_name }}</div>@endif</td>
                         <td class="text-end"><div class="text-nowrap"><span class="fw-semibold">₹{{ number_format((float) $booking->total_amount, 2) }}</span><div class="small {{ $booking->payments->contains('payment_status', 'paid') ? 'text-success-emphasis' : 'text-body-secondary' }}">{{ $booking->payments->contains('payment_status', 'paid') ? 'Paid' : 'Not paid' }}</div></div></td>
                         <td><x-status :value="$booking->status">{{ \App\Models\Booking::statusLabel($booking->status) }}</x-status></td>
                         <td class="text-end d-none d-xxl-table-cell"><a href="{{ route('admin.bookings.show', $booking) }}" class="btn btn-sm btn-outline-primary" aria-label="Open booking {{ $booking->booking_id }}">Open</a></td>
