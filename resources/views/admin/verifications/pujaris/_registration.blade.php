@@ -5,7 +5,7 @@
         <h2 class="h5 mb-0"><i class="bi bi-telephone me-2 text-primary"></i>Contact & Services</h2>
         <div class="d-flex gap-2">
             <a href="{{ route('admin.verifications.pujaris.edit', $pujari) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit details</a>
-            <a href="{{ route('admin.verifications.pujaris.services.index', $pujari->id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-list-check me-1"></i>Edit prices</a>
+            <a href="{{ route('admin.verifications.pujaris.edit', $pujari) }}#poojas" class="btn btn-sm btn-outline-primary"><i class="bi bi-list-check me-1"></i>Edit prices</a>
         </div>
     </div>
     <div class="card-body">
@@ -32,7 +32,23 @@
                 <thead><tr><th>Pooja</th><th class="text-end">Price</th><th class="text-end">Time</th></tr></thead>
                 <tbody>
                     @forelse ($pujari->services as $service)
-                        <tr><td>{{ $service->service_name }}</td><td class="text-end">₹{{ number_format((float) $service->price, 2) }}</td><td class="text-end">{{ $service->duration_minutes }} min</td></tr>
+                        <tr>
+                            <td>{{ $service->service_name }}
+                                @if ($service->pooja?->status === 'pending')<a href="{{ route('admin.poojas.edit', $service->pooja) }}" class="d-inline-block"><x-status value="pending">New pooja, approve it</x-status></a>
+                                @elseif ($service->pooja?->status === 'rejected')<x-status value="rejected" />
+                                @elseif (! $service->is_active)<x-status value="inactive">Not shown</x-status>@endif
+                            </td>
+                            <td class="text-end"><div>
+                                @foreach ($service->offers() as $package)
+                                    <div>
+                                        @if ($service->packages->isNotEmpty())<span class="text-body-secondary small">{{ $package->title }}{{ $package->includes_samagri ? ', with samagri' : '' }}</span>@endif
+                                        ₹{{ number_format($package->payable(), 2) }}
+                                        @if ($package->discount_price !== null)<s class="small text-body-secondary">₹{{ number_format((float) $package->price, 2) }}</s>@endif
+                                    </div>
+                                @endforeach
+                                </div>
+                            </td>
+                            <td class="text-end">{{ $service->duration_minutes }} min</td></tr>
                     @empty
                         <tr><td colspan="3" class="text-body-secondary">No poojas added yet. Devotees can book only after you add at least one.</td></tr>
                     @endforelse

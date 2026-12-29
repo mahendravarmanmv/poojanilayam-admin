@@ -2,12 +2,15 @@
 @section('title', 'Poojas')
 
 @section('content')
-<x-page-head title="Poojas" text="Every pooja customers can book on the website, with its prices.">
+<x-page-head title="Poojas" text="The one pooja list. Priests choose from it and set their own prices.">
+    <a href="{{ route('admin.priest-poojas.index') }}" class="btn btn-outline-primary"><i class="bi bi-link-45deg me-1"></i> Match priest poojas @if ($unlinkedCount)<span class="badge text-bg-warning ms-1">{{ $unlinkedCount }}</span>@endif</a>
     <a href="{{ route('admin.poojas.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add pooja</a>
 </x-page-head>
 
+@php $requests = request('status') === 'pending'; @endphp
 <ul class="nav nav-pills gap-1 mb-3">
-    <li class="nav-item"><a class="nav-link {{ $archived ? '' : 'active' }}" href="{{ route('admin.poojas.index') }}" @if (! $archived) aria-current="page" @endif>All poojas</a></li>
+    <li class="nav-item"><a class="nav-link {{ $archived || $requests ? '' : 'active' }}" href="{{ route('admin.poojas.index') }}" @if (! $archived && ! $requests) aria-current="page" @endif>All poojas</a></li>
+    <li class="nav-item"><a class="nav-link {{ $requests ? 'active' : '' }}" href="{{ route('admin.poojas.index', ['status' => 'pending']) }}" @if ($requests) aria-current="page" @endif><i class="bi bi-hourglass-split me-1"></i> To approve <span class="badge rounded-pill {{ $requests ? 'text-bg-light' : ($requestCount ? 'text-bg-warning' : 'bg-secondary-subtle text-secondary-emphasis') }} ms-1">{{ $requestCount }}</span></a></li>
     <li class="nav-item"><a class="nav-link {{ $archived ? 'active' : '' }}" href="{{ route('admin.poojas.index', ['status' => 'archived']) }}" @if ($archived) aria-current="page" @endif><i class="bi bi-archive me-1"></i> Archived <span class="badge rounded-pill {{ $archived ? 'text-bg-light' : 'bg-secondary-subtle text-secondary-emphasis' }} ms-1">{{ $archivedCount }}</span></a></li>
 </ul>
 
@@ -16,9 +19,9 @@
         @if ($archived)<input type="hidden" name="status" value="archived">@endif
         <div class="col-12 col-xl"><input type="search" name="search" class="form-control" placeholder="Search pooja name" aria-label="Search pooja name" value="{{ request('search') }}"></div>
         <div class="col-12 col-sm-4 col-xl-3"><select name="category_id" class="form-select" aria-label="Category" data-auto-submit><option value="">All categories</option>@foreach ($categories as $category)<option value="{{ $category->id }}" @selected((string) request('category_id') === (string) $category->id)>{{ $category->name }}</option>@endforeach</select></div>
-        <div class="col-6 col-sm-4 col-xl-2"><select name="filter_type" class="form-select" aria-label="Type" data-auto-submit><option value="">All types</option><option value="popular" @selected(request('filter_type') === 'popular')>Popular</option></select></div>
+        <div class="col-6 col-sm-4 col-xl-2"><select name="filter_type" class="form-select" aria-label="Type" data-auto-submit><option value="">All types</option><option value="popular" @selected(request('filter_type') === 'popular')>Popular</option><option value="no_photo" @selected(request('filter_type') === 'no_photo')>No photo</option></select></div>
         @unless ($archived)
-            <div class="col-6 col-sm-4 col-xl-2"><select name="status" class="form-select" aria-label="Status" data-auto-submit><option value="">All statuses</option><option value="active" @selected(request('status') === 'active')>Active</option><option value="inactive" @selected(request('status') === 'inactive')>Inactive</option></select></div>
+            <div class="col-6 col-sm-4 col-xl-2"><select name="status" class="form-select" aria-label="Status" data-auto-submit><option value="">All statuses</option><option value="active" @selected(request('status') === 'active')>Active</option><option value="inactive" @selected(request('status') === 'inactive')>Inactive</option><option value="pending" @selected($requests)>Waiting for approval</option><option value="rejected" @selected(request('status') === 'rejected')>Rejected</option></select></div>
         @endunless
         <div class="col-12 col-xl-auto d-flex gap-2"><button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-search"></i> Search</button>@if (request()->hasAny(['search', 'category_id', 'filter_type']) || (! $archived && request('status')))<a href="{{ route('admin.poojas.index', $archived ? ['status' => 'archived'] : []) }}" class="btn btn-light">Clear</a>@endif</div>
     </form>
@@ -28,6 +31,7 @@
             <tbody>
                 @forelse ($poojas as $pooja)
                     @php
+                        $isRequest = in_array($pooja->status, ['pending', 'rejected'], true);
                         $tier = $pooja->pricings->firstWhere('is_default', true) ?? $pooja->pricings->first();
                         $amount = $tier ? (float) ($tier->amount ?? $tier->price ?? 0) : null;
                         $discount = $tier ? (float) ($tier->discount_amount ?? 0) : 0;
@@ -39,22 +43,31 @@
                                 <div>
                                     @if ($archived)<span class="fw-semibold">{{ $pooja->name }}</span>@else<a href="{{ route('admin.poojas.edit', $pooja) }}" class="fw-semibold text-body">{{ $pooja->name }}</a>@endif
                                     @if ($pooja->is_featured)<div class="small text-warning-emphasis"><i class="bi bi-star-fill me-1"></i>Popular</div>@endif
-                                    @if (! $archived && $pooja->priests_count !== null)<div @class(['small', 'text-body-secondary' => $pooja->priests_count, 'text-danger-emphasis' => ! $pooja->priests_count])><i class="bi bi-person-check me-1"></i>{{ $pooja->priests_count ? $pooja->priests_count . ' ' . Str::plural('priest', $pooja->priests_count) : 'No priests ticked' }}</div>@endif
+                                    @if (! $pooja->primaryMedia)<div class="small text-danger-emphasis"><i class="bi bi-image me-1"></i>No photo</div>@endif
+                                    @if ($isRequest)<div class="small text-body-secondary"><i class="bi bi-person me-1"></i>Asked for by {{ $pooja->requestedBy?->display_name ?? 'a priest' }}</div>
+                                    @elseif ($pooja->offers_count)<div class="small text-body-secondary"><i class="bi bi-person-check me-1"></i>{{ $pooja->offers_count }} {{ Str::plural('priest', $pooja->offers_count) }}</div>
+                                    @elseif (! $archived && $pooja->priests_count !== null)<div @class(['small', 'text-body-secondary' => $pooja->priests_count, 'text-danger-emphasis' => ! $pooja->priests_count])><i class="bi bi-person-check me-1"></i>{{ $pooja->priests_count ? $pooja->priests_count . ' ' . Str::plural('priest', $pooja->priests_count) : 'No priests ticked' }}</div>@endif
                                 </div>
                             </div>
                         </td>
                         <td>{{ $pooja->category->name ?? 'Uncategorized' }}</td>
                         <td>
-                            @if ($amount !== null)
+                            @if ($pooja->offers_count)
+                                <div><span class="small text-body-secondary">From</span> <span class="fw-semibold text-nowrap">₹{{ number_format((float) $pooja->offers_from, 2) }}</span><div class="small text-body-secondary">Set by priests</div></div>
+                            @elseif ($isRequest)
+                                <span class="small text-body-secondary">See the priest's packages</span>
+                            @elseif ($amount !== null)
                                 <div><span class="fw-semibold text-nowrap">₹{{ number_format($amount - $discount, 2) }}</span>@if ($discount > 0)<s class="d-block small text-body-secondary">₹{{ number_format($amount, 2) }}</s>@endif</div>
                             @else
                                 <x-status tone="warning">No price</x-status>
                             @endif
                         </td>
-                        <td>{{ $pooja->pricings->count() }}</td>
+                        <td>{{ $pooja->offers_count || $isRequest ? 'Per priest' : $pooja->pricings->count() }}</td>
                         <td>
                             @if ($archived)
                                 <span class="text-nowrap">{{ $pooja->deleted_at->timezone('Asia/Kolkata')->format('d M Y') }}</span>
+                            @elseif ($isRequest)
+                                <x-status :value="$pooja->status">{{ $pooja->status === 'pending' ? 'Waiting for approval' : 'Rejected' }}</x-status>
                             @else
                                 <div class="form-check form-switch mb-0">
                                     <input class="form-check-input status-toggle" type="checkbox" role="switch" id="show-{{ $pooja->id }}" data-url="{{ route('admin.poojas.toggle-status', $pooja) }}" @checked($pooja->status === 'active')>
@@ -66,6 +79,8 @@
                             <div class="d-flex justify-content-end gap-2">
                                 @if ($archived)
                                     <form action="{{ route('admin.poojas.restore', $pooja->id) }}" method="POST">@csrf @method('PATCH')<button type="submit" class="btn btn-sm btn-primary text-nowrap" aria-label="Restore {{ $pooja->name }}"><i class="bi bi-arrow-counterclockwise me-1"></i> Restore</button></form>
+                                @elseif ($isRequest)
+                                    <a href="{{ route('admin.poojas.edit', $pooja) }}" class="btn btn-sm btn-primary text-nowrap" aria-label="Check {{ $pooja->name }}"><i class="bi bi-check2-circle me-1"></i> Check</a>
                                 @else
                                     <a href="{{ route('admin.poojas.edit', $pooja) }}" class="btn btn-sm btn-outline-primary text-nowrap" aria-label="Edit {{ $pooja->name }}"><i class="bi bi-pencil me-1"></i> Edit</a>
                                     <form action="{{ route('admin.poojas.destroy', $pooja) }}" method="POST" data-confirm="Archive {{ $pooja->name }}? It leaves the website. Its bookings and reviews are kept, and you can bring it back from the Archived list." data-confirm-yes="Archive">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Archive {{ $pooja->name }}" title="Archive"><i class="bi bi-archive"></i></button></form>

@@ -11,6 +11,9 @@ use App\Models\PoojaPricing;
 use App\Models\PoojaMedia;
 use App\Models\PoojaRequirement;
 use App\Models\PujariProfile;
+use App\Models\PujariService;
+use App\Services\Admin\PoojaRequests;
+use App\Services\Priests\PriestPoojas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -19,6 +22,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AdminPoojaCatalogController extends Controller
 {
@@ -41,6 +45,10 @@ class AdminPoojaCatalogController extends Controller
         if (Pooja::priestTicksAvailable()) {
             $query->withCount(['priests' => fn ($priests) => $priests->where('pujari_profiles.is_active', true)->where('verification_status', 'approved')]);
         }
+        // What the website shows once priests offer the pooja: their lowest price.
+        $query->withCount(['services as offers_count' => fn ($services) => $services->where('is_active', true)])
+            ->withMin(['services as offers_from' => fn ($services) => $services->where('is_active', true)], 'price')
+            ->with('requestedBy:id,display_name');
         $archived = $request->input('status') === 'archived';
 
         if ($archived) {
@@ -55,7 +63,7 @@ class AdminPoojaCatalogController extends Controller
             $query->where('name', 'like', "%{$request->search}%");
         }
 
-        if (in_array($request->input('status'), ['active', 'inactive'], true)) {
+        if (in_array($request->input('status'), ['active', 'inactive', 'pending', 'rejected'], true)) {
             $query->where('status', $request->input('status'));
         }
 
@@ -63,11 +71,18 @@ class AdminPoojaCatalogController extends Controller
             $query->where('is_featured', true);
         }
 
-        $poojas = $query->latest()->paginate(15)->withQueryString();
+        if ($request->input('filter_type') === 'no_photo') {
+            $query->whereDoesntHave('media');
+        }
+
+        // Poojas waiting for approval come first.
+        $poojas = $query->orderByRaw("status = 'pending' DESC")->latest()->latest('id')->paginate(15)->withQueryString();
         $categories = PoojaCategory::all();
 
         return view('admin.poojas.index', compact('poojas', 'categories', 'archived') + [
             'archivedCount' => Pooja::onlyTrashed()->count(),
+            'requestCount' => Pooja::query()->where('status', PriestPoojas::PENDING)->count(),
+            'unlinkedCount' => PujariService::query()->whereNull('pooja_id')->count(),
         ]);
     }
 
@@ -122,7 +137,7 @@ class AdminPoojaCatalogController extends Controller
             $this->syncSamagri($pooja, $request->input('samagri_list', []));
 
             // 3. Pricing Tiers
-            if ($request->has('pricings')) {
+            if ($request->filled('pricings')) {
                 // Ensure a valid currency exists
                 $currency = null;
                 if (class_exists(\App\Models\Currency::class)) {
@@ -195,17 +210,29 @@ class AdminPoojaCatalogController extends Controller
         $categories = PoojaCategory::all();
         $gods = God::all();
 
+        $services = $pooja->services()->with(['packages', 'pujariProfile:id,display_name'])->orderBy('id')->get();
+        // Only a request can be joined with a pooja that is already in the list.
+        $listed = PoojaRequests::isRequest($pooja)
+            ? Pooja::query()->where('status', 'active')->where('is_active', true)->orderBy('name')->pluck('name', 'id')
+            : collect();
+
         $tickedPriestIds = Pooja::priestTicksAvailable() ? $pooja->priests()->pluck('pujari_profiles.id')->all() : [];
         $priests = $this->priestChoices($tickedPriestIds);
 
-        return view('admin.poojas.edit', compact('pooja', 'categories', 'gods', 'priests', 'tickedPriestIds'));
+        return view('admin.poojas.edit', compact('pooja', 'categories', 'gods', 'priests', 'tickedPriestIds', 'services', 'listed'));
     }
 
     public function update(Request $request, Pooja $pooja)
     {
-        $this->validatePooja($request);
+        $isRequest = PoojaRequests::isRequest($pooja);
+        $this->validatePooja($request, $isRequest);
+        $approve = $isRequest && $request->input('status') === 'active';
 
-        $this->saveWithFiles(function () use ($request, $pooja) {
+        if ($approve && ($same = PoojaRequests::sameName($request->input('name'), $pooja->id))) {
+            throw ValidationException::withMessages(['name' => '"' . $same->name . '" is in the list already. Choose "It is already in the list" to move the priest\'s packages to it.']);
+        }
+
+        $this->saveWithFiles(function () use ($request, $pooja, $isRequest, $approve) {
             $isActive = $request->input('status') === 'active';
 			
             // The page address (slug) never changes on edit, so shared and Google links keep working.
@@ -217,10 +244,12 @@ class AdminPoojaCatalogController extends Controller
                 'short_description' => $request->input('short_description'),
                 'description'       => $request->input('description') ?? $request->input('short_description'),
                 'duration_minutes'  => $request->input('duration_minutes') ?: 60,
-                'status'            => $request->input('status', 'active'),
+                // A request saved for later keeps waiting (or stays rejected) until it is approved.
+                'status'            => $isRequest && ! $approve ? $pooja->status : $request->input('status', 'active'),
                 'is_featured'       => $request->boolean('is_popular'),
                 'is_active'         => $isActive,
             ]);
+            $approve ? PoojaRequests::approve($pooja) : PoojaRequests::syncName($pooja);
 
             // 2. Update Details
             $pooja->details()->updateOrCreate(['pooja_id' => $pooja->id], $this->detailData($request));
@@ -231,7 +260,7 @@ class AdminPoojaCatalogController extends Controller
             $this->syncPriests($request, $pooja);
 
             // 4. Update or Recreate Pricing Tiers
-            if ($request->has('pricings')) {
+            if ($request->has('pricings') || $request->boolean('pricings_shown')) {
                 $currencyId = 1;
                 if (class_exists(\App\Models\Currency::class)) {
                     $currencyId = \App\Models\Currency::where('code', 'INR')->value('id')
@@ -242,7 +271,7 @@ class AdminPoojaCatalogController extends Controller
                 // Update tiers in place (matched by their ID, else by package name) so their IDs stay
                 // stable for devotees who are part-way through booking; add new ones and remove the rest.
                 $existing = $pooja->pricings()->orderBy('id')->get()->keyBy('id');
-                $tiers = array_values($request->input('pricings'));
+                $tiers = array_values($request->input('pricings') ?? []);
                 $sentIds = array_map('intval', array_filter(array_column($tiers, 'id')));
                 $keptIds = [];
 
@@ -314,7 +343,11 @@ class AdminPoojaCatalogController extends Controller
             }
         });
 
-        return redirect()->route('admin.poojas.index')->with('success', 'Pooja catalog item updated successfully.');
+        return redirect()->route('admin.poojas.index')->with('success', match (true) {
+            $approve => '"' . $pooja->name . '" is approved. It is on the website now, with the priest\'s packages, and every priest can choose it.',
+            $isRequest => 'Saved. "' . $pooja->name . '" still waits for your approval.',
+            default => 'Pooja catalog item updated successfully.',
+        });
     }
 
     public function quickStoreCategory(Request $request)
@@ -378,6 +411,10 @@ class AdminPoojaCatalogController extends Controller
 
     public function destroy(Pooja $pooja)
     {
+        if (PoojaRequests::isRequest($pooja)) {
+            return redirect()->route('admin.poojas.edit', $pooja)->with('error', 'A pooja a priest asked for is approved or rejected, not archived.');
+        }
+
         $pooja->delete();
         return redirect()->route('admin.poojas.index')->with('success', 'Pooja archived and removed from the website. Its bookings and reviews are kept. You can bring it back from the Archived list.');
     }
@@ -394,6 +431,8 @@ class AdminPoojaCatalogController extends Controller
 
     public function toggleStatus(Pooja $pooja)
     {
+        abort_if(PoojaRequests::isRequest($pooja), 422, 'Open this pooja to approve it.');
+
         $newActive = !$pooja->is_active;
         $pooja->is_active = $newActive;
         $pooja->status = $newActive ? 'active' : 'inactive';
@@ -432,7 +471,7 @@ class AdminPoojaCatalogController extends Controller
     }
 
     /** One set of rules for adding and editing; the limits match the database columns. */
-    private function validatePooja(Request $request): void
+    private function validatePooja(Request $request, bool $isRequest = false): void
     {
         $image = ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'];
 
@@ -442,7 +481,7 @@ class AdminPoojaCatalogController extends Controller
             'short_description' => ['nullable', 'string', 'max:500'],
             'description'       => ['nullable', 'string', 'max:15000'],
             'duration_minutes'  => ['nullable', 'integer', 'min:1', 'max:1440'],
-            'status'            => ['required', 'in:active,inactive'],
+            'status'            => ['required', $isRequest ? 'in:active,pending' : 'in:active,inactive'],
             'is_popular'        => ['nullable', 'boolean'],
             'significance'      => ['nullable', 'string', 'max:15000'],
             'procedure'         => ['nullable', 'string', 'max:15000'],
@@ -458,7 +497,7 @@ class AdminPoojaCatalogController extends Controller
             'primary_image'     => $image,
             'gallery_images'    => ['nullable', 'array', 'max:20'],
             'gallery_images.*'  => $image,
-            'pricings'          => ['required', 'array', 'min:1'],
+            'pricings'          => ['nullable', 'array'],
             'pricings.*.id'     => ['nullable', 'integer'],
             'pricings.*.title'  => ['required', 'string', 'max:40', 'distinct:ignore_case'],
             'pricings.*.price'  => ['required', 'numeric', 'min:1', 'max:9999999'],

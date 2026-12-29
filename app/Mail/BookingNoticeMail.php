@@ -135,6 +135,10 @@ class BookingNoticeMail extends Mailable
     /** @return array<string, ?string> */
     private function sankalpam(): array
     {
+        if ($this->booking instanceof PriestBooking) {
+            return array_filter(['Names, gotram and nakshatram' => $this->booking->sankalpam]);
+        }
+
         $s = $this->booking instanceof Booking ? $this->booking->sankalpam : null;
 
         return $s ? [

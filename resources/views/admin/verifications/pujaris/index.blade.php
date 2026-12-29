@@ -59,7 +59,7 @@
                                     <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false" aria-label="More for {{ $p->display_name }}"><i class="bi bi-three-dots-vertical"></i></button>
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item" href="{{ route('admin.verifications.pujaris.edit', $p) }}"><i class="bi bi-pencil me-2"></i>Edit details</a></li>
-                                        <li><a class="dropdown-item" href="{{ route('admin.verifications.pujaris.services.index', $p->id) }}"><i class="bi bi-list-check me-2"></i>Services and prices</a></li>
+                                        <li><a class="dropdown-item" href="{{ route('admin.verifications.pujaris.edit', $p->id) . '#poojas' }}"><i class="bi bi-list-check me-2"></i>Poojas and prices</a></li>
                                         <li><a class="dropdown-item" href="{{ route('admin.verifications.pujaris.availability.index', $p->id) }}"><i class="bi bi-calendar-week me-2"></i>Availability</a></li>
                                         @if ($hasUpdates)<li><a class="dropdown-item" href="{{ route('admin.verifications.pujaris.show', $p) }}#update-link"><i class="bi bi-link-45deg me-2"></i>Update link to share</a></li>@endif
                                         <li><hr class="dropdown-divider"></li>

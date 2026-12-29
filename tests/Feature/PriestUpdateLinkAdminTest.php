@@ -94,13 +94,13 @@ class PriestUpdateLinkAdminTest extends TestCase
 
         $update = $this->sent($priest, [
             'photo' => 'images/priests/zq-not-there.webp', 'location' => 'Chennai <b>', 'experience_years' => 15, 'specialization' => 'Homam', 'languages' => [$language->id], 'bio' => "One\nTwo",
-            'services' => ['rows' => [['id' => $homam->id, 'name' => 'Ganapathi Homam', 'price' => 3500, 'duration' => 120], ['id' => null, 'name' => 'Griha Pravesham', 'price' => 5000, 'duration' => 120]], 'removed' => [$old->id]],
+            'services' => ['rows' => [['id' => $homam->id, 'name' => 'Ganapathi Homam', 'price' => 3500, 'duration' => 120], ['id' => null, 'name' => 'Zqgriha Pravesham', 'price' => 5000, 'duration' => 120]], 'removed' => [$old->id]],
             'times' => ['days' => [0, 1], 'windows' => [['06:00', '12:00'], ['16:00', '20:00']]],
         ]);
 
         $this->get(route('admin.verifications.pujaris.index', ['changes' => 1]))->assertOk()->assertSee('Zqkarthik Sharma')->assertSee('Changes to check')->assertSee('changed their details');
         $this->get(route('admin.verifications.pujaris.show', $priest))->assertOk()
-            ->assertSee('Ganapathi Homam, ₹3,100, 90 min')->assertSee('Ganapathi Homam, ₹3,500, 120 min')->assertSee('Removed')->assertSee('New pooja')
+            ->assertSee('Ganapathi Homam, 90 min')->assertSee('Standard: ₹3,100')->assertSee('Ganapathi Homam, 120 min')->assertSee('Standard: ₹3,500')->assertSee('Removed')->assertSee('New pooja')
             ->assertSee('Tuesday: 8:00 AM to 10:00 AM')->assertSee('Monday, Sunday: 6:00 AM to 12:00 PM and 4:00 PM to 8:00 PM')
             ->assertSee('Chennai &lt;b&gt;', false)->assertSee('images/priests/zq-not-there.webp');
 
@@ -112,8 +112,10 @@ class PriestUpdateLinkAdminTest extends TestCase
         $this->assertSame('Homam', $priest->experiences()->value('title'));
         $this->assertSame([$language->id], $priest->languages()->pluck('language_id')->all());
         $this->assertSame([3500.0, 120], [(float) $homam->fresh()->price, $homam->fresh()->duration_minutes]);
-        $this->assertFalse($old->fresh()->is_active);
-        $this->assertTrue($priest->services()->where('service_name', 'Griha Pravesham')->where('is_active', true)->exists());
+        $this->assertNull($old->fresh()); // no bookings, so it is really gone
+        // Typed before the central list existed: it waits for the team as a new pooja.
+        $griha = $priest->services()->where('service_name', 'Zqgriha Pravesham')->sole();
+        $this->assertSame([false, 'pending'], [$griha->is_active, $griha->pooja->status]);
         $this->assertSame(4, $priest->availabilities()->where('availability_type', 'recurring')->count());
         $this->assertSame(1, $priest->availabilities()->where('availability_type', 'specific')->count());
         $this->assertNull($update->fresh()->details);

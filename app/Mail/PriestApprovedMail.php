@@ -43,8 +43,8 @@ class PriestApprovedMail extends Mailable
             'pageUrl' => $this->pageUrl(),
             'details' => array_filter([
                 'City or area' => $this->priest->location,
-                'Poojas and prices' => $this->priest->services()->where('is_active', true)->orderBy('sort_order')->get()
-                    ->map(fn ($service) => $service->service_name . ': ' . Rupees::full($service->price) . ', ' . $service->duration_minutes . ' minutes')
+                'Poojas and prices' => $this->priest->services()->with('packages')->where('is_active', true)->orderBy('sort_order')->get()
+                    ->map(fn ($service) => $service->service_name . ': ' . $service->offers()->map(fn ($package) => ($service->packages->isEmpty() ? '' : $package->title . ' ') . Rupees::full($package->payable()))->implode(', ') . ', ' . $service->duration_minutes . ' minutes')
                     ->implode("\n"),
                 'Open for booking' => $this->times(),
             ]),

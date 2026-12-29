@@ -26,6 +26,9 @@
                 <x-detail class="col-12 col-sm-6" label="Date and time">{{ $priestBooking->booking_date ? \Illuminate\Support\Carbon::parse($priestBooking->booking_date)->format('D, d M Y') : 'Not set' }}@if ($priestBooking->start_time)<span class="d-block">{{ $time($priestBooking->start_time) }}{{ $priestBooking->end_time ? ' to ' . $time($priestBooking->end_time) : '' }}</span>@endif</x-detail>
                 <x-detail class="col-12 col-sm-6" label="Duration" :value="($priestBooking->duration_minutes ?? 0) . ' minutes'" />
                 <x-detail class="col-12" label="Address" :value="collect([$priestBooking->address, $priestBooking->city, $priestBooking->state])->filter()->map(fn ($part) => trim($part))->implode(', ') . ($priestBooking->pincode ? ' - ' . $priestBooking->pincode : '')" />
+                @if ($priestBooking->sankalpam)
+                    <x-detail class="col-12" label="Sankalpam (names, gotram, nakshatram)" :value="$priestBooking->sankalpam" />
+                @endif
             </div>
         </x-panel>
 

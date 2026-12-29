@@ -38,6 +38,18 @@ class Pooja extends Model
         'sort_order'       => 'integer',
     ];
 
+    /** The priest who asked for this pooja (it was missing from the list). */
+    public function requestedBy(): BelongsTo
+    {
+        return $this->belongsTo(PujariProfile::class, 'requested_by_pujari_id');
+    }
+
+    /** This pooja as performed by priests, each with their own packages. */
+    public function services(): HasMany
+    {
+        return $this->hasMany(PujariService::class);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(PoojaCategory::class, 'pooja_category_id');

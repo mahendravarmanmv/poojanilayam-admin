@@ -16,7 +16,8 @@ use App\Http\Controllers\Admin\{
     AdminProductImportController,
     AdminProductCategoryController,
     AdminPujariVerificationController,
-	AdminPujariServiceController,	
+    AdminPoojaRequestController,
+    AdminPriestPoojaController,
 	AdminPujariAvailabilityController,
     //AdminTempleController,
     AdminAstrologyController,
@@ -141,6 +142,12 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
    
 	// Pooja Catalog Management
     Route::patch('poojas/{pooja}/restore', [AdminPoojaCatalogController::class, 'restore'])->whereNumber('pooja')->name('poojas.restore');
+    // Poojas asked for by priests, and matching the poojas priests typed before the list existed
+    Route::patch('poojas/{pooja}/reject', [AdminPoojaRequestController::class, 'reject'])->name('poojas.reject');
+    Route::patch('poojas/{pooja}/use-existing', [AdminPoojaRequestController::class, 'useExisting'])->name('poojas.use-existing');
+    Route::get('priest-poojas', [AdminPriestPoojaController::class, 'index'])->name('priest-poojas.index');
+    Route::post('priest-poojas/link', [AdminPriestPoojaController::class, 'link'])->name('priest-poojas.link');
+    Route::post('priest-poojas/archive', [AdminPriestPoojaController::class, 'archive'])->name('priest-poojas.archive');
     Route::resource('poojas', AdminPoojaCatalogController::class)->except('show');
 	Route::resource('pooja-categories',AdminPoojaCategoryController::class)->except(['show']);
 	// Pooja Deity Management
@@ -217,19 +224,10 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
             Route::delete('/', 'destroy')->name('destroy');
             Route::post('decide', 'decide')->name('decide');
         });
-		
-	// Priest Services Management
-	Route::resource(
-	'verifications/pujaris/{pujari}/services',
-	AdminPujariServiceController::class
-	)
-	->except(['show'])
-	->names('verifications.pujaris.services');
 
-	Route::patch(
-	'verifications/pujaris/{pujari}/services/{service}/toggle-status',
-	[AdminPujariServiceController::class, 'toggleStatus']
-	)->name('verifications.pujaris.services.toggle-status');
+    // Priests choose poojas and prices on their own page now; old links lead there
+    Route::get('verifications/pujaris/{pujari}/services', fn (int $pujari) => redirect()->to(route('admin.verifications.pujaris.edit', $pujari) . '#poojas'))
+        ->whereNumber('pujari')->name('verifications.pujaris.services.index');
 	
 	Route::get(
 	'verifications/pujaris/{pujari}/availability',

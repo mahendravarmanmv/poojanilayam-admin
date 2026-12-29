@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Models\Language;
 use App\Models\PriestUpdate;
 use App\Models\PujariProfile;
+use App\Services\Priests\PriestPoojas;
 use Carbon\Carbon;
 
 /** What a priest sent through their private link: shown old beside new, and saved when the team accepts it. */
@@ -38,9 +39,14 @@ class PriestChanges
         return $rows;
     }
 
-    /** Saves the given details on the priest's profile. Call inside a transaction. */
-    public static function apply(PujariProfile $priest, array $details): void
+    /**
+     * Saves the given details on the priest's profile. Call inside a transaction.
+     *
+     * @return array<int, string> poojas missing from the central list, which now wait under Manage Poojas
+     */
+    public static function apply(PujariProfile $priest, array $details): array
     {
+        $waiting = [];
         $priest->update(array_map(
             fn ($value) => $value === '' ? null : $value,
             array_intersect_key($details, array_flip(['location', 'experience_years', 'bio'])),
@@ -72,7 +78,7 @@ class PriestChanges
         }
 
         if (isset($details['services'])) {
-            self::applyServices($priest, $details['services']);
+            $waiting = PriestPoojas::save($priest, $details['services']['rows'], $details['services']['removed']);
         }
 
         if (isset($details['times'])) {
@@ -87,39 +93,29 @@ class PriestChanges
                 }
             }
         }
-    }
 
-    private static function applyServices(PujariProfile $priest, array $services): void
-    {
-        $order = (int) $priest->services()->max('sort_order');
-
-        foreach ($services['rows'] as $row) {
-            $values = ['service_name' => $row['name'], 'price' => $row['price'], 'duration_minutes' => $row['duration'], 'is_active' => true];
-            // A "new" pooja the priest had before (now hidden) is switched on again instead of saved twice.
-            $service = $row['id'] ? $priest->services()->find($row['id']) : $priest->services()->where('service_name', $row['name'])->first();
-            $service ? $service->update($values) : $priest->services()->create($values + ['sort_order' => ++$order]);
-        }
-
-        // Hidden, not deleted: earlier bookings keep their pooja and the team can switch it on again.
-        $priest->services()->whereKey($services['removed'])->update(['is_active' => false]);
+        return $waiting;
     }
 
     /** @return array{0: array<int, string>, 1: array<int, string>} */
     private static function services(PujariProfile $priest, array $services): array
     {
-        $line = fn ($name, $price, $minutes) => $name . ', ₹' . number_format((float) $price, (float) $price == floor((float) $price) ? 0 : 2) . ', ' . $minutes . ' min';
-        $saved = $priest->services()->get()->keyBy('id');
+        $money = fn ($amount) => '₹' . number_format((float) $amount, (float) $amount == floor((float) $amount) ? 0 : 2);
+        $line = fn (array $row) => $row['name'] . ', ' . $row['duration'] . ' min' . implode('', array_map(fn ($package) => "\n" . $package['title'] . ': '
+            . $money($package['discount'] ?? $package['price']) . ($package['discount'] === null ? '' : ' instead of ' . $money($package['price']))
+            . ($package['samagri'] ? ', samagri included' : '') . ($package['description'] === '' ? '' : ' (' . $package['description'] . ')'), $row['packages']));
+        $saved = $priest->services()->with('packages')->get()->keyBy('id');
         $old = $new = [];
 
         // The same position on both sides is the same pooja, so a changed price is easy to see.
         foreach ($services['rows'] as $row) {
             $before = $row['id'] ? $saved->get($row['id']) : null;
-            $old[] = $before ? $line($before->service_name, $before->price, $before->duration_minutes) : 'New pooja';
-            $new[] = $line($row['name'], $row['price'], $row['duration']);
+            $old[] = $before ? $line(PriestPoojas::row($before)) : 'New pooja';
+            $new[] = $line(PriestPoojas::upgrade($row));
         }
         foreach ($services['removed'] as $id) {
             if ($before = $saved->get($id)) {
-                $old[] = $line($before->service_name, $before->price, $before->duration_minutes);
+                $old[] = $line(PriestPoojas::row($before));
                 $new[] = 'Removed';
             }
         }

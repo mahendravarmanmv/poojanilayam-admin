@@ -2,9 +2,16 @@
 
 @section('title', 'Edit Pooja: ' . $pooja->name)
 
+@php $isRequest = \App\Services\Admin\PoojaRequests::isRequest($pooja); @endphp
+
 @section('content')
 <div>
-    <x-page-head :title="$pooja->name" :text="$pooja->pooja_code" :back="route('admin.poojas.index')" back-text="Back to poojas" />
+    <x-page-head :title="$pooja->name" :text="$pooja->pooja_code" :back="route('admin.poojas.index')" back-text="Back to poojas">
+        @if ($isRequest)
+            <x-slot:badge><x-status :value="$pooja->status">{{ $pooja->status === 'pending' ? 'Waiting for approval' : 'Rejected' }}</x-status></x-slot:badge>
+        @endif
+    </x-page-head>
+    @includeWhen($isRequest, 'admin.poojas._request')
 
 
     <form id="editPoojaForm" action="{{ route('admin.poojas.update', $pooja) }}" method="POST" enctype="multipart/form-data">
@@ -26,7 +33,7 @@
                         <div class="mb-3">
                             <label class="form-label">Pooja Name <span class="text-danger">*</span></label>
                             <input type="text" name="name" maxlength="200" class="form-control" value="{{ old('name', $pooja->name) }}" required>
-                            <div class="form-text">The page address stays /poojas/{{ $pooja->slug }} so shared links keep working.</div>
+                            <div class="form-text">{{ $isRequest ? 'Correct the spelling before you approve. Every priest and customer sees this name.' : 'The page address stays /poojas/' . $pooja->slug . ' so shared links keep working. Priests who offer this pooja get the new name too.' }}</div>
                         </div>
 
                         <div class="row g-3 mb-3">
@@ -63,7 +70,7 @@
 						+ Add Deity
 						</button>
 						</div>
-                            <div id="gods-checkbox-container" class="row g-2 border rounded-3 p-2 bg-body-tertiary">
+                            <div id="gods-checkbox-container" class="row g-2 mx-0 mt-1 border rounded-3 p-2 bg-body-tertiary">
                                 @php
                                     $selectedGodIds = $errors->any() ? old('god_ids', []) : $pooja->gods->pluck('id')->toArray();
                                 @endphp
@@ -82,7 +89,11 @@
                             </div>
                         </div>
 
-                        @include('admin.poojas._priest-ticks')
+                        @if ($services->isNotEmpty())
+                            @include('admin.poojas._offers')
+                        @else
+                            @include('admin.poojas._priest-ticks')
+                        @endif
 
                         <div class="mb-3">
                             <label class="form-label">Short Description</label>
@@ -153,12 +164,14 @@
                 <!-- Pricing Packages Card -->
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <h2 class="h5 mb-0"><i class="bi bi-tags text-primary me-2"></i>Pricing Packages & Tiers <span class="text-danger">*</span></h2>
+                        <h2 class="h5 mb-0"><i class="bi bi-tags text-primary me-2"></i>PoojaGo packages <span class="fw-normal text-body-secondary fs-6">(optional)</span></h2>
                         <button type="button" class="btn btn-sm btn-outline-primary" id="btn-add-pricing">
                             <i class="bi bi-plus-lg me-1"></i>Add Package Tier
                         </button>
                     </div>
                     <div class="card-body">
+                        <p class="small text-body-secondary">Each priest sets their own packages and prices, and the website shows those. Packages here are used only for a pooja that no priest offers.</p>
+                        <input type="hidden" name="pricings_shown" value="1">
                         @php
                             $pricingItems = old('pricings');
                             if (!is_array($pricingItems)) {$pricingItems = [];
@@ -202,30 +215,6 @@
                                         </div>
                                     </div>
                                 @endforeach
-                            @else
-                                <div class="border rounded p-3 bg-body-tertiary pricing-row">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="fw-semibold text-secondary">Package Tier #<span class="package-index">1</span></span>
-                                    </div>
-                                    <div class="row g-2 mb-2">
-                                        <div class="col-md-6">
-                                            <input type="text" name="pricings[0][title]" maxlength="40" class="form-control" value="Standard Package" placeholder="Package Title (e.g. Standard)" required>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <input type="number" step="0.01" min="1" name="pricings[0][price]" class="form-control pricing-input-price" placeholder="Price (₹)" required>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <input type="number" step="0.01" min="1" name="pricings[0][special_price]" class="form-control" placeholder="Discount Price (₹)">
-                                        </div>
-                                    </div>
-                                    <div class="mb-2">
-                                        <input type="text" name="pricings[0][description]" class="form-control" placeholder="Optional package description">
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="pricings[0][includes_samagri]" value="1" id="samagri_check_0" checked>
-                                        <label class="form-check-label small" for="samagri_check_0">Includes Samagri</label>
-                                    </div>
-                                </div>
                             @endif
                         </div>
                     </div>
@@ -240,6 +229,7 @@
                         <h2 class="h5 mb-0"><i class="bi bi-toggle-on text-primary me-2"></i>Publication Status</h2>
                     </div>
                     <div class="card-body">
+                        @unless ($isRequest)
                         <div class="mb-3">
                             <label class="form-label">Visibility Status <span class="text-danger">*</span></label>
                             <select name="status" class="form-select" required>
@@ -247,6 +237,7 @@
                                 <option value="inactive" {{ old('status', $pooja->status) === 'inactive' ? 'selected' : '' }}>Inactive (Draft / Hidden)</option>
                             </select>
                         </div>
+                        @endunless
                         <div class="form-check form-switch mb-0">
                             <input class="form-check-input" type="checkbox" name="is_popular" value="1" id="is_popular" {{ ($errors->any() ? old('is_popular') : $pooja->is_featured) ? 'checked' : '' }}>
                             <label class="form-check-label" for="is_popular">Mark as Featured / Popular</label>
@@ -306,15 +297,24 @@
                 </div>
 
                 <div class="d-grid gap-2">
+                    @if ($isRequest)
+                        {{-- First in the code, so the Enter key never approves by accident --}}
+                        <button type="submit" name="status" value="pending" class="btn btn-outline-primary order-1"><i class="bi bi-save me-1"></i>Save, decide later</button>
+                        <button type="submit" name="status" value="active" class="btn btn-primary btn-lg shadow-sm order-0"><i class="bi bi-check2-circle me-1"></i>Save and approve</button>
+                        <button type="button" class="btn btn-outline-danger order-2" data-bs-toggle="modal" data-bs-target="#rejectPooja"><i class="bi bi-x-circle me-1"></i>Reject</button>
+                    @else
                     <button type="submit" class="btn btn-primary btn-lg shadow-sm">
                         <i class="bi bi-save me-1"></i>Save Changes
                     </button>
-                    <a href="{{ route('admin.poojas.index') }}" class="btn btn-light border">Cancel</a>
+                    @endif
+                    <a href="{{ route('admin.poojas.index') }}" class="btn btn-light border order-3">Cancel</a>
                 </div>
             </div>
         </div>
     </form>
 </div>
+
+@includeWhen($isRequest, 'admin.poojas._request-forms')
 
 <!-- Quick Add Category Modal -->
 <div class="modal fade" id="quickCategoryModal" tabindex="-1" aria-labelledby="quickCategoryModalLabel" aria-hidden="true">
@@ -387,7 +387,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Dynamic Pricing Tiers
     const pricingContainer = document.getElementById('pricing-container');
     const btnAddPricing = document.getElementById('btn-add-pricing');
-    let pricingIndex = {{ $pricingItems ? max(array_keys($pricingItems)) + 1 : 1 }};
+    let pricingIndex = {{ $pricingItems ? max(array_keys($pricingItems)) + 1 : 0 }};
 
     if (btnAddPricing && pricingContainer) {
         btnAddPricing.addEventListener('click', function () {
@@ -396,7 +396,7 @@ document.addEventListener('DOMContentLoaded', function () {
             row.innerHTML = `
                 <input type="hidden" name="pricings[${pricingIndex}][id]" value="">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-semibold text-secondary">Package Tier #<span class="package-index">${pricingIndex + 1}</span></span>
+                    <span class="fw-semibold text-secondary">Package Tier #<span class="package-index">${pricingContainer.children.length + 1}</span></span>
                     <button type="button" class="btn btn-sm btn-outline-danger remove-pricing"><i class="bi bi-trash"></i></button>
                 </div>
                 <div class="row g-2 mb-2">
@@ -424,15 +424,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         pricingContainer.addEventListener('click', function (e) {
             if (e.target.closest('.remove-pricing')) {
-                const rows = pricingContainer.querySelectorAll('.pricing-row');
-                if (rows.length > 1) {
-                    e.target.closest('.pricing-row').remove();
-                    pricingContainer.querySelectorAll('.pricing-row').forEach((r, idx) => {
-                        r.querySelector('.package-index').textContent = idx + 1;
-                    });
-                } else {
-                    alert('At least one pricing package is required.');
-                }
+                e.target.closest('.pricing-row').remove();
+                pricingContainer.querySelectorAll('.pricing-row').forEach((r, idx) => {
+                    r.querySelector('.package-index').textContent = idx + 1;
+                });
             }
         });
     }

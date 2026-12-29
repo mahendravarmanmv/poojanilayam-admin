@@ -1,4 +1,5 @@
 import * as bootstrap from 'bootstrap';
+import poojaRows from './pooja-rows';
 
 // Some pages open and close Bootstrap parts from their own script.
 window.bootstrap = bootstrap;
@@ -205,3 +206,6 @@ if (search) {
 
 /* Keep the open page's menu link in view */
 $('#adminSidebar .nav-link.active')?.scrollIntoView({ block: 'nearest' });
+
+/* Poojas and price packages on the priest pages */
+$$('[data-pr-list]').forEach((root) => poojaRows(root));

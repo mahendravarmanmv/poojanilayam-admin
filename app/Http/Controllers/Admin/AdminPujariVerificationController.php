@@ -15,6 +15,7 @@ use App\Models\PujariLanguage;
 use App\Models\PujariAvailability;
 use App\Services\Admin\PriestApprovalEmail;
 use App\Services\Admin\PriestChanges;
+use App\Services\Priests\PriestPoojas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -23,6 +24,7 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AdminPujariVerificationController extends Controller
 {
@@ -167,6 +169,51 @@ class AdminPujariVerificationController extends Controller
             ->exists();
     }
 
+    /**
+     * The checked pooja rows of the form, or null when the form did not show them.
+     *
+     * @return array{rows: array<int, array>, removed: array<int, int>}|null
+     */
+    private function poojaRows(Request $request, ?PujariProfile $priest = null): ?array
+    {
+        if (! $request->boolean('poojas_shown')) {
+            return null;
+        }
+
+        $rows = $request->input('services') ?? [];
+        $request->validate([
+            'services' => ['array', 'max:50'],
+            'services.*.description' => ['nullable', 'string', 'max:1000'],
+            'shown_services' => ['array'],
+            'shown_services.*' => ['integer'],
+        ], [], ['services.*.description' => 'note of the pooja']);
+        if ($errors = PriestPoojas::errors($rows, array_keys($this->durations($priest)), $priest)) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return [
+            'rows' => PriestPoojas::values($rows, $priest),
+            // Only what this page showed: a pooja the priest added meanwhile is never lost.
+            'removed' => array_values(array_diff(array_map('intval', $request->input('shown_services', [])), array_map('intval', array_column($rows, 'id')))),
+        ];
+    }
+
+    /** The times of the priest forms, and any other time this priest already has. */
+    private function durations(?PujariProfile $priest): array
+    {
+        $saved = $priest ? $priest->services()->pluck('duration_minutes')->filter()->unique() : collect();
+        $durations = PriestPoojas::DURATIONS + $saved->mapWithKeys(fn ($minutes) => [(int) $minutes => $minutes . ' minutes'])->all();
+        ksort($durations);
+
+        return $durations;
+    }
+
+    /** Extra line for the team when a pooja was typed that is not in the list yet. */
+    private function waitingNote(array $waiting): string
+    {
+        return $waiting ? ' New pooja to approve under Manage Poojas: ' . implode(', ', $waiting) . '.' : '';
+    }
+
     private function deletePhoto(?string $path): void
     {
         if (str_starts_with((string) $path, 'images/priests/')) {
@@ -212,14 +259,19 @@ class AdminPujariVerificationController extends Controller
     public function create(): View
     {
         $languages = Language::orderBy('name')->get();
-        return view('admin.verifications.pujaris.create', compact('languages'));
+        return view('admin.verifications.pujaris.create', compact('languages') + [
+            'poojaRows' => [], 'poojaChoices' => PriestPoojas::choices(), 'poojaDurations' => $this->durations(null),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(['services' => PriestPoojas::tidy($request->input('services') ?? [])]);
         $validated = $request->validate($this->rules(), $this->messages());
+        $poojas = $this->poojaRows($request);
+        $waiting = [];
 
-        DB::transaction(function () use ($request, $validated) {
+        DB::transaction(function () use ($request, $validated, $poojas, &$waiting) {
             // 1. Create User
 			$user = User::create([
 			'name' => $validated['name'],
@@ -288,10 +340,13 @@ class AdminPujariVerificationController extends Controller
 
             // 7. Seed recurring availability
             $this->syncDefaultAvailability($priest->id, $isActive);
+
+            // 8. Poojas with the priest's own packages
+            $waiting = PriestPoojas::save($priest, $poojas['rows'] ?? []);
         });
 
         return redirect()->route('admin.verifications.pujaris.index')
-            ->with('success', 'Priest created and synchronized with the frontend directory.');
+            ->with('success', 'Priest created and synchronized with the frontend directory.' . $this->waitingNote($waiting));
     }
 
     public function show($id): View
@@ -300,7 +355,8 @@ class AdminPujariVerificationController extends Controller
             'user.profile',
             'experiences',
             'languages.language',
-            'services',
+            'services.packages',
+            'services.pooja',
             'verifications.reviewer',
             'templeAssignments.temple',
             'availabilities'
@@ -313,7 +369,7 @@ class AdminPujariVerificationController extends Controller
 
     public function edit($id): View
     {
-        $pujari = PujariProfile::with(['user.profile', 'experiences', 'languages'])->findOrFail($id);
+        $pujari = PujariProfile::with(['user.profile', 'experiences', 'languages', 'services' => fn ($query) => $query->with(['packages', 'pooja'])->orderBy('sort_order')->orderBy('id')])->findOrFail($id);
         $languages = Language::orderBy('name')->get();
         $selectedLanguages = $pujari->languages->pluck('language_id')->map(fn($v) => (int)$v)->toArray();
         $specialization = $pujari->experiences->pluck('title')->first() ?? '';
@@ -328,7 +384,13 @@ class AdminPujariVerificationController extends Controller
             'specialization',
             'phone',
 			'location'
-        ));
+        ) + [
+            'poojaRows' => $pujari->services->map(fn ($service) => PriestPoojas::formRow(PriestPoojas::row($service)) + [
+                'active' => $service->is_active ? '1' : '0', 'description' => (string) $service->description,
+            ])->all(),
+            'poojaChoices' => PriestPoojas::choices(),
+            'poojaDurations' => $this->durations($pujari),
+        ]);
     }
 
     public function update(Request $request, $id): RedirectResponse
@@ -337,13 +399,19 @@ class AdminPujariVerificationController extends Controller
         $user = $pujari->user;
         $profile = $user?->profile;
 
+        $request->merge(['services' => PriestPoojas::tidy($request->input('services') ?? [])]);
         $validated = $request->validate($this->rules($user), $this->messages());
+        $poojas = $this->poojaRows($request, $pujari);
 
+        $waiting = [];
         $oldPhoto = null;
         $firstApproval = false;
 
-        DB::transaction(function () use ($request, $validated, $pujari, $user, $profile, &$oldPhoto, &$firstApproval) {
+        DB::transaction(function () use ($request, $validated, $pujari, $user, $profile, $poojas, &$waiting, &$oldPhoto, &$firstApproval) {
             $this->lockPriest($pujari);
+            if ($poojas) {
+                $waiting = PriestPoojas::save($pujari, $poojas['rows'], $poojas['removed']);
+            }
 
             // Update User
 			if ($user) {
@@ -439,7 +507,7 @@ class AdminPujariVerificationController extends Controller
         // Only after everything is saved, so a failed save never loses the photo.
         $this->deletePhoto($oldPhoto);
 
-        return $this->withEmailResult(redirect()->route('admin.verifications.pujaris.index'), 'Priest updated successfully.', $firstApproval ? $pujari : null);
+        return $this->withEmailResult(redirect()->route('admin.verifications.pujaris.index'), 'Priest updated successfully.' . $this->waitingNote($waiting), $firstApproval ? $pujari : null);
     }
 
     public function updateVerification(Request $request, $id): RedirectResponse

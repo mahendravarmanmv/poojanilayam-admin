@@ -90,6 +90,8 @@
                     </div>
                 </div>
 
+                @include('admin.verifications.pujaris._poojas')
+
                 <div class="mt-4 pt-3 border-top">
                     <button type="submit" class="btn btn-primary px-4">Create Priest</button>
                 </div>

@@ -9,7 +9,7 @@
         'Daily work' => [
             ['Pooja', 'flower1', 'id' => 'menuPooja', 'children' => [
                 ['Pooja Bookings', 'calendar-check', 'admin.bookings.index', ['admin.bookings.*'], $count('needs_priest', 'no_slot')],
-                ['Manage Poojas', 'flower1', 'admin.poojas.index', ['admin.poojas.*']],
+                ['Manage Poojas', 'flower1', 'admin.poojas.index', ['admin.poojas.*', 'admin.priest-poojas.*'], $count('pooja_requests')],
                 ['Pooja Availability', 'calendar2-week', 'admin.pooja-availability.index', ['admin.pooja-availability.*']],
                 ['Pooja Add-ons', 'plus-circle', 'admin.pooja-addons.index', ['admin.pooja-addons.*']],
                 ['Pooja Categories', 'folder2-open', 'admin.pooja-categories.index', ['admin.pooja-categories.*']],

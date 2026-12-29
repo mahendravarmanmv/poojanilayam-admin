@@ -47,8 +47,8 @@ class AdminPriestUpdateController extends Controller
         ]);
         $priest = PujariProfile::query()->with('user.profile')->findOrFail($pujari);
 
-        $unused = [];
-        $accepted = DB::transaction(function () use ($data, $priest, &$unused) {
+        $unused = $waiting = [];
+        $accepted = DB::transaction(function () use ($data, $priest, &$unused, &$waiting) {
             $update = PriestChanges::lock($priest, $data['version']);
             if (!$update) {
                 return null;
@@ -61,7 +61,7 @@ class AdminPriestUpdateController extends Controller
             }
 
             $unused[] = isset($chosen['photo']) ? $priest->user?->profile?->profile_photo : ($details['photo'] ?? null);
-            PriestChanges::apply($priest, $chosen);
+            $waiting = PriestChanges::apply($priest, $chosen);
             PriestChanges::clear($update, auth()->id());
 
             return array_values(array_intersect_key(PriestUpdate::DETAILS, $chosen)) ?: ['none'];
@@ -76,7 +76,8 @@ class AdminPriestUpdateController extends Controller
             $accepted === null => $back->with('error', 'The priest changed something meanwhile, or this was already decided. Please look again.'),
             $accepted === [] => $back->with('error', 'Tick at least one detail to accept, or choose "Do not accept".'),
             $accepted === ['none'] => $back->with('success', 'Not accepted. The priest\'s profile stays as it was.'),
-            default => $back->with('success', 'Saved on the profile: ' . implode(', ', $accepted) . '.'),
+            default => $back->with('success', 'Saved on the profile: ' . implode(', ', $accepted) . '.'
+                . ($waiting ? ' Not in the pooja list yet, so please check under Manage Poojas: ' . implode(', ', $waiting) . '.' : '')),
         };
     }
 

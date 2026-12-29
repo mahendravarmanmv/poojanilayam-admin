@@ -65,7 +65,7 @@
 							</div>
 
 							<div id="gods-checkbox-container"
-							class="row g-2 border rounded-3 p-2 bg-body-tertiary">
+							class="row g-2 mx-0 mt-1 border rounded-3 p-2 bg-body-tertiary">
 
 								@forelse ($gods as $god)
 									<div class="col-md-4 col-sm-6">
@@ -157,12 +157,14 @@
                 <!-- Pricing Packages Card -->
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <h2 class="h5 mb-0">Pricing Packages & Tiers <span class="text-danger">*</span></h2>
+                        <h2 class="h5 mb-0">PoojaGo packages <span class="fw-normal text-body-secondary fs-6">(optional)</span></h2>
                         <button type="button" class="btn btn-sm btn-outline-primary" id="btn-add-pricing">
                             <i class="bi bi-plus-lg me-1"></i>Add Package Tier
                         </button>
                     </div>
                     <div class="card-body">
+                        <p class="small text-body-secondary">Each priest sets their own packages and prices, and the website shows those. Packages here are used only for a pooja that no priest offers.</p>
+                        <input type="hidden" name="pricings_shown" value="1">
                         <div id="pricing-container" class="d-flex flex-column gap-3">
                             @if(old('pricings') && is_array(old('pricings')))
                                 @foreach (old('pricings') as $index => $pricing)
@@ -191,30 +193,6 @@
                                         </div>
                                     </div>
                                 @endforeach
-                            @else
-                                <div class="border rounded p-3 bg-body-tertiary pricing-row">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="fw-semibold text-secondary">Package Tier #<span class="package-index">1</span></span>
-                                    </div>
-                                    <div class="row g-2 mb-2">
-                                        <div class="col-md-6">
-                                            <input type="text" name="pricings[0][title]" maxlength="40" class="form-control" value="Standard Package" placeholder="Package Title (e.g. Standard)" required>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <input type="number" step="0.01" min="1" name="pricings[0][price]" class="form-control pricing-input-price" placeholder="Price (₹)" required>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <input type="number" step="0.01" min="1" name="pricings[0][special_price]" class="form-control" placeholder="Discount Price (₹)">
-                                        </div>
-                                    </div>
-                                    <div class="mb-2">
-                                        <input type="text" name="pricings[0][description]" class="form-control" placeholder="Complete ritual by 1 certified purohit">
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="pricings[0][includes_samagri]" value="1" id="samagri_check_0" checked>
-                                        <label class="form-check-label small" for="samagri_check_0">Includes Samagri</label>
-                                    </div>
-                                </div>
                             @endif
                         </div>
                     </div>
@@ -340,7 +318,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Dynamic Pricing Tiers
     const pricingContainer = document.getElementById('pricing-container');
     const btnAddPricing = document.getElementById('btn-add-pricing');
-    let pricingIndex = {{ is_array(old('pricings')) && old('pricings') ? max(array_keys(old('pricings'))) + 1 : 1 }};
+    let pricingIndex = {{ is_array(old('pricings')) && old('pricings') ? max(array_keys(old('pricings'))) + 1 : 0 }};
 
     if (btnAddPricing && pricingContainer) {
         btnAddPricing.addEventListener('click', function () {
@@ -348,7 +326,7 @@ document.addEventListener('DOMContentLoaded', function () {
             row.className = 'bg-body-tertiary rounded-3 p-3 pricing-row';
             row.innerHTML = `
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-semibold text-secondary">Package Tier #<span class="package-index">${pricingIndex + 1}</span></span>
+                    <span class="fw-semibold text-secondary">Package Tier #<span class="package-index">${pricingContainer.children.length + 1}</span></span>
                     <button type="button" class="btn btn-sm btn-outline-danger remove-pricing"><i class="bi bi-trash"></i></button>
                 </div>
                 <div class="row g-2 mb-2">
@@ -376,15 +354,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         pricingContainer.addEventListener('click', function (e) {
             if (e.target.closest('.remove-pricing')) {
-                const rows = pricingContainer.querySelectorAll('.pricing-row');
-                if (rows.length > 1) {
-                    e.target.closest('.pricing-row').remove();
-                    pricingContainer.querySelectorAll('.pricing-row').forEach((r, idx) => {
-                        r.querySelector('.package-index').textContent = idx + 1;
-                    });
-                } else {
-                    alert('At least one pricing package is required.');
-                }
+                e.target.closest('.pricing-row').remove();
+                pricingContainer.querySelectorAll('.pricing-row').forEach((r, idx) => {
+                    r.querySelector('.package-index').textContent = idx + 1;
+                });
             }
         });
     }
