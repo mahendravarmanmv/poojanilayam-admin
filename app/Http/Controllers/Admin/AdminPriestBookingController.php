@@ -117,7 +117,9 @@ class AdminPriestBookingController extends Controller
 
         // The priest was told when it was confirmed, not while it was "needs review".
         $tell = $changed && ($data['booking_status'] === 'confirmed' || ($data['booking_status'] === 'cancelled' && $oldStatus === 'confirmed'));
-        $emails = BookingEmails::priestTold($priestBooking, $tell ? $priestBooking->pujariProfile()->with('user')->first() : null, $data['booking_status'] === 'cancelled');
+        // The customer has paid in both cases, so they always hear about a cancelled booking.
+        $cancelled = $data['booking_status'] === 'cancelled';
+        $emails = BookingEmails::statusChanged($priestBooking, $tell ? $priestBooking->pujariProfile()->with('user')->first() : null, $cancelled, $changed && $cancelled);
 
         return redirect()
             ->route('admin.priest-bookings.show', $priestBooking)

@@ -14,11 +14,11 @@ use Illuminate\Support\Carbon;
 
 /**
  * Emails about a booking the team changed here: to the priest (new, moved to someone else,
- * cancelled) and to the devotee (who will perform it). The website sends the same priest
- * emails for bookings paid online (website repo: App\Mail\PriestBookingNoticeMail).
+ * cancelled) and to the devotee (who will perform it, cancelled, on again). The website sends
+ * the same priest emails for bookings paid online (website repo: App\Mail\PriestBookingNoticeMail).
  *
- * A priest gets the devotee's name, phone, address and sankalpam details, as the privacy
- * policy says. Never the amount paid or the devotee's email.
+ * A priest gets the devotee's name, phone and sankalpam details, as the privacy policy says.
+ * Never the address (poojas are online), the amount paid or the devotee's email.
  */
 class BookingNoticeMail extends Mailable
 {
@@ -30,11 +30,21 @@ class BookingNoticeMail extends Mailable
 
     public const DEVOTEE_PRIEST = 'devotee_priest';
 
+    public const DEVOTEE_CANCELLED = 'devotee_cancelled';
+
+    public const DEVOTEE_RESTORED = 'devotee_restored';
+
+    private const TO_DEVOTEE = [self::DEVOTEE_PRIEST, self::DEVOTEE_CANCELLED, self::DEVOTEE_RESTORED];
+
     /** Shown while the admin's Contact Details are empty; the website uses the same ones. */
     private const SUPPORT = ['email' => 'info@poojago.com', 'phone' => '8317542553'];
 
-    /** @param  bool  $changed  for the devotee: another priest was assigned before */
-    public function __construct(public string $kind, public Booking|PriestBooking $booking, public PujariProfile $priest, public bool $changed = false)
+    /**
+     * @param  ?PujariProfile  $priest  needed for every kind except "devotee cancelled" and "devotee restored"
+     * @param  bool  $changed  for the devotee: another priest was assigned before
+     * @param  ?string  $why  for the devotee: why the team cancelled; My Bookings shows the same words
+     */
+    public function __construct(public string $kind, public Booking|PriestBooking $booking, public ?PujariProfile $priest = null, public bool $changed = false, public ?string $why = null)
     {
     }
 
@@ -46,6 +56,8 @@ class BookingNoticeMail extends Mailable
                 self::PRIEST_NEW => 'New booking for you: ',
                 self::PRIEST_MOVED => 'You are no longer needed for: ',
                 self::PRIEST_CANCELLED => 'Booking cancelled: ',
+                self::DEVOTEE_CANCELLED => 'Your booking is cancelled: ',
+                self::DEVOTEE_RESTORED => 'Your booking is confirmed: ',
                 default => $this->changed ? 'Your priest has changed: ' : 'Your priest is confirmed: ',
             } . $this->service() . ', ' . $this->startsAt(),
         );
@@ -54,13 +66,22 @@ class BookingNoticeMail extends Mailable
     public function content(): Content
     {
         $what = $this->service() . ' on ' . $this->startsAt();
-        $devotee = $this->kind === self::DEVOTEE_PRIEST;
+        $devotee = in_array($this->kind, self::TO_DEVOTEE, true);
+        $direct = $this->booking instanceof PriestBooking;
+        $reference = $direct ? $this->booking->booking_number : $this->booking->booking_id;
         $rows = $this->rows();
+        $paid = $this->kind === self::DEVOTEE_CANCELLED ? $this->paid() : 0.0;
         [$eyebrow, $tone, $intro, $note] = match ($this->kind) {
             self::PRIEST_NEW => ['New booking', 'success', 'You have a new booking: ' . $what . '. Please keep this time free.',
-                'Cannot come at this time? Please reply to this email or call us as soon as possible, so that we can arrange another priest. Use the devotee\'s details only for this pooja.'],
-            self::PRIEST_MOVED => ['Booking changed', 'info', 'Another priest will now perform the ' . $what . '. You do not need to go, and your time is free again.', null],
-            self::PRIEST_CANCELLED => ['Booking cancelled', 'alert', 'The ' . $what . ' is cancelled. You do not need to go, and your time is free again.', null],
+                'Not available at this time? Please reply to this email or call us as soon as possible, so that we can arrange another priest. Use the devotee\'s details only for this pooja.'],
+            self::PRIEST_MOVED => ['Booking changed', 'info', 'Another priest will now perform the ' . $what . '. You do not need to do anything, and your time is free again.', null],
+            self::PRIEST_CANCELLED => ['Booking cancelled', 'alert', 'The ' . $what . ' is cancelled. You do not need to do anything, and your time is free again.', null],
+            self::DEVOTEE_CANCELLED => ['Booking cancelled', 'alert', 'Your ' . $what . ' is cancelled.',
+                $paid > 0
+                    ? 'If you asked us to cancel, any refund due under our Cancellation & Refund Policy goes to the account you paid from. If we had to cancel, you can choose a full refund or a new date at no extra cost: reply to this email or call us. A refund usually reaches you 5 to 7 working days after it is issued.'
+                    : 'Did not expect this, or would you like a new date? Reply to this email or call us.'],
+            self::DEVOTEE_RESTORED => ['Booking confirmed', 'success', 'Your ' . $what . ' is confirmed and will go ahead. If we told you earlier that it was cancelled, please ignore that email.',
+                'If you have a question, or this time no longer suits you, reply to this email or call us.'],
             default => [$this->changed ? 'Priest changed' : 'Priest confirmed', 'success',
                 $this->priest->display_name . ' will ' . ($this->changed ? 'now ' : '') . 'perform your ' . $what . '. The date, time and price of your booking stay the same.',
                 'My Bookings always shows who will perform your pooja. If you have a question, reply to this email or call us.'],
@@ -68,7 +89,7 @@ class BookingNoticeMail extends Mailable
 
         return new Content(view: 'emails.bookings.notice', text: 'emails.bookings.notice-text', with: [
             'home' => rtrim((string) config('store.frontend_url'), '/'),
-            'name' => $devotee ? ($this->booking->devotee_name ?: 'Devotee') : $this->priest->display_name,
+            'name' => $devotee ? (($direct ? trim($this->booking->first_name . ' ' . $this->booking->last_name) : $this->booking->devotee_name) ?: 'Devotee') : $this->priest->display_name,
             'eyebrow' => $eyebrow,
             'tone' => $tone,
             'intro' => $intro,
@@ -76,13 +97,23 @@ class BookingNoticeMail extends Mailable
             'sections' => array_filter(array_map(fn ($section) => array_filter($section, fn ($value) => filled($value)), match ($this->kind) {
                 self::PRIEST_NEW => ['Booking details' => $rows, 'Sankalpam' => $this->sankalpam()],
                 self::DEVOTEE_PRIEST => ['Booking details' => ['Priest' => $this->priest->display_name . ($this->priest->experience_years ? "\n" . $this->priest->experience_years . ' years of experience' : '')]
-                    + array_slice($rows, 0, 3) + ['Address' => $this->address()]],
+                    + array_slice($rows, 0, 3) + ['Your address' => $this->address()]],
+                self::DEVOTEE_CANCELLED => ['Booking details' => array_slice($rows, 0, 3) + ['Reason' => $this->why, 'Amount paid' => $paid > 0 ? '₹' . number_format($paid, 2) : null]],
+                self::DEVOTEE_RESTORED => ['Booking details' => array_slice($rows, 0, 3) + ['Your address' => $this->address()]],
                 default => ['Booking details' => array_slice($rows, 0, 4)],
             })),
-            'button' => $devotee && $this->booking->booking_id ? ['View my booking', rtrim((string) config('store.frontend_url'), '/') . '/dashboard/bookings/pooja/' . rawurlencode($this->booking->booking_id)] : null,
-            'reason' => $devotee ? 'You are receiving this email because you booked a pooja on Pooja Go.' : 'You are receiving this email because you are a priest with Pooja Go.',
+            // A priest booking made without signing in has no page in My Bookings.
+            'button' => $devotee && $reference && (! $direct || $this->booking->user_id)
+                ? ['View my booking', rtrim((string) config('store.frontend_url'), '/') . '/dashboard/bookings/' . ($direct ? 'priest' : 'pooja') . '/' . rawurlencode($reference)] : null,
+            'reason' => $devotee ? 'You are receiving this email because you booked ' . ($direct ? 'a priest' : 'a pooja') . ' on Pooja Go.' : 'You are receiving this email because you are a priest with Pooja Go.',
             'support' => $this->support(),
         ]);
+    }
+
+    /** What the devotee paid online and has not got back yet. */
+    private function paid(): float
+    {
+        return (float) $this->booking->payments()->where('payment_status', 'paid')->sum('amount');
     }
 
     private function service(): string
@@ -113,7 +144,6 @@ class BookingNoticeMail extends Mailable
             'Devotee' => $direct ? trim($b->first_name . ' ' . $b->last_name) : $b->devotee_name,
             'Duration' => $minutes ? $minutes . ' minutes' : null,
             'Devotee mobile' => $direct ? $b->mobile : $b->devotee_phone,
-            'Address' => $this->address() ?: 'Not given. Our team will tell you the place.',
         ] + ($direct ? [] : [
             'Temple' => $b->templePooja?->temple?->name,
             'Package' => $b->package_name ? $b->package_name . ($b->package_includes_samagri ? ' (samagri included)' : ' (samagri not included)') : null,

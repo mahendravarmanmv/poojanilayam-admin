@@ -109,9 +109,11 @@ class BookingEmailsTest extends TestCase
             $mail->assertDontSeeInHtml($text)->assertDontSeeInText($text);
         }
         $mail->assertDontSeeInHtml('<b>Rao</b>', false);
+        // Poojas are online: the priest gets no address.
+        $mail->assertDontSeeInHtml('Address')->assertDontSeeInText('Address');
 
         foreach ([BookingNoticeMail::PRIEST_MOVED, BookingNoticeMail::PRIEST_CANCELLED] as $kind) {
-            (new BookingNoticeMail($kind, $booking, $priest))->assertSeeInHtml('You do not need to go')->assertDontSeeInHtml('9812312312')->assertDontSeeInHtml('Kashyapa');
+            (new BookingNoticeMail($kind, $booking, $priest))->assertSeeInHtml('You do not need to do anything')->assertDontSeeInHtml('9812312312')->assertDontSeeInHtml('Kashyapa');
         }
 
         $changed = new BookingNoticeMail(BookingNoticeMail::DEVOTEE_PRIEST, $booking, $priest, true);
@@ -120,18 +122,64 @@ class BookingEmailsTest extends TestCase
             ->assertDontSeeInHtml((string) $priest->user->mobile)->assertDontSeeInHtml('read@example.test');
     }
 
-    public function test_cancelling_and_restoring_a_booking_tells_the_priest(): void
+    public function test_cancelling_and_restoring_a_booking_tells_the_priest_and_the_customer(): void
     {
         $booking = $this->booking();
         $this->assign($booking, $this->priest('Cancel Pandit', 'cancel@example.test'));
-        $status = fn (string $to) => $this->post(route('admin.bookings.status', $booking), ['status' => $to, 'reason' => 'Test'])->assertSessionHasNoErrors();
+        $status = fn (string $to) => $this->post(route('admin.bookings.status', $booking), ['status' => $to, 'reason' => 'Priest is <i>unwell</i>'])->assertSessionHasNoErrors();
+        $devotee = $booking->customerProfile->user->email;
 
-        $status('cancelled');
+        $status('cancelled')->assertSessionHas('success', fn ($text) => str_contains($text, 'Emailed: Cancel Pandit') && str_contains($text, 'the customer (9812312312)'));
+        $this->assertMailed(BookingNoticeMail::DEVOTEE_CANCELLED, $devotee);
+        $this->assertSame('Priest is <i>unwell</i>', Mail::sent(BookingNoticeMail::class, fn ($mail) => $mail->kind === BookingNoticeMail::DEVOTEE_CANCELLED)->first()->why);
         $this->assertMailed(BookingNoticeMail::PRIEST_CANCELLED, 'cancel@example.test');
         $status('confirmed');
         $this->assertMailed(BookingNoticeMail::PRIEST_NEW, 'cancel@example.test', 2);
+        $this->assertMailed(BookingNoticeMail::DEVOTEE_RESTORED, $devotee);
         $status('in_progress');
-        Mail::assertSentCount(4);
+        Mail::assertSentCount(6);
+    }
+
+    public function test_only_a_customer_with_a_booking_ahead_hears_that_it_is_cancelled(): void
+    {
+        $cancel = fn (Booking $booking) => $this->post(route('admin.bookings.status', $booking), ['status' => 'cancelled', 'reason' => 'Test'])->assertSessionHasNoErrors();
+
+        // Never paid, or already over.
+        foreach ([$this->booking(3, 'pending_payment'), $this->booking(3, 'payment_failed'), $this->booking(-1)] as $booking) {
+            $cancel($booking)->assertSessionHas('success', 'Booking status updated.');
+        }
+        Mail::assertNothingSent();
+
+        // Paid but the slot was gone: no priest yet, and the customer still hears.
+        $paid = $this->booking(3, 'payment_received_pending_resolution');
+        $cancel($paid);
+        $this->assertMailed(BookingNoticeMail::DEVOTEE_CANCELLED, $paid->customerProfile->user->email);
+        Mail::assertSentCount(1);
+
+        // No email anywhere: the team is asked to call.
+        $silent = $this->booking();
+        $silent->customerProfile->user->forceFill(['email' => null])->save();
+        $silent->forceFill(['devotee_email' => null])->save();
+        $cancel($silent)->assertSessionHas('error', fn ($text) => str_contains($text, 'the customer (9812312312) has no email saved'));
+        $this->assertSame('cancelled', $silent->fresh()->status);
+    }
+
+    public function test_the_cancellation_email_says_why_and_what_happens_to_the_money(): void
+    {
+        $booking = $this->booking();
+        $mail = fn () => new BookingNoticeMail(BookingNoticeMail::DEVOTEE_CANCELLED, $booking->fresh(), why: 'Priest is <i>unwell</i>');
+
+        $this->assertStringStartsWith('Your booking is cancelled: Mail Homam, ', $mail()->envelope()->subject);
+        $mail()->assertSeeInHtml('9:00 AM IST')->assertSeeInHtml($booking->booking_id)->assertSeeInHtml('Priest is')->assertDontSeeInHtml('<i>unwell</i>', false)
+            ->assertSeeInHtml('https://poojago.com/dashboard/bookings/pooja/' . $booking->booking_id)->assertDontSeeInHtml('refund')->assertDontSeeInHtml('Amount paid')->assertSeeInHtml('because you booked a pooja on Pooja Go');
+
+        foreach (['paid' => 4321, 'failed' => 999] as $status => $amount) {
+            DB::table('booking_payments')->insert(['booking_id' => $booking->id, 'gateway' => 'payu', 'gateway_order_id' => 'T-' . Str::random(12), 'amount' => $amount, 'currency' => 'INR',
+                'payment_status' => $status, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $mail()->assertSeeInHtml('₹4,321.00')->assertSeeInHtml('full refund or a new date')->assertSeeInText('₹4,321.00')->assertSeeInText('5 to 7 working days');
+
+        (new BookingNoticeMail(BookingNoticeMail::DEVOTEE_RESTORED, $booking))->assertSeeInHtml('is confirmed and will go ahead')->assertDontSeeInHtml('4,321');
     }
 
     public function test_the_team_is_told_who_needs_a_call(): void
@@ -166,23 +214,30 @@ class BookingEmailsTest extends TestCase
     {
         $priest = $this->priest('Direct Pandit', 'direct@example.test');
         $serviceId = DB::table('pujari_services')->insertGetId(['pujari_profile_id' => $priest, 'service_name' => 'Vratham', 'price' => 100, 'duration_minutes' => 60, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
-        $make = fn (string $status) => DB::table('priest_bookings')->insertGetId(['booking_number' => 'PRB-M-' . Str::upper(Str::random(8)), 'pujari_profile_id' => $priest, 'pujari_service_id' => $serviceId,
+        $make = fn (string $status, ?int $userId = null) => DB::table('priest_bookings')->insertGetId(['booking_number' => 'PRB-M-' . Str::upper(Str::random(8)), 'pujari_profile_id' => $priest, 'pujari_service_id' => $serviceId,
             'booking_date' => now('Asia/Kolkata')->addDays(2)->toDateString(), 'start_time' => '07:00:00', 'end_time' => '08:00:00', 'duration_minutes' => 60, 'first_name' => 'Ravi', 'last_name' => 'K',
-            'mobile' => '9800000000', 'address' => '1 Street', 'city' => 'Hyderabad', 'state' => 'Telangana', 'pincode' => '500001', 'service_name' => 'Vratham', 'service_amount' => 100, 'total_amount' => 100,
+            'email' => 'ravi@example.test', 'user_id' => $userId, 'mobile' => '9800000000', 'address' => '1 Street', 'city' => 'Hyderabad', 'state' => 'Telangana', 'pincode' => '500001', 'service_name' => 'Vratham', 'service_amount' => 100, 'total_amount' => 100,
             'booking_status' => $status, 'payment_status' => 'paid', 'created_at' => now(), 'updated_at' => now()]);
         $set = fn (int $id, string $to) => $this->patch(route('admin.priest-bookings.status', $id), ['booking_status' => $to])->assertSessionHasNoErrors();
 
-        // Under review: the priest was never told, so cancelling it sends nothing.
-        $set($make('payment_review'), 'cancelled');
-        Mail::assertNothingSent();
+        // Under review: the priest was never told, so only the customer hears that it is cancelled.
+        $set($make('payment_review'), 'cancelled')->assertSessionHas('success', fn ($text) => str_contains($text, 'Emailed: the customer (9800000000)'));
+        $this->assertMailed(BookingNoticeMail::DEVOTEE_CANCELLED, 'ravi@example.test');
+        Mail::assertSentCount(1);
 
-        $id = $make('payment_review');
+        $id = $make('payment_review', $this->user('Ravi', 'ravi-account@example.test'));
         $set($id, 'confirmed')->assertSessionHas('success', fn ($text) => str_contains($text, 'Booking marked as confirmed. Emailed: Direct Pandit'));
         $this->assertMailed(BookingNoticeMail::PRIEST_NEW, 'direct@example.test');
         $this->get(route('admin.priest-bookings.show', $id))->assertOk()->assertSee('direct@example.test');
         $set($id, 'cancelled');
         $this->assertMailed(BookingNoticeMail::PRIEST_CANCELLED, 'direct@example.test');
+        $this->assertMailed(BookingNoticeMail::DEVOTEE_CANCELLED, 'ravi@example.test', 2);
         $set($make('confirmed'), 'completed');
-        Mail::assertSentCount(2);
+        Mail::assertSentCount(4);
+
+        // Only a booking made while signed in has a page in My Bookings.
+        $mail = fn (int $id) => new BookingNoticeMail(BookingNoticeMail::DEVOTEE_CANCELLED, \App\Models\PriestBooking::query()->findOrFail($id));
+        $mail($id)->assertSeeInHtml('Namaste, Ravi K')->assertSeeInHtml('/dashboard/bookings/priest/PRB-M-')->assertDontSeeInHtml('1 Street');
+        $mail($make('cancelled'))->assertSeeInHtml('Vratham')->assertDontSeeInHtml('/dashboard/bookings/');
     }
 }

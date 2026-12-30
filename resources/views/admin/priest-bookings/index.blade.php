@@ -2,7 +2,7 @@
 @section('title', 'Priest bookings')
 
 @section('content')
-<x-page-head title="Priest bookings" text="Visits booked with a priest on the website, newest first." />
+<x-page-head title="Priest bookings" text="Poojas booked with a priest on the website, newest first." />
 
 <div class="card border-0 shadow-sm">
     <x-filters :action="route('admin.priest-bookings.index')" :fields="['search', 'priest', 'booking_status', 'payment_status']">

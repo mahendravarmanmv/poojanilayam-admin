@@ -158,7 +158,7 @@
                 <label for="reason" class="form-label mt-3">Reason</label>
                 <input type="text" name="reason" id="reason" class="form-control @error('reason') is-invalid @enderror" maxlength="500" value="{{ old('reason') }}" placeholder="Customer asked to cancel by phone" required>
                 @error('reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                <div class="form-text">The devotee sees this in My Bookings.</div>
+                <div class="form-text">The devotee sees this in My Bookings, and in the email they get if you cancel.</div>
                 <button type="submit" class="btn btn-primary w-100 mt-3">Save status</button>
                 <div class="form-text">Cancelling a paid booking frees its slot. Send the refund from the payment gateway.</div>
             </form>

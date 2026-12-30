@@ -164,12 +164,14 @@ class AdminBookingController extends Controller
         ]);
 
         $wasCancelled = false;
+        $neverBooked = false;
 
-        $overbooked = DB::transaction(function () use ($booking, $validated, &$wasCancelled) {
+        $overbooked = DB::transaction(function () use ($booking, $validated, &$wasCancelled, &$neverBooked) {
             $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             $oldStatus = $booking->status;
             $newStatus = $validated['status'];
             $wasCancelled = $oldStatus === 'cancelled';
+            $neverBooked = in_array($oldStatus, ['pending_payment', 'payment_failed'], true);
             $now = now();
 
             if (! in_array($newStatus, $this->nextStatuses($booking), true)) {
@@ -204,12 +206,13 @@ class AdminBookingController extends Controller
             return $overbooked;
         });
 
-        // The assigned priest hears about a cancelled booking, and about one that is on again.
+        // The customer and the assigned priest hear about a cancelled booking, and about one that is on again.
+        // A customer who never finished paying had no booking to lose, so they are not emailed.
         $cancelled = $validated['status'] === 'cancelled';
         $priest = $cancelled || $wasCancelled
             ? $booking->assignments()->where('is_primary', true)->where('status', '!=', BookingAssignment::REQUESTED)->with('pujariProfile.user')->first()?->pujariProfile
             : null;
-        $emails = BookingEmails::priestTold($booking->fresh(), $priest, $cancelled);
+        $emails = BookingEmails::statusChanged($booking->fresh(), $priest, $cancelled, $wasCancelled || ($cancelled && ! $neverBooked), $validated['reason']);
 
         return redirect()->route('admin.bookings.show', $booking)->with('success', 'Booking status updated.'
             . ($overbooked ? ' Please note: this time slot was already full, so it now has one booking more than planned.' : '') . $emails['success'])->with('error', $emails['error']);

@@ -41,22 +41,31 @@ class BookingEmails
         if ($old) {
             $emails->toPriest(BookingNoticeMail::PRIEST_MOVED, $booking, $old);
         }
-        $emails->deliver('the customer', $booking->customerProfile?->user?->email ?: $booking->devotee_email, $booking->devotee_phone,
-            new BookingNoticeMail(BookingNoticeMail::DEVOTEE_PRIEST, $booking, $new, $old !== null));
+        $emails->toDevotee(new BookingNoticeMail(BookingNoticeMail::DEVOTEE_PRIEST, $booking, $new, $old !== null));
 
         return $emails->result();
     }
 
     /**
-     * The team confirmed or cancelled a booking that belongs to this priest.
+     * The team cancelled a booking, or confirmed it (again).
      *
+     * @param  ?PujariProfile  $priest  the priest to tell, if any
+     * @param  bool  $tellDevotee  false when they never finished booking, or nothing changes for them
+     * @param  ?string  $reason  why it was cancelled, for the devotee only
      * @return array{success: string, error: ?string}
      */
-    public static function priestTold(Booking|PriestBooking $booking, ?PujariProfile $priest, bool $cancelled): array
+    public static function statusChanged(Booking|PriestBooking $booking, ?PujariProfile $priest, bool $cancelled, bool $tellDevotee, ?string $reason = null): array
     {
         $emails = new self;
-        if ($priest && self::isAhead($booking)) {
+        if (! self::isAhead($booking)) {
+            return $emails->result();
+        }
+
+        if ($priest) {
             $emails->toPriest($cancelled ? BookingNoticeMail::PRIEST_CANCELLED : BookingNoticeMail::PRIEST_NEW, $booking, $priest);
+        }
+        if ($tellDevotee) {
+            $emails->toDevotee(new BookingNoticeMail($cancelled ? BookingNoticeMail::DEVOTEE_CANCELLED : BookingNoticeMail::DEVOTEE_RESTORED, $booking, why: $cancelled ? $reason : null));
         }
 
         return $emails->result();
@@ -72,6 +81,16 @@ class BookingEmails
     private function toPriest(string $kind, Booking|PriestBooking $booking, PujariProfile $priest): void
     {
         $this->deliver($priest->display_name, $priest->user?->email, $priest->user?->mobile, new BookingNoticeMail($kind, $booking, $priest));
+    }
+
+    private function toDevotee(BookingNoticeMail $mail): void
+    {
+        $b = $mail->booking;
+        [$email, $phone] = $b instanceof PriestBooking
+            ? [$b->email, $b->mobile]
+            : [$b->customerProfile?->user?->email ?: $b->devotee_email, $b->devotee_phone ?: $b->customerProfile?->user?->mobile];
+
+        $this->deliver('the customer', $email, $phone, $mail);
     }
 
     private function deliver(string $who, ?string $email, ?string $phone, BookingNoticeMail $mail): void

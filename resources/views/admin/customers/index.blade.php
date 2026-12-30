@@ -27,7 +27,7 @@
                             @php $did = array_filter(['pooja' => $customer->pooja_count, 'priest' => $customer->priest_count, 'store' => $customer->order_count, 'donation' => $customer->donation_count]); @endphp
                             <div class="d-flex flex-wrap column-gap-3 row-gap-1">
                                 @forelse ($did as $part => $count)
-                                    <span class="d-inline-flex align-items-center gap-1 text-nowrap"><span class="pg-key pg-fill-{{ $part }}"></span><strong>{{ $count }}</strong> {{ \Illuminate\Support\Str::plural(['pooja' => 'pooja', 'priest' => 'priest visit', 'store' => 'order', 'donation' => 'donation'][$part], $count) }}</span>
+                                    <span class="d-inline-flex align-items-center gap-1 text-nowrap"><span class="pg-key pg-fill-{{ $part }}"></span><strong>{{ $count }}</strong> {{ \Illuminate\Support\Str::plural(['pooja' => 'pooja', 'priest' => 'priest booking', 'store' => 'order', 'donation' => 'donation'][$part], $count) }}</span>
                                 @empty
                                     <span class="text-body-secondary">Nothing yet</span>
                                 @endforelse
