@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -72,6 +73,47 @@ class Booking extends Model
     public static function statusLabel(?string $status): string
     {
         return self::STATUS_LABELS[$status] ?? \Illuminate\Support\Str::headline((string) $status);
+    }
+
+    /** The "How" filter of the bookings list. Every booking is under exactly one of them. */
+    public const HOW_FILTERS = ['online' => 'Online', 'offline' => 'In person'];
+
+    /** Saved modes of a pooja performed online. */
+    private const ONLINE_MODES = ['online', 'virtual', 'digital', 'live', 'live_stream', 'remote', 'e_pooja'];
+
+    /**
+     * How the pooja is performed, for the team (the website words it the same way for customers).
+     *
+     * A pooja booked directly saves no mode, so it carries the database default "offline"; all of
+     * these are performed online for now. When home visits start, save "home" on those bookings.
+     * Wording only: the website's refund rule reads service_mode itself. Keep scopeHow() in step.
+     */
+    public function serviceModeLabel(): string
+    {
+        $mode = strtolower(trim((string) $this->service_mode));
+        $direct = $this->pooja_id && ! $this->temple_pooja_id;
+
+        return match ($mode) {
+            '', 'offline' => $direct ? 'Online' : 'At the temple',
+            'temple' => 'At the temple',
+            'online', 'virtual' => 'Online',
+            'home', 'at_home' => "At the devotee's home",
+            'hybrid' => 'Temple or online',
+            default => \Illuminate\Support\Str::headline($mode),
+        };
+    }
+
+    /** Bookings under one HOW_FILTERS key, matching serviceModeLabel(). Any other key changes nothing. */
+    public function scopeHow(Builder $query, string $how): void
+    {
+        $online = fn (Builder $q) => $q->whereIn('service_mode', self::ONLINE_MODES)
+            ->orWhere(fn (Builder $direct) => $direct->whereIn('service_mode', ['', 'offline'])->whereNotNull('pooja_id')->whereNull('temple_pooja_id'));
+
+        match ($how) {
+            'online' => $query->where($online),
+            'offline' => $query->whereNot($online),
+            default => null,
+        };
     }
 
     public function customerProfile(): BelongsTo

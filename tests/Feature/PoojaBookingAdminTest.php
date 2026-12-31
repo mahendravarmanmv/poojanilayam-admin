@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Booking;
 use App\Models\Pooja;
 use App\Models\Role;
 use App\Models\User;
@@ -99,10 +100,78 @@ class PoojaBookingAdminTest extends TestCase
     public function test_bookings_can_be_searched_by_devotee_mobile(): void
     {
         $this->actingAs($this->admin)
-            ->get(route('admin.bookings.index', ['search' => '9876501234', 'status' => 'confirmed', 'type' => 'offline']))
+            ->get(route('admin.bookings.index', ['search' => '9876501234', 'status' => 'confirmed', 'type' => 'online']))
             ->assertOk()
             ->assertSee('Sync Test Homam')
             ->assertSee('Ravi Devotee');
+    }
+
+    /** One more booking like the test booking, changed as given. */
+    private function another(array $changes): int
+    {
+        $row = array_diff_key((array) DB::table('bookings')->find($this->bookingId), ['id' => 1]);
+
+        return DB::table('bookings')->insertGetId($changes + ['booking_id' => 'PNB-HOW-' . Str::upper(Str::random(8)), 'reference_id' => (string) Str::uuid(), 'devotee_name' => 'Zqhow Devotee'] + $row);
+    }
+
+    public function test_the_how_label_and_filter_agree_for_every_kind_of_booking(): void
+    {
+        $templeId = DB::table('temples')->insertGetId(['temple_code' => 'HT-' . Str::random(8), 'name' => 'How Temple', 'slug' => 'how-' . Str::lower(Str::random(8)), 'created_at' => now(), 'updated_at' => now()]);
+        $templePooja = DB::table('temple_poojas')->insertGetId(['temple_id' => $templeId, 'pooja_id' => $this->poojaId, 'temple_pooja_code' => 'HTP-' . Str::random(8), 'created_at' => now(), 'updated_at' => now()]);
+
+        // [saved values, label, filter]
+        $kinds = [
+            [['service_mode' => 'offline'], 'Online', 'online'], // booked directly
+            [['service_mode' => 'home'], "At the devotee's home", 'offline'],
+            [['service_mode' => 'offline', 'temple_pooja_id' => $templePooja], 'At the temple', 'offline'],
+            [['service_mode' => 'offline', 'temple_pooja_id' => $templePooja, 'pooja_id' => null], 'At the temple', 'offline'],
+            [['service_mode' => 'temple', 'temple_pooja_id' => $templePooja, 'pooja_id' => null], 'At the temple', 'offline'],
+            [['service_mode' => 'hybrid', 'temple_pooja_id' => $templePooja, 'pooja_id' => null], 'Temple or online', 'offline'],
+            [['service_mode' => 'online', 'temple_pooja_id' => $templePooja, 'pooja_id' => null], 'Online', 'online'],
+        ];
+        $expected = ['online' => [], 'offline' => []];
+        $this->actingAs($this->admin);
+
+        foreach ($kinds as [$changes, $label, $filter]) {
+            $id = $this->another($changes);
+            $expected[$filter][] = $id;
+            $this->assertSame($label, Booking::query()->findOrFail($id)->serviceModeLabel());
+            $this->get(route('admin.bookings.show', $id))->assertOk()->assertSee($label)->assertDontSee('In person');
+            $this->assertSame($changes['service_mode'], DB::table('bookings')->where('id', $id)->value('service_mode'));
+        }
+
+        foreach ($expected as $how => $ids) {
+            $listed = $this->get(route('admin.bookings.index', ['search' => 'Zqhow', 'type' => $how]))->assertOk()
+                ->assertSee('value="' . $how . '" selected', false)->viewData('bookings');
+            $this->assertEqualsCanonicalizing($ids, $listed->pluck('id')->all(), $how);
+        }
+
+        $all = $this->get(route('admin.bookings.index', ['search' => 'Zqhow']))->assertOk()->assertSee('At the temple')->viewData('bookings');
+        $this->assertCount(count($kinds), $all);
+    }
+
+    public function test_the_how_filter_keeps_the_other_filters_and_adds_no_query_per_booking(): void
+    {
+        $this->actingAs($this->admin);
+        $count = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get(route('admin.bookings.index', ['search' => 'Zqhow', 'status' => 'confirmed', 'type' => 'online']))->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        $this->another([]);
+        $count();
+        $one = $count();
+        $this->another([]);
+        $this->another([]);
+        $this->another(['status' => 'cancelled']);
+
+        $this->assertSame($one, $count());
+        $this->assertCount(3, $this->get(route('admin.bookings.index', ['search' => 'Zqhow', 'status' => 'confirmed', 'type' => 'online']))->viewData('bookings'));
+        $this->get(route('admin.bookings.index', ['search' => 'Zqhow', 'type' => 'offline']))->assertSee('No bookings found');
     }
 
     public function test_assigning_a_pujari_and_cancelling_records_history(): void

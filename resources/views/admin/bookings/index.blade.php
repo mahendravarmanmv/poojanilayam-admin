@@ -8,7 +8,7 @@
     <x-filters :action="route('admin.bookings.index')" :fields="['search', 'status', 'type']">
         <div class="col-12 col-xl"><input type="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Booking number, pooja, name, phone or email" aria-label="Search bookings"></div>
         <div class="col-6 col-xl-3"><select name="status" class="form-select" aria-label="Status" data-auto-submit><option value="">All statuses</option>@foreach ($statuses as $st)<option value="{{ $st }}" @selected(request('status') === $st)>{{ \App\Models\Booking::statusLabel($st) }}</option>@endforeach</select></div>
-        <div class="col-6 col-xl-2"><select name="type" class="form-select" aria-label="How" data-auto-submit><option value="">In person and online</option><option value="offline" @selected(request('type') === 'offline')>In person</option><option value="online" @selected(request('type') === 'online')>Online</option></select></div>
+        <div class="col-6 col-xl-2"><select name="type" class="form-select" aria-label="How" data-auto-submit><option value="">All types</option>@foreach (\App\Models\Booking::HOW_FILTERS as $how => $howLabel)<option value="{{ $how }}" @selected(request('type') === $how)>{{ $howLabel }}</option>@endforeach</select></div>
     </x-filters>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -22,7 +22,7 @@
                         $open = in_array($booking->status, ['confirmed', 'assigned', 'in_progress'], true);
                     @endphp
                     <tr>
-                        <td><a href="{{ route('admin.bookings.show', $booking) }}" class="fw-semibold text-body text-nowrap">{{ $booking->booking_id ?? '#' . $booking->id }}<span class="d-block small fw-normal text-body-secondary">{{ ($booking->service_mode ?? 'offline') === 'online' ? 'Online' : 'In person' }}</span></a></td>
+                        <td><a href="{{ route('admin.bookings.show', $booking) }}" class="fw-semibold text-body text-nowrap">{{ $booking->booking_id ?? '#' . $booking->id }}<span class="d-block small fw-normal text-body-secondary">{{ $booking->serviceModeLabel() }}</span></a></td>
                         <td><div>{{ $booking->devotee_name ?: ($booking->customerProfile?->user?->name ?? 'Guest') }}<div class="small text-body-secondary">{{ $booking->devotee_phone ?: $booking->customerProfile?->user?->mobile }}</div></div></td>
                         <td><div>{{ $booking->pooja?->name ?? $booking->templePooja?->name ?? 'Pooja' }}@if ($booking->package_name)<div class="small text-body-secondary">{{ $booking->package_name }}</div>@endif</div></td>
                         <td><div class="text-nowrap">{{ $booking->booking_date?->format('d M Y') ?? 'Not set' }}@if ($booking->start_time)<div class="small text-body-secondary">{{ \Illuminate\Support\Carbon::parse($booking->start_time)->format('h:i A') }}</div>@endif</div></td>

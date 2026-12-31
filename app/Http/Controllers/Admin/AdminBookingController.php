@@ -35,7 +35,7 @@ class AdminBookingController extends Controller
         }
 
         if ($request->filled('type')) {
-            $query->where('service_mode', $request->string('type'));
+            $query->how((string) $request->string('type'));
         }
 
         // Search booking ID, reference ID, pooja, devotee or customer name, mobile and email
