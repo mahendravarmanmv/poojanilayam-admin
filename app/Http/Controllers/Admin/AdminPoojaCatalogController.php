@@ -566,11 +566,9 @@ class AdminPoojaCatalogController extends Controller
         File::delete($this->filesToDelete);
     }
 
-    /** The extension comes from the file's real content, never from the name it was uploaded with. */
     private function storeImage(UploadedFile $file, string $name): string
     {
-        $filename = $name . '.' . ($file->extension() ?: 'jpg');
-        $file->move($this->uploadPath, $filename);
+        $filename = \App\Support\WebpPhoto::save($file, $this->uploadPath, $name);
         $this->savedFiles[] = $this->uploadPath . DIRECTORY_SEPARATOR . $filename;
 
         return $filename;

@@ -12,6 +12,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Short pauses of the live database should not break a page.
+        $this->app->bind('db.connector.mysql', \App\Database\RetryingMySqlConnector::class);
+
         // One set of "waiting for you" numbers per page, shared by the menu, the bell and the dashboard.
         $this->app->scoped(\App\Services\Admin\Attention::class);
     }

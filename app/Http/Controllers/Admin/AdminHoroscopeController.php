@@ -54,9 +54,16 @@ class AdminHoroscopeController extends Controller
                 'last_updated' => isset($rows[$day->toDateString()]) ? Carbon::parse($rows[$day->toDateString()]->last_updated) : null,
             ]);
 
+        $today = today(self::TIMEZONE);
+        $ready = DailyHoroscope::query()->published()
+            ->whereBetween('horoscope_date', [$today->toDateString(), $today->copy()->addDays(6)->toDateString()])
+            ->selectRaw('horoscope_date, COUNT(*) as total')
+            ->groupBy('horoscope_date')
+            ->get()
+            ->mapWithKeys(fn ($row) => [Carbon::parse($row->horoscope_date)->toDateString() => (int) $row->total]);
         $upcomingMissing = collect(range(0, 6))
             ->map(fn (int $i) => today(self::TIMEZONE)->addDays($i))
-            ->filter(fn (Carbon $day) => DailyHoroscope::query()->published()->whereDate('horoscope_date', $day)->count() < $signCount)
+            ->filter(fn (Carbon $day) => ($ready[$day->toDateString()] ?? 0) < $signCount)
             ->values();
 
         return view('admin.horoscopes.index', compact('month', 'days', 'signCount', 'upcomingMissing'));

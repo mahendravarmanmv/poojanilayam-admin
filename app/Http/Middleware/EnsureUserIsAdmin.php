@@ -21,7 +21,8 @@ class EnsureUserIsAdmin
         $user = Auth::user();
 
         // Check if user has an administrative role slug
-        $hasAccess = $user->roles()
+        // and the account was not switched off
+        $hasAccess = ($user->status === null || $user->status === 'active') && $user->roles()
             ->whereIn('slug', ['admin', 'super_admin', 'manager'])
             ->exists();
 

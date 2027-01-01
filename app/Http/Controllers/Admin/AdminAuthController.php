@@ -82,7 +82,7 @@ class AdminAuthController extends Controller
      */
     protected function hasAdminPrivileges($user): bool
     {
-        if (!$user) {
+        if (!$user || ($user->status !== null && $user->status !== 'active')) {
             return false;
         }
 

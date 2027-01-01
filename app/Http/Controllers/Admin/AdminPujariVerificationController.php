@@ -285,8 +285,7 @@ class AdminPujariVerificationController extends Controller
             $photoPath = null;
             if ($request->hasFile('profile_photo')) {
                 $file = $request->file('profile_photo');
-                $filename = 'priest_' . time() . '_' . Str::random(8) . '.' . ($file->guessExtension() ?: 'jpg');
-                $file->move($this->imageUploadPath(), $filename);
+                $filename = \App\Support\WebpPhoto::save($file, $this->imageUploadPath(), 'priest_' . time() . '_' . Str::random(8), 1000);
                 $photoPath = 'images/priests/' . $filename;
             }
 
@@ -428,8 +427,7 @@ class AdminPujariVerificationController extends Controller
 
 
                 $file = $request->file('profile_photo');
-                $filename = 'priest_' . time() . '_' . Str::random(8) . '.' . ($file->guessExtension() ?: 'jpg');
-                $file->move($this->imageUploadPath(), $filename);
+                $filename = \App\Support\WebpPhoto::save($file, $this->imageUploadPath(), 'priest_' . time() . '_' . Str::random(8), 1000);
 
                 if ($profile) {
                     $profile->update([

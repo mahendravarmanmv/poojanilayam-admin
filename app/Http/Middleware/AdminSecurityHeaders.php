@@ -13,16 +13,24 @@ class AdminSecurityHeaders
     {
         $response = $next($request);
 
-        foreach ([
+        $https = $request->isSecure() ? ['Strict-Transport-Security' => 'max-age=31536000'] : [];
+
+        foreach ($https + [
             'X-Frame-Options' => 'DENY',
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'same-origin',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
+            'Content-Security-Policy' => "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
             'X-Robots-Tag' => 'noindex, nofollow',
         ] as $name => $value) {
             if (! $response->headers->has($name)) {
                 $response->headers->set($name, $value);
             }
+        }
+
+        // PHP adds its version number by itself; nobody needs to know it.
+        if (! headers_sent()) {
+            header_remove('X-Powered-By');
         }
 
         return $response;

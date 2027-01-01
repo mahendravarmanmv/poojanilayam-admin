@@ -232,7 +232,7 @@
                             <div class="form-text">Saved to: <code>public_html/public/images/poojas/</code></div>
                         </div>
                         <div id="primary-preview-container" class="d-none text-center">
-                            <img id="primary-preview" src="#" alt="Cover Preview" class="img-fluid rounded-3 border shadow-sm object-fit-cover" width="320" height="180">
+                            <img id="primary-preview" alt="Cover Preview" class="img-fluid rounded-3 border shadow-sm object-fit-cover" width="320" height="180">
                         </div>
                     </div>
                 </div>
