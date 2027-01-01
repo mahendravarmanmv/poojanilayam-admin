@@ -42,4 +42,12 @@ return [
         'credentials' => env('GA4_CREDENTIALS', 'storage/app/private/google-analytics.json'),
     ],
 
+    // Google Meet links for paid bookings. The same two values on the website and the admin: the saved
+    // permission is encrypted with a key made from the secret. Separate from any Google sign-in keys.
+    // The account is connected in the admin (Settings, Google Meet). Empty: no links are made.
+    'google_meet' => [
+        'client_id' => env('GOOGLE_MEET_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_MEET_CLIENT_SECRET'),
+    ],
+
 ];

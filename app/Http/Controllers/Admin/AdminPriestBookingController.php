@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PriestBooking;
 use App\Models\PujariProfile;
 use App\Services\Admin\BookingEmails;
+use App\Services\Meetings\BookingMeetings;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -119,7 +120,11 @@ class AdminPriestBookingController extends Controller
         $tell = $changed && ($data['booking_status'] === 'confirmed' || ($data['booking_status'] === 'cancelled' && $oldStatus === 'confirmed'));
         // The customer has paid in both cases, so they always hear about a cancelled booking.
         $cancelled = $data['booking_status'] === 'cancelled';
-        $emails = BookingEmails::statusChanged($priestBooking, $tell ? $priestBooking->pujariProfile()->with('user')->first() : null, $cancelled, $changed && $cancelled);
+        if ($changed) {
+            app(BookingMeetings::class)->sync($priestBooking); // makes its Google Meet link, or stops showing it
+        }
+        $emails = BookingEmails::statusChanged($priestBooking, $tell ? $priestBooking->pujariProfile()->with('user')->first() : null, $cancelled, $changed && $cancelled,
+            firstConfirmed: $changed && $data['booking_status'] === 'confirmed');
 
         return redirect()
             ->route('admin.priest-bookings.show', $priestBooking)

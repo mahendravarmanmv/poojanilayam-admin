@@ -51,6 +51,7 @@
         ],
         'Settings' => [
             ['Contact Details', 'telephone', 'admin.contact-details.edit', ['admin.contact-details.*']],
+            ['Google Meet', 'camera-video', 'admin.google-meet.show', ['admin.google-meet.*']],
         ],
     ];
     $link = 'nav-link d-flex align-items-center gap-3 rounded-3 px-3';

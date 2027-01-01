@@ -104,6 +104,28 @@ class BookingCancellationAdminTest extends TestCase
             ->assertSessionHas('error');
     }
 
+    public function test_new_and_older_bookings_show_their_own_refund_rule(): void
+    {
+        $older = DB::table('priest_bookings')->where('id', $this->priestBookingId)->first();
+        // The same booking, cancelled 45.9 hours before: older rule, then the online rule.
+        foreach ([[null, 'in_person_72h', 50, 42.5, 'older rule, kept for this booking'], ['online', 'digital_24h', 100, 85, '100% more than 24 hours before the start']] as [$mode, $rule, $percent, $refund, $words]) {
+            $id = DB::table('priest_bookings')->insertGetId(['id' => null, 'service_mode' => $mode, 'booking_status' => 'confirmed', 'total_amount' => 85, 'booking_number' => 'PRB-R-' . Str::upper(Str::random(8))] + (array) $older);
+            $this->actingAs($this->admin)->get(route('admin.priest-bookings.show', $id))->assertOk()->assertSee($words)->assertSee('Nothing is refunded automatically');
+
+            // Cancelled by the team: no refund is worked out, recorded or sent by itself, and the booking keeps its rule.
+            $this->patch(route('admin.priest-bookings.status', $id), ['booking_status' => 'cancelled'])->assertSessionHasNoErrors();
+            $this->assertFalse(DB::table('customer_booking_cancellations')->where('booking_type', 'priest')->where('booking_id', $id)->exists());
+            $this->assertSame([$mode, 'cancelled', 'paid'], array_values((array) DB::table('priest_bookings')->where('id', $id)->first(['service_mode', 'booking_status', 'payment_status'])));
+
+            // Cancelled by the customer: the list and the booking show the saved amount.
+            DB::table('customer_booking_cancellations')->insert(['booking_type' => 'priest', 'booking_id' => $id, 'booking_reference' => 'PRB-R-' . $percent, 'user_id' => $this->customer->id,
+                'hours_before' => 45.9, 'policy_rule' => $rule, 'refund_percent' => $percent, 'paid_amount' => 85, 'refund_amount' => $refund, 'refund_status' => 'pending',
+                'service_starts_at' => now()->addHours(46), 'cancelled_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+            $this->get(route('admin.cancellations.index', ['search' => 'PRB-R-' . $percent]))->assertOk()->assertSee('₹' . number_format($refund, 2))->assertSee($percent . '%');
+            $this->get(route('admin.priest-bookings.show', $id))->assertOk()->assertSee('Refund due (' . $percent . '%)')->assertDontSee('Refund if the customer cancels');
+        }
+    }
+
     public function test_guests_cannot_open_the_refunds_screen(): void
     {
         $this->get(route('admin.cancellations.index'))->assertRedirect();

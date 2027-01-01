@@ -43,7 +43,8 @@ use App\Http\Controllers\Admin\{
 	AdminCustomerController,
 	AdminEnquiryController,
 	AdminNewsletterController,
-	AdminContactDetailsController
+	AdminContactDetailsController,
+	AdminGoogleMeetController
 };
 
 
@@ -127,13 +128,26 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     Route::get('contact-details', [AdminContactDetailsController::class, 'edit'])->name('contact-details.edit');
     Route::put('contact-details', [AdminContactDetailsController::class, 'update'])->name('contact-details.update');
 
+    // Google account that makes the Google Meet links, and the link of one booking
+    Route::controller(AdminGoogleMeetController::class)->group(function () {
+        Route::get('google-meet', 'show')->middleware('cache.headers:no_store;private')->name('google-meet.show');
+        Route::middleware('throttle:20,1,admin-google-meet')->group(function () {
+            Route::post('google-meet/connect', 'connect')->name('google-meet.connect');
+            Route::get('google-meet/callback', 'callback')->name('google-meet.callback');
+            Route::delete('google-meet', 'disconnect')->name('google-meet.disconnect');
+            Route::post('google-meet/test', 'test')->name('google-meet.test');
+            Route::post('bookings/{booking}/meeting', 'poojaLink')->name('bookings.meeting');
+            Route::post('priest-bookings/{priestBooking}/meeting', 'priestLink')->name('priest-bookings.meeting');
+        });
+    });
+
     // Pooja Bookings Management & Assignment
-    Route::resource('bookings', AdminBookingController::class)->only(['index', 'show']);
+    Route::resource('bookings', AdminBookingController::class)->only(['index', 'show'])->middlewareFor('show', 'cache.headers:no_store;private');
     Route::post('bookings/{booking}/assign', [AdminBookingController::class, 'assignPujari'])->name('bookings.assign');
     Route::post('bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('bookings.status');
 	
 	// Priest Bookings Management
-	Route::resource('priest-bookings', AdminPriestBookingController::class)->only(['index', 'show']);
+	Route::resource('priest-bookings', AdminPriestBookingController::class)->only(['index', 'show'])->middlewareFor('show', 'cache.headers:no_store;private');
 	Route::patch('priest-bookings/{priestBooking}/status', [AdminPriestBookingController::class, 'updateStatus'])->name('priest-bookings.status');
 
 	// Bookings cancelled by customers from their website account, and their refunds

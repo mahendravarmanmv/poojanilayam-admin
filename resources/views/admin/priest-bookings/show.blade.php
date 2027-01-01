@@ -76,8 +76,13 @@
                     @endforeach
                     @error('booking_status')<div class="text-danger small">{{ $message }}</div>@enderror
                 </div>
+                @if (in_array('cancelled', $nextStatuses, true))
+                    @include('admin.cancellations._rule', ['ruleMode' => $priestBooking->service_mode])
+                @endif
             </x-panel>
         @endif
+
+        @include('admin.bookings._meeting', ['meetingBooking' => $priestBooking, 'meetingAction' => route('admin.priest-bookings.meeting', $priestBooking)])
 
         <x-panel title="Amount" icon="receipt">
             <div class="d-flex justify-content-between gap-3 mb-2"><span>{{ $priestBooking->service_name ?? 'Service' }}</span><span class="text-nowrap">₹{{ number_format((float) $priestBooking->service_amount, 2) }}</span></div>

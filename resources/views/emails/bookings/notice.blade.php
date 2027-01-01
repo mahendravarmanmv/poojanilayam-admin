@@ -61,6 +61,34 @@
                                         <p style="margin:12px 0 0; font-size:15px; line-height:24px; color:#5c4a3f;">{{ $intro }}</p>
                                     </td>
                                 </tr>
+                                @if ($meet && $meet['url'])
+                                    <tr>
+                                        <td class="pg-pad" align="center" style="padding:0 36px 14px;">
+                                            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                                                <tr>
+                                                    <td align="center" bgcolor="#6a160e" style="border-radius:999px; background-color:#6a160e;">
+                                                        <a href="{{ $meet['url'] }}" target="_blank" rel="noopener noreferrer" style="display:inline-block; padding:15px 36px; font-size:15px; line-height:20px; font-weight:bold; color:#ffffff; text-decoration:none; border-radius:999px;">Join on Google Meet</a>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                @endif
+                                @if ($meet)
+                                    <tr>
+                                        <td class="pg-pad" style="padding:0 36px 22px; font-size:14px; line-height:22px; color:#5c3d0c;">
+                                            @if ($meet['url'])
+                                                <strong>{{ $meet['when'] }}</strong><br>
+                                                <a href="{{ $meet['url'] }}" target="_blank" rel="noopener noreferrer" style="color:#6a160e; font-weight:bold; word-break:break-all;">{{ $meet['url'] }}</a><br>
+                                                @if ($newLink) This is a new link. Please do not use an earlier one.<br> @endif
+                                                Open this link at the time of the pooja. It works best on a phone with the Google Meet app, or in the Chrome browser. No Google account is needed. Please allow the camera and microphone when you join. Please do not share this link with anyone else.
+                                                @if ($familyTip) <br>Tip: please join together as a family on one device. A free call with three or more devices ends after 60 minutes. @endif
+                                            @else
+                                                This pooja is on Google Meet. Your link to join on {{ $meet['when'] }} will follow by email.
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endif
                                 @foreach ($sections as $title => $rows)
                                     <tr>
                                         <td class="pg-pad" style="padding:0 36px 22px;">

@@ -6,6 +6,7 @@ use App\Mail\BookingNoticeMail;
 use App\Models\Booking;
 use App\Models\PriestBooking;
 use App\Models\PujariProfile;
+use App\Services\Meetings\BookingMeetings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -22,6 +23,11 @@ class BookingEmails
     /** @var array<int, string> who was not, and why */
     private array $call = [];
 
+    /** @var ?array{url: ?string, when: string} the booking's Google Meet link, see BookingMeetings::details() */
+    private ?array $meet = null;
+
+    private bool $newLink = false;
+
     /**
      * A priest was assigned by hand. Nothing is sent when the same priest is saved again.
      *
@@ -34,8 +40,11 @@ class BookingEmails
             return $emails->result();
         }
 
+        $emails->meet = BookingMeetings::details($booking);
         $new = PujariProfile::query()->with('user')->findOrFail($newPriestId);
         $old = $oldPriestId ? PujariProfile::query()->with('user')->find($oldPriestId) : null;
+
+        $emails->newLink = $old !== null;
 
         $emails->toPriest(BookingNoticeMail::PRIEST_NEW, $booking, $new);
         if ($old) {
@@ -52,21 +61,47 @@ class BookingEmails
      * @param  ?PujariProfile  $priest  the priest to tell, if any
      * @param  bool  $tellDevotee  false when they never finished booking, or nothing changes for them
      * @param  ?string  $reason  why it was cancelled, for the devotee only
+     * @param  bool  $firstConfirmed  confirmed by the team for the first time: with Google Meet connected
+     *                                the devotee hears too, because they need the link
      * @return array{success: string, error: ?string}
      */
-    public static function statusChanged(Booking|PriestBooking $booking, ?PujariProfile $priest, bool $cancelled, bool $tellDevotee, ?string $reason = null): array
+    public static function statusChanged(Booking|PriestBooking $booking, ?PujariProfile $priest, bool $cancelled, bool $tellDevotee, ?string $reason = null, bool $firstConfirmed = false): array
     {
         $emails = new self;
         if (! self::isAhead($booking)) {
             return $emails->result();
         }
 
+        $emails->meet = $cancelled ? null : BookingMeetings::details($booking);
+        $emails->newLink = $tellDevotee; // on again after it was cancelled
         if ($priest) {
             $emails->toPriest($cancelled ? BookingNoticeMail::PRIEST_CANCELLED : BookingNoticeMail::PRIEST_NEW, $booking, $priest);
         }
         if ($tellDevotee) {
             $emails->toDevotee(new BookingNoticeMail($cancelled ? BookingNoticeMail::DEVOTEE_CANCELLED : BookingNoticeMail::DEVOTEE_RESTORED, $booking, why: $cancelled ? $reason : null));
+        } elseif ($firstConfirmed && $emails->meet) {
+            $emails->toDevotee(new BookingNoticeMail(BookingNoticeMail::DEVOTEE_CONFIRMED, $booking));
         }
+
+        return $emails->result();
+    }
+
+    /**
+     * The team pressed the button on a booking: the link to the customer and the priest.
+     *
+     * @param  array{url: ?string, when: string}  $meet
+     * @return array{success: string, error: ?string}
+     */
+    public static function meetingLink(Booking|PriestBooking $booking, array $meet): array
+    {
+        $emails = new self;
+        $emails->meet = $meet;
+        $priestId = BookingMeetings::priestId($booking);
+
+        if ($priestId && ($priest = PujariProfile::query()->with('user')->find($priestId))) {
+            $emails->toPriest(BookingNoticeMail::PRIEST_LINK, $booking, $priest);
+        }
+        $emails->toDevotee(new BookingNoticeMail(BookingNoticeMail::DEVOTEE_LINK, $booking));
 
         return $emails->result();
     }
@@ -96,6 +131,9 @@ class BookingEmails
     private function deliver(string $who, ?string $email, ?string $phone, BookingNoticeMail $mail): void
     {
         $email = trim((string) $email);
+        // Only those who take part get the link, never a priest who was replaced.
+        $mail->meet = in_array($mail->kind, BookingNoticeMail::WITH_LINK, true) ? $this->meet : null;
+        $mail->newLink = $this->newLink;
         $who .= filled($phone) ? ' (' . $phone . ')' : '';
 
         if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -114,6 +152,7 @@ class BookingEmails
         try {
             Mail::to($email)->send($mail);
             $this->sent[] = $who;
+            BookingMeetings::emailed($mail->booking, $mail->priest && ! $mail->toDevotee() ? 'priest' : 'customer', $mail->meet['url'] ?? null);
         } catch (\Throwable $e) {
             Log::warning('Booking email could not be sent.', [
                 'kind' => $mail->kind,

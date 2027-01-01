@@ -34,18 +34,38 @@ class BookingNoticeMail extends Mailable
 
     public const DEVOTEE_RESTORED = 'devotee_restored';
 
-    private const TO_DEVOTEE = [self::DEVOTEE_PRIEST, self::DEVOTEE_CANCELLED, self::DEVOTEE_RESTORED];
+    public const DEVOTEE_CONFIRMED = 'devotee_confirmed';
+
+    public const DEVOTEE_LINK = 'devotee_link';
+
+    public const PRIEST_LINK = 'priest_link';
+
+    private const TO_DEVOTEE = [self::DEVOTEE_PRIEST, self::DEVOTEE_CANCELLED, self::DEVOTEE_RESTORED, self::DEVOTEE_CONFIRMED, self::DEVOTEE_LINK];
+
+    /** Emails that say how to join on Google Meet. */
+    public const WITH_LINK = [self::PRIEST_NEW, self::PRIEST_LINK, self::DEVOTEE_PRIEST, self::DEVOTEE_RESTORED, self::DEVOTEE_CONFIRMED, self::DEVOTEE_LINK];
+
+    /** @var ?array{url: ?string, when: string} set by App\Services\Admin\BookingEmails for the WITH_LINK kinds */
+    public ?array $meet = null;
+
+    /** They had another link before, which no longer opens this pooja. */
+    public bool $newLink = false;
 
     /** Shown while the admin's Contact Details are empty; the website uses the same ones. */
     private const SUPPORT = ['email' => 'info@poojago.com', 'phone' => '8317542553'];
 
     /**
-     * @param  ?PujariProfile  $priest  needed for every kind except "devotee cancelled" and "devotee restored"
+     * @param  ?PujariProfile  $priest  needed for the priest kinds and "devotee priest"
      * @param  bool  $changed  for the devotee: another priest was assigned before
      * @param  ?string  $why  for the devotee: why the team cancelled; My Bookings shows the same words
      */
     public function __construct(public string $kind, public Booking|PriestBooking $booking, public ?PujariProfile $priest = null, public bool $changed = false, public ?string $why = null)
     {
+    }
+
+    public function toDevotee(): bool
+    {
+        return in_array($this->kind, self::TO_DEVOTEE, true);
     }
 
     public function envelope(): Envelope
@@ -57,7 +77,8 @@ class BookingNoticeMail extends Mailable
                 self::PRIEST_MOVED => 'You are no longer needed for: ',
                 self::PRIEST_CANCELLED => 'Booking cancelled: ',
                 self::DEVOTEE_CANCELLED => 'Your booking is cancelled: ',
-                self::DEVOTEE_RESTORED => 'Your booking is confirmed: ',
+                self::DEVOTEE_RESTORED, self::DEVOTEE_CONFIRMED => 'Your booking is confirmed: ',
+                self::DEVOTEE_LINK, self::PRIEST_LINK => 'Your Google Meet link: ',
                 default => $this->changed ? 'Your priest has changed: ' : 'Your priest is confirmed: ',
             } . $this->service() . ', ' . $this->startsAt(),
         );
@@ -66,7 +87,7 @@ class BookingNoticeMail extends Mailable
     public function content(): Content
     {
         $what = $this->service() . ' on ' . $this->startsAt();
-        $devotee = in_array($this->kind, self::TO_DEVOTEE, true);
+        $devotee = $this->toDevotee();
         $direct = $this->booking instanceof PriestBooking;
         $reference = $direct ? $this->booking->booking_number : $this->booking->booking_id;
         $rows = $this->rows();
@@ -82,6 +103,9 @@ class BookingNoticeMail extends Mailable
                     : 'Did not expect this, or would you like a new date? Reply to this email or call us.'],
             self::DEVOTEE_RESTORED => ['Booking confirmed', 'success', 'Your ' . $what . ' is confirmed and will go ahead. If we told you earlier that it was cancelled, please ignore that email.',
                 'If you have a question, or this time no longer suits you, reply to this email or call us.'],
+            self::DEVOTEE_CONFIRMED => ['Booking confirmed', 'success', 'Your ' . $what . ' is confirmed and will go ahead.',
+                'If you have a question, or this time no longer suits you, reply to this email or call us.'],
+            self::DEVOTEE_LINK, self::PRIEST_LINK => ['Google Meet link', 'success', 'Here is the link to join ' . $what . '.', null],
             default => [$this->changed ? 'Priest changed' : 'Priest confirmed', 'success',
                 $this->priest->display_name . ' will ' . ($this->changed ? 'now ' : '') . 'perform your ' . $what . '. The date, time and price of your booking stay the same.',
                 'My Bookings always shows who will perform your pooja. If you have a question, reply to this email or call us.'],
@@ -94,12 +118,15 @@ class BookingNoticeMail extends Mailable
             'tone' => $tone,
             'intro' => $intro,
             'note' => $note,
+            'meet' => $this->meet,
+            'newLink' => $this->newLink,
+            'familyTip' => $devotee,
             'sections' => array_filter(array_map(fn ($section) => array_filter($section, fn ($value) => filled($value)), match ($this->kind) {
                 self::PRIEST_NEW => ['Booking details' => $rows, 'Sankalpam' => $this->sankalpam()],
                 self::DEVOTEE_PRIEST => ['Booking details' => ['Priest' => $this->priest->display_name . ($this->priest->experience_years ? "\n" . $this->priest->experience_years . ' years of experience' : '')]
                     + array_slice($rows, 0, 3) + ['Your address' => $this->address()]],
                 self::DEVOTEE_CANCELLED => ['Booking details' => array_slice($rows, 0, 3) + ['Reason' => $this->why, 'Amount paid' => $paid > 0 ? '₹' . number_format($paid, 2) : null]],
-                self::DEVOTEE_RESTORED => ['Booking details' => array_slice($rows, 0, 3) + ['Your address' => $this->address()]],
+                self::DEVOTEE_RESTORED, self::DEVOTEE_CONFIRMED => ['Booking details' => array_slice($rows, 0, 3) + ['Your address' => $this->address()]],
                 default => ['Booking details' => array_slice($rows, 0, 4)],
             })),
             // A priest booking made without signing in has no page in My Bookings.

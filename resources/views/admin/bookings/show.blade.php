@@ -120,6 +120,8 @@
             @endif
         </x-panel>
 
+        @include('admin.bookings._meeting', ['meetingBooking' => $booking, 'meetingAction' => route('admin.bookings.meeting', $booking)])
+
         <x-panel title="Payment" icon="receipt">
             <div class="d-flex justify-content-between gap-3 mb-2"><span>{{ $booking->package_name ?: 'Standard' }} package</span><span class="text-nowrap">₹{{ number_format((float) $booking->pooja_amount, 2) }}</span></div>
             @if ((float) $booking->discount_amount > 0)<div class="d-flex justify-content-between gap-3 mb-2 text-success-emphasis"><span>Discount</span><span class="text-nowrap">- ₹{{ number_format((float) $booking->discount_amount, 2) }}</span></div>@endif
@@ -161,6 +163,9 @@
                 <div class="form-text">The devotee sees this in My Bookings, and in the email they get if you cancel.</div>
                 <button type="submit" class="btn btn-primary w-100 mt-3">Save status</button>
                 <div class="form-text">Cancelling a paid booking frees its slot. Send the refund from the payment gateway.</div>
+                @if (in_array('cancelled', $statuses, true))
+                    @include('admin.cancellations._rule', ['ruleMode' => $booking->service_mode])
+                @endif
             </form>
         </x-panel>
     </div>

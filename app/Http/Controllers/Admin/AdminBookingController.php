@@ -10,6 +10,7 @@ use App\Models\Pooja;
 use App\Models\PujariProfile;
 use App\Services\Admin\BookingEmails;
 use App\Services\Admin\PriestDiary;
+use App\Services\Meetings\BookingMeetings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -150,6 +151,8 @@ class AdminBookingController extends Controller
             return in_array((int) $validated['pujari_id'], PriestDiary::busyDuring($booking), true);
         });
 
+        // A first priest gets the same Google Meet link, another priest a new one.
+        app(BookingMeetings::class)->sync($booking);
         $emails = BookingEmails::priestAssigned($booking->fresh(), $oldPriestId, (int) $validated['pujari_id']);
 
         return redirect()->route('admin.bookings.show', $booking)->with('success', 'Priest assigned successfully.'
@@ -165,13 +168,15 @@ class AdminBookingController extends Controller
 
         $wasCancelled = false;
         $neverBooked = false;
+        $wasUnsettled = false;
 
-        $overbooked = DB::transaction(function () use ($booking, $validated, &$wasCancelled, &$neverBooked) {
+        $overbooked = DB::transaction(function () use ($booking, $validated, &$wasCancelled, &$neverBooked, &$wasUnsettled) {
             $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             $oldStatus = $booking->status;
             $newStatus = $validated['status'];
             $wasCancelled = $oldStatus === 'cancelled';
             $neverBooked = in_array($oldStatus, ['pending_payment', 'payment_failed'], true);
+            $wasUnsettled = $oldStatus === 'payment_received_pending_resolution';
             $now = now();
 
             if (! in_array($newStatus, $this->nextStatuses($booking), true)) {
@@ -212,7 +217,10 @@ class AdminBookingController extends Controller
         $priest = $cancelled || $wasCancelled
             ? $booking->assignments()->where('is_primary', true)->where('status', '!=', BookingAssignment::REQUESTED)->with('pujariProfile.user')->first()?->pujariProfile
             : null;
-        $emails = BookingEmails::statusChanged($booking->fresh(), $priest, $cancelled, $wasCancelled || ($cancelled && ! $neverBooked), $validated['reason']);
+        // Cancelled: the Google Meet link is no longer shown. Confirmed (again): a new link.
+        app(BookingMeetings::class)->sync($booking);
+        $emails = BookingEmails::statusChanged($booking->fresh(), $priest, $cancelled, $wasCancelled || ($cancelled && ! $neverBooked), $validated['reason'],
+            firstConfirmed: $validated['status'] === 'confirmed' && ($neverBooked || $wasUnsettled));
 
         return redirect()->route('admin.bookings.show', $booking)->with('success', 'Booking status updated.'
             . ($overbooked ? ' Please note: this time slot was already full, so it now has one booking more than planned.' : '') . $emails['success'])->with('error', $emails['error']);

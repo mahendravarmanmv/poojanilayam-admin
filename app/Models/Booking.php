@@ -84,9 +84,9 @@ class Booking extends Model
     /**
      * How the pooja is performed, for the team (the website words it the same way for customers).
      *
-     * A pooja booked directly saves no mode, so it carries the database default "offline"; all of
-     * these are performed online for now. When home visits start, save "home" on those bookings.
-     * Wording only: the website's refund rule reads service_mode itself. Keep scopeHow() in step.
+     * New bookings save "online" (ServiceMode on the website). Older ones booked directly carry the
+     * database default "offline", but they are performed online too.
+     * Wording only: the refund rule reads service_mode itself (hasOnlineRefundRule()). Keep scopeHow() in step.
      */
     public function serviceModeLabel(): string
     {
@@ -101,6 +101,12 @@ class Booking extends Model
             'hybrid' => 'Temple or online',
             default => \Illuminate\Support\Str::headline($mode),
         };
+    }
+
+    /** The website's refund rule for a pooja or priest booking with this saved mode: 24 hours, or the older 72 and 24 hours. */
+    public static function hasOnlineRefundRule(?string $mode): bool
+    {
+        return in_array(strtolower(trim((string) $mode)), self::ONLINE_MODES, true);
     }
 
     /** Bookings under one HOW_FILTERS key, matching serviceModeLabel(). Any other key changes nothing. */
