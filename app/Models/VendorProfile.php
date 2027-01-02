@@ -31,23 +31,9 @@ class VendorProfile extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function verifications(): HasMany
-    {
-        return $this->hasMany(VendorVerification::class);
-    }
-
-    public function addresses(): HasMany
-    {
-        return $this->hasMany(VendorAddress::class);
-    }
-
     public function products(): HasMany
     {
         return $this->hasMany(VendorProduct::class);
     }
 
-    public function bankAccounts(): HasMany
-    {
-        return $this->hasMany(VendorBankAccount::class);
-    }
 }

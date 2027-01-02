@@ -53,11 +53,6 @@ class OrderItem extends Model
         return $this->belongsTo(VendorProduct::class);
     }
 
-    public function vendorItems(): HasMany
-    {
-        return $this->hasMany(OrderVendorItem::class);
-    }
-
     public function shipmentItems(): HasMany
     {
         return $this->hasMany(ShipmentItem::class);

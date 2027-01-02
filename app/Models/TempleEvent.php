@@ -39,8 +39,4 @@ class TempleEvent extends Model
         return $this->belongsTo(Temple::class);
     }
 
-    public function registrations(): HasMany
-    {
-        return $this->hasMany(EventRegistration::class, 'event_id');
-    }
 }

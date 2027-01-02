@@ -40,11 +40,6 @@ class DigitalPoojaTemplate extends Model
         return $this->hasMany(DigitalPoojaTemplateStep::class);
     }
 
-    public function aiGenerations(): HasMany
-    {
-        return $this->hasMany(DigitalPoojaAiGeneration::class, 'template_id');
-    }
-
     public function digitalPoojas(): HasMany
     {
         return $this->hasMany(DigitalPooja::class, 'template_id');

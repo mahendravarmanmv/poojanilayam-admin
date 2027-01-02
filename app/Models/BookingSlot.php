@@ -45,13 +45,4 @@ class BookingSlot extends Model
         return $this->hasMany(BookingSlotLock::class);
     }
 
-    public function oldReschedules(): HasMany
-    {
-        return $this->hasMany(BookingReschedule::class, 'old_booking_slot_id');
-    }
-
-    public function newReschedules(): HasMany
-    {
-        return $this->hasMany(BookingReschedule::class, 'new_booking_slot_id');
-    }
 }

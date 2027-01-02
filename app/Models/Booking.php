@@ -165,11 +165,6 @@ class Booking extends Model
         return $this->hasMany(BookingPayment::class)->latest("id");
     }
 
-    public function deliverables(): HasMany
-    {
-        return $this->hasMany(BookingDeliverable::class);
-    }
-
     public function templePooja(): BelongsTo
     {
         return $this->belongsTo(TemplePooja::class);
@@ -220,8 +215,4 @@ class Booking extends Model
         return $this->hasMany(BookingCancellation::class);
     }
 
-    public function reschedules(): HasMany
-    {
-        return $this->hasMany(BookingReschedule::class);
-    }
 }

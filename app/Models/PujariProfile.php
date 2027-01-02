@@ -19,16 +19,6 @@ class PujariProfile extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function bankAccount(): HasOne
-    {
-        return $this->hasOne(PujariBankAccount::class, 'pujari_profile_id');
-    }
-
-    public function bankAccounts(): HasMany
-    {
-        return $this->hasMany(PujariBankAccount::class, 'pujari_profile_id');
-    }
-
     /** The private link to edit their own details, and what they sent through it. */
     public function priestUpdate(): HasOne
     {

@@ -55,8 +55,4 @@ class Inventory extends Model
         return $this->hasMany(InventoryReservation::class);
     }
 
-    public function adjustments(): HasMany
-    {
-        return $this->hasMany(InventoryAdjustment::class);
-    }
 }

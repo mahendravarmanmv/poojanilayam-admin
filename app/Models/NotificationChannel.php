@@ -29,8 +29,4 @@ class NotificationChannel extends Model
         return $this->hasMany(NotificationTemplate::class);
     }
 
-    public function deliveries(): HasMany
-    {
-        return $this->hasMany(NotificationDelivery::class);
-    }
 }

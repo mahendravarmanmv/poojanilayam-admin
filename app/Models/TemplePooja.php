@@ -56,8 +56,4 @@ class TemplePooja extends Model
         return $this->hasMany(TemplePoojaSchedule::class);
     }
 
-    public function samagri(): HasMany
-    {
-        return $this->hasMany(TemplePoojaSamagri::class);
-    }
 }

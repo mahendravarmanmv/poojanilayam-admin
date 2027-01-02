@@ -19,12 +19,8 @@ use App\Http\Controllers\Admin\{
     AdminPoojaRequestController,
     AdminPriestPoojaController,
 	AdminPujariAvailabilityController,
-    //AdminTempleController,
     AdminAstrologyController,
-    AdminDigitalPoojaController,
-    AdminSettlementController,
     AdminSupportController,
-    AdminCmsController,
 	AdminDonationController,
 	AdminTaxController,
 	AdminReviewController,
@@ -264,10 +260,6 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
 	[AdminPujariAvailabilityController::class, 'destroy']
 	)->name('verifications.pujaris.availability.destroy');
 
-    // Temples & Verification
-    /*Route::resource('temples', AdminTempleController::class)->only(['index', 'show']);
-    Route::post('temples/{temple}/verify', [AdminTempleController::class, 'verify'])->name('temples.verify');*/
-
     // Astrology page content (website /astrology)
     Route::get('horoscopes', [AdminHoroscopeController::class, 'index'])->name('horoscopes.index');
     Route::get('horoscopes/{date}/edit', [AdminHoroscopeController::class, 'edit'])
@@ -288,22 +280,9 @@ Route::middleware(['web', 'admin'])->prefix('admin')->name('admin.')->group(func
     Route::resource('astrology', AdminAstrologyController::class)->only(['index', 'show'])->parameters(['astrology' => 'booking']);
     Route::post('astrology/{booking}/status', [AdminAstrologyController::class, 'updateStatus'])->name('astrology.status');
 
-    // Digital & Live Poojas
-    Route::get('digital-poojas', [AdminDigitalPoojaController::class, 'index'])->name('digital-poojas.index');
-    Route::get('digital-poojas/live/{livePooja}', [AdminDigitalPoojaController::class, 'showLivePooja'])->name('digital-poojas.live');
-    Route::post('digital-poojas/live/{livePooja}', [AdminDigitalPoojaController::class, 'updateSession'])->name('digital-poojas.live.update');
-
-    // Finance, Settlements & Payouts
-    Route::get('settlements', [AdminSettlementController::class, 'index'])->name('settlements.index');
-    Route::post('settlements/payout/{payout}', [AdminSettlementController::class, 'executePayout'])->name('settlements.payout');
-
     // Customer Support Desk
     Route::resource('support', AdminSupportController::class)->only(['index', 'show'])->parameters(['support' => 'ticket']);
     Route::post('support/options', [AdminSupportController::class, 'addOptions'])->name('support.options');
     Route::post('support/{ticket}/reply', [AdminSupportController::class, 'reply'])->name('support.reply');
     Route::get('support/attachments/{attachment}', [AdminSupportController::class, 'attachment'])->name('support.attachment');
-
-    // CMS & Banners
-    Route::get('cms/banners', [AdminCmsController::class, 'banners'])->name('cms.banners');
-    Route::post('cms/banners', [AdminCmsController::class, 'storeBanner'])->name('cms.banners.store');
 });

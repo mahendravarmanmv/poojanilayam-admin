@@ -50,7 +50,6 @@ class Review extends Model
     public function reviewable(): MorphTo { return $this->morphTo(); }
     public function booking(): BelongsTo { return $this->belongsTo(Booking::class); }
     public function order(): BelongsTo { return $this->belongsTo(Order::class); }
-    public function ratings(): HasMany { return $this->hasMany(ReviewRating::class); }
     public function responses(): HasMany { return $this->hasMany(ReviewResponse::class); }
     public function media(): HasMany { return $this->hasMany(ReviewMedia::class); }
     public function statusHistories(): HasMany { return $this->hasMany(ReviewStatusHistory::class); }

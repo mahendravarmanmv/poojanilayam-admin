@@ -22,12 +22,7 @@ class Payment extends Model
     public function customerProfile(): BelongsTo { return $this->belongsTo(CustomerProfile::class); }
     public function paymentMethod(): BelongsTo { return $this->belongsTo(PaymentMethod::class); }
     public function currency(): BelongsTo { return $this->belongsTo(Currency::class); }
-    public function transactions(): HasMany { return $this->hasMany(PaymentTransaction::class); }
-    public function gatewayTransactions(): HasMany { return $this->hasMany(PaymentGatewayTransaction::class); }
-    public function callbacks(): HasMany { return $this->hasMany(PaymentCallback::class); }
     public function statusHistories(): HasMany { return $this->hasMany(PaymentStatusHistory::class); }
-    public function invoices(): HasMany { return $this->hasMany(Invoice::class); }
-    public function refunds(): HasMany { return $this->hasMany(Refund::class); }
     public function settlements(): HasMany { return $this->hasMany(Settlement::class); }
 
 }

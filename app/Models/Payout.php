@@ -22,7 +22,6 @@ class Payout extends Model
     public function currency(): BelongsTo { return $this->belongsTo(Currency::class); }
     public function requestedBy(): BelongsTo { return $this->belongsTo(User::class,'requested_by_user_id'); }
     public function approvedBy(): BelongsTo { return $this->belongsTo(User::class,'approved_by_user_id'); }
-    public function transactions(): HasMany { return $this->hasMany(PayoutTransaction::class); }
     public function statusHistories(): HasMany { return $this->hasMany(PayoutStatusHistory::class); }
 
 }

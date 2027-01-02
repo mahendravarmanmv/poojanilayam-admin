@@ -82,21 +82,6 @@ class Order extends Model
         return $this->hasMany(OrderStatusHistory::class);
     }
 
-    public function notes(): HasMany
-    {
-        return $this->hasMany(OrderNote::class);
-    }
-
-    public function cancellations(): HasMany
-    {
-        return $this->hasMany(OrderCancellation::class);
-    }
-
-    public function vendorAssignments(): HasMany
-    {
-        return $this->hasMany(OrderVendorAssignment::class);
-    }
-
     public function payments(): \Illuminate\Database\Eloquent\Relations\MorphMany
     {
         return $this->morphMany(Payment::class, 'payable');

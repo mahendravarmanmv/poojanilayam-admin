@@ -23,14 +23,10 @@ class Currency extends Model
     public function astrologyBookings(): HasMany { return $this->hasMany(AstrologyBooking::class); }
     public function donations(): HasMany { return $this->hasMany(Donation::class); }
     public function orders(): HasMany { return $this->hasMany(Order::class); }
-    public function invoices(): HasMany { return $this->hasMany(Invoice::class); }
     public function payments(): HasMany { return $this->hasMany(Payment::class); }
     public function payouts(): HasMany { return $this->hasMany(Payout::class); }
-    public function payoutTransactions(): HasMany { return $this->hasMany(PayoutTransaction::class); }
-    public function refunds(): HasMany { return $this->hasMany(Refund::class); }
     public function commissions(): HasMany { return $this->hasMany(Commission::class); }
     public function commissionRules(): HasMany { return $this->hasMany(CommissionRule::class); }
     public function settlements(): HasMany { return $this->hasMany(Settlement::class); }
     public function settlementItems(): HasMany { return $this->hasMany(SettlementItem::class); }
-    public function eventRegistrations(): HasMany { return $this->hasMany(EventRegistration::class); }
 }

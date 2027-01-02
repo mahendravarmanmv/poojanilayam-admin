@@ -33,5 +33,4 @@ class CmsPage extends Model
 
     public function sections(): HasMany { return $this->hasMany(CmsPageSection::class); }
     public function media(): HasMany { return $this->hasMany(CmsPageMedia::class); }
-    public function menuItems(): HasMany { return $this->hasMany(CmsMenuItem::class); }
 }

@@ -54,24 +54,9 @@ class DigitalPooja extends Model
         return $this->belongsTo(DigitalPoojaTemplate::class, 'template_id');
     }
 
-    public function selections(): HasOne
-    {
-        return $this->hasOne(DigitalPoojaSelection::class);
-    }
-
-    public function personalizations(): HasMany
-    {
-        return $this->hasMany(DigitalPoojaPersonalization::class);
-    }
-
     public function sankalpam(): HasOne
     {
         return $this->hasOne(DigitalPoojaSankalpam::class);
-    }
-
-    public function aiGenerations(): HasMany
-    {
-        return $this->hasMany(DigitalPoojaAiGeneration::class);
     }
 
     public function certificate(): HasOne

@@ -57,13 +57,4 @@ class Notification extends Model
         return $this->morphTo();
     }
 
-    public function deliveries(): HasMany
-    {
-        return $this->hasMany(NotificationDelivery::class);
-    }
-
-    public function logs(): HasMany
-    {
-        return $this->hasMany(NotificationLog::class);
-    }
 }

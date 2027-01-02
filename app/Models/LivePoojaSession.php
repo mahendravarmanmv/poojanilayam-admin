@@ -53,28 +53,9 @@ class LivePoojaSession extends Model
         return $this->belongsTo(LivePooja::class);
     }
 
-    public function meeting(): HasOne
-    {
-        return $this->hasOne(LivePoojaMeeting::class);
-    }
-
     public function participants(): HasMany
     {
         return $this->hasMany(LivePoojaParticipant::class);
     }
 
-    public function recordings(): HasMany
-    {
-        return $this->hasMany(LivePoojaRecording::class);
-    }
-
-    public function reminders(): HasMany
-    {
-        return $this->hasMany(LivePoojaReminder::class);
-    }
-
-    public function deliverables(): HasMany
-    {
-        return $this->hasMany(BookingDeliverable::class);
-    }
 }
