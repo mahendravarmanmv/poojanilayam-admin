@@ -26,6 +26,7 @@ class Booking extends Model
         'booking_date',
         'start_time',
         'end_time',
+        'duration_minutes',
         'timezone',
         'pooja_amount',
         'extras_amount',
@@ -43,6 +44,7 @@ class Booking extends Model
     {
         return [
             'booking_date' => 'date',
+            'duration_minutes' => 'integer',
             'pooja_amount' => 'decimal:2',
             'extras_amount' => 'decimal:2',
             'discount_amount' => 'decimal:2',
@@ -73,6 +75,26 @@ class Booking extends Model
     public static function statusLabel(?string $status): string
     {
         return self::STATUS_LABELS[$status] ?? \Illuminate\Support\Str::headline((string) $status);
+    }
+
+    /** False until deploy/pooja-times.sql has been run. Until then the time saved with the pooja is used, as before. */
+    public static function supportsDuration(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('bookings', 'duration_minutes');
+    }
+
+    /** The minutes column for queries on "bookings as b" joined with "poojas as p". */
+    public static function minutesColumn(): string
+    {
+        return self::supportsDuration() ? 'b.duration_minutes' : 'p.duration_minutes';
+    }
+
+    /** Minutes the priest of this booking takes, as saved when they were chosen or assigned. Null: not known. */
+    public function poojaMinutes(): ?int
+    {
+        return (self::supportsDuration() ? $this->duration_minutes : ($this->pooja ?? $this->templePooja?->pooja)?->duration_minutes) ?: null;
     }
 
     /** The "How" filter of the bookings list. Every booking is under exactly one of them. */

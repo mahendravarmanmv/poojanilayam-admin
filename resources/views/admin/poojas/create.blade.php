@@ -46,8 +46,8 @@
 								</select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Estimated Duration (Minutes)</label>
-                                <input type="number" name="duration_minutes" class="form-control" min="1" max="1440" value="{{ old('duration_minutes', 90) }}" placeholder="e.g. 90">
+                                <div class="form-label">Time needed</div>
+                                <p class="form-control-plaintext text-body-secondary mb-0">Each priest sets their own time.</p>
                             </div>
                         </div>
 					

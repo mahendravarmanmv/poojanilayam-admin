@@ -63,7 +63,7 @@ class AdminPriestPoojaController extends Controller
                 $name = trim(preg_replace('/\s+/u', ' ', $row['name']));
                 $pooja = PoojaRequests::sameName($name);
                 if (! $pooja) {
-                    $pooja = $this->newPooja($name, $row['category'] ?? null, (int) $services->max('duration_minutes'));
+                    $pooja = $this->newPooja($name, $row['category'] ?? null);
                     $added++;
                 }
 
@@ -132,9 +132,9 @@ class AdminPriestPoojaController extends Controller
         return Pooja::query()->whereIn('status', ['active', 'inactive'])->whereDoesntHave('services');
     }
 
-    private function newPooja(string $name, ?int $category, int $minutes): Pooja
+    private function newPooja(string $name, ?int $category): Pooja
     {
-        $pooja = PriestPoojas::request($name, $minutes ?: 60);
+        $pooja = PriestPoojas::request($name);
         $pooja->forceFill(['name' => $name, 'pooja_category_id' => $category ?? $pooja->pooja_category_id])->save();
         PoojaRequests::approve($pooja);
 

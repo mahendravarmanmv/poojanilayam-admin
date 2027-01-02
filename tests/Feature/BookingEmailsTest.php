@@ -30,7 +30,7 @@ class BookingEmailsTest extends TestCase
         $admin->roles()->attach($role->id);
         $this->actingAs($admin);
         $this->poojaId = DB::table('poojas')->insertGetId(['pooja_code' => 'ME' . Str::upper(Str::random(8)), 'name' => 'Mail Homam', 'slug' => 'mail-' . Str::lower(Str::random(8)),
-            'duration_minutes' => 90, 'status' => 'active', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+            'status' => 'active', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     private function user(string $name, ?string $email): int
@@ -51,7 +51,7 @@ class BookingEmailsTest extends TestCase
             ?? DB::table('currencies')->insertGetId(['code' => 'INR', 'name' => 'Indian Rupee', 'symbol' => '₹', 'created_at' => now(), 'updated_at' => now()]);
         $id = DB::table('bookings')->insertGetId([
             'customer_profile_id' => $profileId, 'pooja_id' => $this->poojaId, 'currency_id' => $currencyId, 'booking_id' => 'PNB-M-' . Str::upper(Str::random(8)),
-            'reference_id' => (string) Str::uuid(), 'status' => $status, 'booking_date' => now('Asia/Kolkata')->addDays($days)->toDateString(), 'start_time' => '09:00:00', 'end_time' => '10:30:00',
+            'reference_id' => (string) Str::uuid(), 'status' => $status, 'booking_date' => now('Asia/Kolkata')->addDays($days)->toDateString(), 'start_time' => '09:00:00', 'end_time' => '10:30:00', 'duration_minutes' => 90,
             'devotee_name' => 'Lata <b>Rao</b>', 'devotee_phone' => '9812312312', 'devotee_email' => 'private@example.test', 'total_amount' => 4321, 'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('booking_sankalpams')->insert(['booking_id' => $id, 'gotram' => 'Kashyapa', 'created_at' => now(), 'updated_at' => now()]);

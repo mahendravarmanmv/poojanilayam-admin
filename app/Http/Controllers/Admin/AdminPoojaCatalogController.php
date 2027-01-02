@@ -121,7 +121,6 @@ class AdminPoojaCatalogController extends Controller
                 'slug'              => $slug,
                 'short_description' => $request->input('short_description'),
                 'description'       => $request->input('description') ?? $request->input('short_description'),
-                'duration_minutes'  => $request->input('duration_minutes') ?: 60,
                 'status'            => $request->input('status', 'active'),
                 'is_featured'       => $request->boolean('is_popular'),
                 'is_active'         => $isActive,
@@ -243,7 +242,6 @@ class AdminPoojaCatalogController extends Controller
 				'name'              => $request->input('name'),
                 'short_description' => $request->input('short_description'),
                 'description'       => $request->input('description') ?? $request->input('short_description'),
-                'duration_minutes'  => $request->input('duration_minutes') ?: 60,
                 // A request saved for later keeps waiting (or stays rejected) until it is approved.
                 'status'            => $isRequest && ! $approve ? $pooja->status : $request->input('status', 'active'),
                 'is_featured'       => $request->boolean('is_popular'),
@@ -480,7 +478,6 @@ class AdminPoojaCatalogController extends Controller
             'pooja_category_id' => ['required', Rule::exists('pooja_categories', 'id')->whereNull('deleted_at')],
             'short_description' => ['nullable', 'string', 'max:500'],
             'description'       => ['nullable', 'string', 'max:15000'],
-            'duration_minutes'  => ['nullable', 'integer', 'min:1', 'max:1440'],
             'status'            => ['required', $isRequest ? 'in:active,pending' : 'in:active,inactive'],
             'is_popular'        => ['nullable', 'boolean'],
             'significance'      => ['nullable', 'string', 'max:15000'],

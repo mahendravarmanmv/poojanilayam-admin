@@ -54,8 +54,8 @@
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Estimated Duration (Minutes)</label>
-                                <input type="number" name="duration_minutes" class="form-control" min="1" max="1440" value="{{ old('duration_minutes', $pooja->duration_minutes ?? 60) }}">
+                                <div class="form-label">Time needed</div>
+                                <p class="form-control-plaintext text-body-secondary mb-0">{{ $services->isNotEmpty() ? 'Each priest sets their own time, listed below.' : 'No priest offers this pooja yet, so the website shows no time.' }}</p>
                             </div>
                         </div>
 

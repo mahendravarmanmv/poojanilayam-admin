@@ -24,7 +24,6 @@ class Pooja extends Model
         'slug',
         'short_description',
         'description',
-        'duration_minutes',
         'status',
         'is_featured',
         'is_active',
@@ -34,7 +33,6 @@ class Pooja extends Model
     protected $casts = [
         'is_featured'      => 'boolean',
         'is_active'        => 'boolean',
-        'duration_minutes' => 'integer',
         'sort_order'       => 'integer',
     ];
 

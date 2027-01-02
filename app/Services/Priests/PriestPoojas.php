@@ -287,7 +287,7 @@ class PriestPoojas
                 $row = self::upgrade($row);
                 $service = $row['id'] ? $priest->services()->find($row['id']) : null;
                 $pooja = match (true) {
-                    ! empty($row['new']) => self::request($row['name'], $row['duration'], $priest),
+                    ! empty($row['new']) => self::request($row['name'], $priest),
                     (bool) $row['pooja_id'] => Pooja::query()->find($row['pooja_id']),
                     default => $service?->pooja,
                 };
@@ -336,6 +336,39 @@ class PriestPoojas
         $service->unsetRelation('packages');
     }
 
+    /**
+     * Minutes this priest takes for a pooja, from the priest's own list. Null when it is not there.
+     * Of several typed names that fit, the longest time counts, so the priest's diary is never too short.
+     */
+    public static function minutes(Pooja $pooja, PujariProfile $priest): ?int
+    {
+        $own = $priest->services->where('is_active', true);
+        $service = $own->firstWhere('pooja_id', $pooja->id)
+            ?? $own->whereNull('pooja_id')->filter(fn (PujariService $service) => self::samePooja($pooja->name, $service->service_name))->sortByDesc('duration_minutes')->first();
+
+        return $service?->duration_minutes ?: null;
+    }
+
+    /**
+     * Priests type their services freely ("Grah Pravesh", "Griha Pravesham"), so names are compared
+     * by their consonants, without the word pooja. Every word of the pooja must be found.
+     */
+    public static function samePooja(string $pooja, string $service): bool
+    {
+        $words = function (string $name): array {
+            $name = strtr(Str::lower(Str::ascii($name)) . ' ', ['havan' => 'homam', 'homa ' => 'homam ', 'x' => 'ks', 'w' => 'v']);
+            $list = array_diff(preg_split('/[^a-z]+/', $name, -1, PREG_SPLIT_NO_EMPTY), ['pooja', 'puja', 'poojan', 'pujan', 'sri', 'shri', 'the']);
+
+            return array_values(array_unique(array_filter(array_map(
+                fn ($word) => $word[0] . preg_replace('/[aeiouh]+/', '', substr($word, 1)), $list))));
+        };
+        $offered = $words($service);
+        $wanted = $words($pooja);
+
+        return $wanted !== [] && collect($wanted)->every(fn ($word) => collect($offered)->contains(fn ($other) => $word === $other
+            || (min(strlen($word), strlen($other)) >= 3 && (str_starts_with($word, $other) || str_starts_with($other, $word)))));
+    }
+
     /** Takes poojas away from a priest. One with bookings is only switched off, so the bookings keep their details. */
     public static function remove(PujariProfile $priest, array $ids): void
     {
@@ -352,7 +385,7 @@ class PriestPoojas
     }
 
     /** The pooja with this name: from the list, one already waiting, or a new request for the team. */
-    public static function request(string $name, int $minutes, ?PujariProfile $priest = null): Pooja
+    public static function request(string $name, ?PujariProfile $priest = null): Pooja
     {
         $key = self::key($name);
         $same = Pooja::query()->where(fn ($query) => $query
@@ -373,7 +406,6 @@ class PriestPoojas
             'pooja_code' => $code,
             'name' => Str::limit($name, 150, ''),
             'slug' => self::slug($name),
-            'duration_minutes' => $minutes,
             'status' => self::PENDING,
             'is_active' => false,
             'is_featured' => false,

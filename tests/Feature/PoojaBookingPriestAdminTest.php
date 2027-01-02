@@ -91,19 +91,47 @@ class PoojaBookingPriestAdminTest extends TestCase
         $this->get(route('admin.bookings.show', $booking))->assertOk()->assertDontSee('Assigned by the website');
     }
 
-    public function test_a_priest_is_busy_for_the_whole_pooja_when_its_slots_are_shorter(): void
+    private function offers(int $priestId, int $minutes): void
     {
-        DB::table('poojas')->where('id', $this->poojaId)->update(['duration_minutes' => 90]);
+        DB::table('pujari_services')->insert(['pujari_profile_id' => $priestId, 'pooja_id' => $this->poojaId, 'service_name' => 'Diary Homam', 'price' => 100,
+            'duration_minutes' => $minutes, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    public function test_a_priest_is_busy_for_their_own_full_time_when_the_slots_are_shorter(): void
+    {
         $before = $this->priest('Before Pandit');
         $after = $this->priest('After Pandit');
         $free = $this->priest('Later Pandit');
-        $this->booking('assigned', '08:00:00', '09:00:00', $before);
+        $this->offers($after, 90);
+        $this->offers($free, 90);
+        $quick = $this->priest('Quick Pandit');
+        $this->offers($quick, 60);
+        $this->booking('assigned', '10:00:00', '11:00:00', $quick);
+        DB::table('bookings')->where('id', $this->booking('assigned', '08:00:00', '09:00:00', $before))->update(['duration_minutes' => 90]);
         $this->booking('assigned', '10:00:00', '11:00:00', $after);
         $this->booking('assigned', '10:30:00', '11:30:00', $free);
 
         $this->get(route('admin.bookings.show', $this->booking('confirmed', '09:00:00', '10:00:00')))->assertOk()
             ->assertSee('Before Pandit (7 years, already booked at this time)')->assertSee('After Pandit (7 years, already booked at this time)')
-            ->assertSee('Later Pandit (7 years)');
+            ->assertSee('Later Pandit (7 years)')->assertSee('Quick Pandit (7 years)');
+    }
+
+    public function test_a_booking_keeps_its_time_until_another_priest_takes_over(): void
+    {
+        [$first, $second] = [$this->priest('First Pandit'), $this->priest('Second Pandit')];
+        $this->offers($first, 90);
+        $this->offers($second, 150);
+        $booking = $this->booking('confirmed');
+        $minutes = fn () => (int) DB::table('bookings')->where('id', $booking)->value('duration_minutes');
+        $assign = fn (int $priest) => $this->post(route('admin.bookings.assign', $booking), ['pujari_id' => $priest])->assertSessionHasNoErrors();
+
+        $assign($first);
+        $this->assertSame(90, $minutes());
+        DB::table('pujari_services')->where('pujari_profile_id', $first)->update(['duration_minutes' => 30]);
+        $assign($first);
+        $this->assertSame(90, $minutes());
+        $assign($second);
+        $this->assertSame(150, $minutes());
     }
 
     public function test_priests_ticked_for_the_pooja_come_first(): void

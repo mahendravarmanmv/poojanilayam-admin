@@ -11,6 +11,7 @@ use App\Models\PujariProfile;
 use App\Services\Admin\BookingEmails;
 use App\Services\Admin\PriestDiary;
 use App\Services\Meetings\BookingMeetings;
+use App\Services\Priests\PriestPoojas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -122,6 +123,13 @@ class AdminBookingController extends Controller
 
             // Only a priest who was really assigned has been told; one the devotee asked for has not.
             $oldPriestId = $booking->assignments()->where('is_primary', true)->where('status', '!=', BookingAssignment::REQUESTED)->value('pujari_profile_id');
+
+            // The booking keeps the time it was made with, unless another priest takes over.
+            $samePriest = $booking->assignments()->where('is_primary', true)->value('pujari_profile_id') === (int) $validated['pujari_id'];
+            if ($booking->pooja && Booking::supportsDuration() && ! ($samePriest && $booking->duration_minutes)) {
+                $booking->duration_minutes = PriestPoojas::minutes($booking->pooja, PujariProfile::query()->with('services')->findOrFail($validated['pujari_id'])) ?? $booking->duration_minutes;
+                $booking->save();
+            }
 
             BookingAssignment::updateOrCreate(
                 ['booking_id' => $booking->id, 'is_primary' => true],

@@ -162,7 +162,7 @@ class BookingNoticeMail extends Mailable
     {
         $b = $this->booking;
         $direct = $b instanceof PriestBooking;
-        $minutes = $direct ? $b->duration_minutes : $b->pooja?->duration_minutes;
+        $minutes = $direct ? $b->duration_minutes : $b->poojaMinutes();
 
         return [
             'Booking number' => $direct ? $b->booking_number : $b->booking_id,

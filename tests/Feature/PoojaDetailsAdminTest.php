@@ -50,7 +50,6 @@ class PoojaDetailsAdminTest extends TestCase
             'pooja_category_id' => $this->categoryId,
             'short_description' => 'Short',
             'description' => 'Long',
-            'duration_minutes' => 60,
             'status' => 'active',
             'significance' => "Peace\nProsperity",
             'procedure' => "Sankalpam\nHomam",
@@ -66,7 +65,6 @@ class PoojaDetailsAdminTest extends TestCase
         $base = $this->payload('Limits ' . Str::random(5), []);
         $send = fn (array $change) => $this->post(route('admin.poojas.store'), array_replace_recursive($base, $change));
 
-        $send(['duration_minutes' => 99999])->assertSessionHasErrors('duration_minutes');
         $send(['pricings' => [['special_price' => 600]]])->assertSessionHasErrors('pricings.0.special_price');
         $send(['pricings' => [['price' => 0, 'special_price' => null]]])->assertSessionHasErrors('pricings.0.price');
         $send(['pricings' => [1 => ['title' => 'standard', 'price' => 900]]])->assertSessionHasErrors('pricings.1.title');
@@ -74,8 +72,13 @@ class PoojaDetailsAdminTest extends TestCase
         $this->post(route('admin.gods.store'), ['name' => str_repeat('a', 151), 'is_active' => 1])->assertSessionHasErrors('name');
         $this->assertFalse(Pooja::query()->where('name', $base['name'])->exists());
 
-        $send(['duration_minutes' => ''])->assertSessionHasNoErrors();
-        $this->assertSame(60, (int) Pooja::query()->where('name', $base['name'])->value('duration_minutes'));
+        // A pooja has no time of its own: a form left open from before cannot set one.
+        $send(['duration_minutes' => 75])->assertSessionHasNoErrors();
+        $pooja = Pooja::query()->where('name', $base['name'])->sole();
+        $this->assertNull($pooja->duration_minutes);
+        foreach ([route('admin.poojas.create'), route('admin.poojas.edit', $pooja)] as $url) {
+            $this->get($url)->assertOk()->assertSee('Time needed')->assertDontSee('name="duration_minutes"', false);
+        }
     }
 
     public function test_priests_who_perform_the_pooja_can_be_ticked(): void
