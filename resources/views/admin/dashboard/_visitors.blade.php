@@ -39,7 +39,10 @@
             <div class="card border-0 shadow-sm h-100 pg-peacock text-white">
                 <div class="card-body p-3">
                     <div class="small fw-semibold text-white-50"><i class="bi bi-broadcast me-1"></i>Online now</div>
-                    <div class="fs-2 fw-bold lh-sm my-1 text-gold" data-online-now>{{ $online ? number_format($online['now']) : '-' }}</div>
+                    <div class="d-flex flex-wrap align-items-baseline column-gap-2 my-1">
+                        <span class="fs-2 fw-bold lh-sm text-gold" data-online-now>{{ $online ? number_format($online['now']) : '-' }}</span>
+                        <span class="fw-semibold" data-online-word>{{ ($online['now'] ?? 0) === 1 ? 'visitor' : 'visitors' }}</span>
+                    </div>
                     <div class="small text-white-50"><span data-online-half-hour>{{ $online ? number_format($online['half_hour']) : '-' }}</span> in the last 30 min</div>
                 </div>
             </div>
@@ -49,7 +52,10 @@
                 <div class="card border-0 shadow-sm h-100">
                     <div class="card-body p-3">
                         <div class="small fw-semibold text-body-secondary"><i class="bi bi-{{ $icon }} me-1"></i>{{ $label }}</div>
-                        <div class="fs-2 fw-bold lh-sm my-1">{{ number_format($total['visitors']) }}</div>
+                        <div class="d-flex flex-wrap align-items-baseline column-gap-2 my-1">
+                            <span class="fs-2 fw-bold lh-sm">{{ number_format($total['visitors']) }}</span>
+                            <span class="fw-semibold">{{ $total['visitors'] === 1 ? 'visitor' : 'visitors' }}</span>
+                        </div>
                         <div class="small text-body-secondary">{{ number_format($total['views']) }} page views</div>
                     </div>
                 </div>

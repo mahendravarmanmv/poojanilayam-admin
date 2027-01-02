@@ -314,6 +314,8 @@
             };
             show('[data-online-now]', online.now);
             show('[data-online-half-hour]', online.half_hour);
+            const word = box.querySelector('[data-online-word]');
+            if (word && online.now !== null) word.textContent = Number(online.now) === 1 ? 'visitor' : 'visitors';
         } catch {
             // Keep the last number; the next minute tries again.
         }

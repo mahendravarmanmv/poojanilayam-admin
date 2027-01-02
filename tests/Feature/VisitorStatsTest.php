@@ -115,7 +115,7 @@ class VisitorStatsTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('admin.dashboard.visitors'))
             ->assertOk()
-            ->assertSeeInOrder(['Online now', '4', 'Today', '41', '97 page views', 'Last 30 days', '1,234', '5,678 page views'])
+            ->assertSeeInOrder(['Online now', '4', 'visitors', 'Today', '41', 'visitors', '97 page views', 'Last 30 days', '1,234', 'visitors', '5,678 page views'])
             ->assertSee('Home page')
             ->assertSee('/poojas/&lt;b&gt;x&lt;/b&gt;', false)
             ->assertSee('Dallas, United States')
